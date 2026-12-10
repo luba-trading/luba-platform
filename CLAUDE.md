@@ -11,10 +11,9 @@ Owner: Luba (client). Lead developer: Chris Mwanja. This code is company propert
 - Dev machine: Windows, PowerShell (no bash/WSL). Supabase CLI via `npx --yes supabase@2.114.0`.
 
 ## Core architecture rules (non-negotiable)
-1. **Ledger first.** Three append-only ledgers are the source of truth:
-   - Money: double-entry entries (investor wallets, fees, farmer payables, MoMo/bank clearing).
-   - Holdings: kg per investor per commodity per hub.
-   - Hub stock: kg per hub per commodity.
+1. **Ledger first.** Two append-only ledgers are the source of truth:
+   - Money: double-entry entries (investor wallets, fees, farmer payables, withdrawals payable, MoMo/bank clearing).
+   - Stock: `lot_movements`, grams per lot (batch) per owner (`luba`, `farmer` for consignment, `investor`) per state (`available`, `reserved`, `quarantined`, `in_transit`). Every kilogram belongs to a lot in `stock_lots`. Ownership and state changes are paired rows sharing a `movement_group`; no bucket may go negative. Investor trades move ownership oldest lot first. `legacy_stock_movements` / `legacy_holding_movements` are history only.
 2. **No UPDATE or DELETE on ledger, trade, price-history or audit tables.** Corrections are new reversing entries. Enforce with triggers and revoked privileges.
 3. **Every money or stock change is one Postgres function** (SECURITY DEFINER, single transaction, row locks with `FOR UPDATE`). The client never writes to money or stock tables directly.
 4. **Integers only for amounts.** UGX as `bigint` (whole shillings). Weight as `bigint` grams. Never floats.
