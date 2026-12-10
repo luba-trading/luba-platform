@@ -17,6 +17,8 @@ import Market from '../pages/Market'
 import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
 import Deposits from '../pages/admin/Deposits'
+import AdminKyc from '../pages/admin/Kyc'
+import AdminTabs from '../pages/admin/AdminTabs'
 import type { ReactNode } from 'react'
 
 const investorNav = [
@@ -64,7 +66,8 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const guarded = (page: ReactNode) => <RequireAuth><Shell>{page}</Shell></RequireAuth>
-const adminOnly = (page: ReactNode) => guarded(<RequireRole role="platform_admin">{page}</RequireRole>)
+const adminOnly = (page: ReactNode) =>
+  guarded(<RequireRole role="platform_admin"><AdminTabs>{page}</AdminTabs></RequireRole>)
 
 export default function App() {
   return (
@@ -80,6 +83,7 @@ export default function App() {
             <Route path="/kyc" element={guarded(<Kyc />)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
+            <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

@@ -56,6 +56,31 @@ export interface KycSubmissionSummary {
   created_at: string
 }
 
+/** A KYC submission as the admin queue sees it, with its uploaded documents. */
+export interface AdminKycSubmission {
+  id: string
+  status: 'pending' | 'approved' | 'rejected'
+  applicant_type: KycApplicantType
+  full_legal_name: string
+  date_of_birth: string
+  nin: string | null
+  national_id_card_number: string | null
+  passport_number: string | null
+  phone: string | null
+  email: string | null
+  physical_address: string
+  next_of_kin_name: string
+  next_of_kin_phone: string
+  organisation_name: string | null
+  organisation_registration_number: string | null
+  organisation_tin: string | null
+  nira_verification_id: string | null
+  review_note: string | null
+  created_at: string
+  reviewed_at: string | null
+  documents: { id: string; document_type: KycDocumentType; storage_path: string }[]
+}
+
 export type DepositStatus = 'pending' | 'approved' | 'rejected'
 
 export interface BankDepositRequest {
