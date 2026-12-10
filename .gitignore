@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env*
+!.env.example
 # Supabase CLI local state (project ref, pooler URL, versions)
 supabase/.temp/

@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+import type { AppRole, Profile } from '../lib/types'
+
+interface AuthState {
+  session: Session | null
+  profile: Profile | null
+  roles: AppRole[]
+  loading: boolean
+  hasRole: (r: AppRole) => boolean
+  refreshProfile: () => Promise<void>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthState | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [roles, setRoles] = useState<AppRole[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const loadProfile = useCallback(async (userId: string | undefined) => {
+    if (!userId) {
+      setProfile(null)
+      setRoles([])
+      return
+    }
+    const [p, r] = await Promise.all([
+      supabase.from('profiles').select('id, full_name, email, phone, kyc_status, is_active').eq('id', userId).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', userId),
+    ])
+    setProfile((p.data as Profile) ?? null)
+    setRoles(((r.data ?? []) as { role: AppRole }[]).map((x) => x.role))
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session)
+      await loadProfile(data.session?.user.id)
+      setLoading(false)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s)
+      // defer DB calls out of the auth callback
+      setTimeout(() => void loadProfile(s?.user.id), 0)
+    })
+    return () => sub.subscription.unsubscribe()
+  }, [loadProfile])
+
+  const value: AuthState = {
+    session,
+    profile,
+    roles,
+    loading,
+    hasRole: (r) => roles.includes(r),
+    refreshProfile: () => loadProfile(session?.user.id),
+    signOut: async () => {
+      await supabase.auth.signOut()
+    },
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}

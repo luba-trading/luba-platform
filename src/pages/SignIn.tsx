@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../auth/AuthProvider'
+
+export default function SignIn() {
+  const { session } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
+
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (session) return <Navigate to={from} replace />
+
+  const sendCode = async () => {
+    setBusy(true)
+    setError(null)
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: true },
+    })
+    setBusy(false)
+    if (error) setError(error.message)
+    else setStep('code')
+  }
+
+  const verify = async () => {
+    setBusy(true)
+    setError(null)
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: code.trim(),
+      type: 'email',
+    })
+    setBusy(false)
+    if (error) setError('That code is wrong or has expired. Check the latest email, or send a new code.')
+    else navigate(from, { replace: true })
+  }
+
+  return (
+    <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2 }}>
+      <Paper sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 400 }}>
+        <Stack spacing={2.5}>
+          <div>
+            <Typography variant="h1">Luba</Typography>
+            <Typography color="text.secondary">Buy, store and sell real farm produce.</Typography>
+          </div>
+
+          {error && <Alert severity="error">{error}</Alert>}
+
+          {step === 'email' ? (
+            <>
+              <TextField
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+              <Button variant="contained" size="large" disabled={busy || !email.includes('@')} onClick={sendCode}>
+                Send sign-in code
+              </Button>
+            </>
+          ) : (
+            <>
+              <Typography>
+                We sent a 6-digit code to <strong>{email}</strong>.
+              </Typography>
+              <TextField
+                label="Sign-in code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                autoFocus
+              />
+              <Button variant="contained" size="large" disabled={busy || code.length !== 6} onClick={verify}>
+                Sign in
+              </Button>
+              <Button onClick={() => { setStep('email'); setCode('') }} disabled={busy}>
+                Use a different email
+              </Button>
+            </>
+          )}
+        </Stack>
+      </Paper>
+    </Box>
+  )
+}

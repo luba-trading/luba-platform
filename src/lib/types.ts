@@ -1,0 +1,44 @@
+export type AppRole =
+  | 'investor' | 'corporate_investor' | 'farmer' | 'hub_manager'
+  | 'platform_admin' | 'marketing_agent' | 'bulk_buyer' | 'auditor'
+
+export type KycStatus = 'not_submitted' | 'pending' | 'approved' | 'rejected'
+
+export interface Profile {
+  id: string
+  full_name: string | null
+  email: string | null
+  phone: string | null
+  kyc_status: KycStatus
+  is_active: boolean
+}
+
+export interface Hub { id: string; code: string; name: string; district: string | null }
+
+export interface CurrentPrice {
+  commodity_id: string
+  code: string
+  name: string
+  is_active: boolean
+  price_id: number
+  buy_price_per_kg_ugx: number
+  sell_price_per_kg_ugx: number
+  published_at: string
+}
+
+export interface HoldingBalance { investor_id: string; commodity_id: string; hub_id: string; grams: number }
+
+export interface AvailableStock { hub_id: string; commodity_id: string; available_grams: number }
+
+export interface TradeQuote {
+  id: string
+  side: 'buy' | 'sell'
+  commodity_id: string
+  hub_id: string
+  grams: number
+  price_per_kg_ugx: number
+  gross_ugx: number
+  fee_ugx: number
+  net_ugx: number
+  expires_at: string
+}
