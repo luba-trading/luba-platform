@@ -6,25 +6,31 @@ import {
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import { theme, brand } from '../theme'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
+import { RequireRole } from '../auth/RequireRole'
 import SignIn from '../pages/SignIn'
 import Dashboard from '../pages/Dashboard'
 import Market from '../pages/Market'
 import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
+import Deposits from '../pages/admin/Deposits'
 import type { ReactNode } from 'react'
 
-const nav = [
+const investorNav = [
   { to: '/', label: 'Home', icon: <HomeOutlined /> },
   { to: '/market', label: 'Market', icon: <StorefrontOutlined /> },
   { to: '/wallet', label: 'Wallet', icon: <AccountBalanceWalletOutlined /> },
 ]
+const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { signOut, profile } = useAuth()
+  const { signOut, profile, hasRole } = useAuth()
   const { pathname } = useLocation()
+  const nav = hasRole('platform_admin') ? [...investorNav, adminNav] : investorNav
+  const isActive = (to: string) => (to === adminNav.to ? pathname.startsWith('/admin') : pathname === to)
   const mobile = useMediaQuery(theme.breakpoints.down('sm'))
 
   return (
@@ -34,7 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
           <Typography variant="h3" component="span" sx={{ flex: mobile ? 1 : 'none', mr: 3 }}>Luba</Typography>
           {!mobile && nav.map((n) => (
             <Button key={n.to} component={RouterLink} to={n.to}
-              color={pathname === n.to ? 'primary' : 'inherit'}>{n.label}</Button>
+              color={isActive(n.to) ? 'primary' : 'inherit'}>{n.label}</Button>
           ))}
           {!mobile && <Box sx={{ flex: 1 }} />}
           {!mobile && profile?.email && <Typography variant="body2" color="text.secondary">{profile.email}</Typography>}
@@ -46,7 +52,7 @@ function Shell({ children }: { children: ReactNode }) {
 
       {mobile && (
         <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderRadius: 0, pb: 'env(safe-area-inset-bottom)' }}>
-          <BottomNavigation showLabels value={pathname}>
+          <BottomNavigation showLabels value={nav.find((n) => isActive(n.to))?.to ?? false}>
             {nav.map((n) => (
               <BottomNavigationAction key={n.to} component={RouterLink} to={n.to} value={n.to} label={n.label} icon={n.icon} />
             ))}
@@ -58,6 +64,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const guarded = (page: ReactNode) => <RequireAuth><Shell>{page}</Shell></RequireAuth>
+const adminOnly = (page: ReactNode) => guarded(<RequireRole role="platform_admin">{page}</RequireRole>)
 
 export default function App() {
   return (
@@ -71,6 +78,8 @@ export default function App() {
             <Route path="/market" element={guarded(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
+            <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
+            <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

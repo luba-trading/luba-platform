@@ -78,3 +78,16 @@ export interface WalletLine {
   credit: number
   journal_entries: { entry_type: JournalEntryType; memo: string | null; created_at: string } | null
 }
+
+/** A bank deposit request as the admin queue sees it, with the investor's details. */
+export interface AdminDepositRequest {
+  id: string
+  amount_ugx: number
+  bank_reference: string
+  proof_path: string
+  status: DepositStatus
+  review_note: string | null
+  created_at: string
+  reviewed_at: string | null
+  investor: { full_name: string | null; email: string | null; phone: string | null } | null
+}

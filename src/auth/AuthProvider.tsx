@@ -8,6 +8,8 @@ interface AuthState {
   profile: Profile | null
   roles: AppRole[]
   loading: boolean
+  /** True once the profile and roles for the current session have been fetched (always true when signed out). */
+  profileReady: boolean
   hasRole: (r: AppRole) => boolean
   refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
@@ -20,11 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [roles, setRoles] = useState<AppRole[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) {
       setProfile(null)
       setRoles([])
+      setLoadedFor(null)
       return
     }
     const [p, r] = await Promise.all([
@@ -33,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ])
     setProfile((p.data as Profile) ?? null)
     setRoles(((r.data ?? []) as { role: AppRole }[]).map((x) => x.role))
+    setLoadedFor(userId)
   }, [])
 
   useEffect(() => {
@@ -54,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile,
     roles,
     loading,
+    profileReady: !session || loadedFor === session.user.id,
     hasRole: (r) => roles.includes(r),
     refreshProfile: () => loadProfile(session?.user.id),
     signOut: async () => {

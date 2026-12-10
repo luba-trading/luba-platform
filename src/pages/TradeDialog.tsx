@@ -30,16 +30,6 @@ export default function TradeDialog(props: Props) {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    if (open) {
-      setHubId(fixedHubId ?? hubs[0]?.id ?? '')
-      setKg('')
-      setQuote(null)
-      setError(null)
-      setDone(false)
-    }
-  }, [open, fixedHubId, hubs])
-
-  useEffect(() => {
     if (!quote) return
     const tick = () => setSecondsLeft(Math.max(0, Math.round((new Date(quote.expires_at).getTime() - Date.now()) / 1000)))
     tick()
