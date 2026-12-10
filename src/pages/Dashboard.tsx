@@ -36,6 +36,7 @@ export default function Dashboard() {
         <Paper sx={{ p: 2.5 }}>
           <Typography color="text.secondary">Wallet balance</Typography>
           <Typography variant="h2" component="p">{formatUGX(wallet)}</Typography>
+          <Button component={RouterLink} to="/wallet" size="small" sx={{ mt: 1, ml: -1 }}>Add money</Button>
         </Paper>
         <Paper sx={{ p: 2.5 }}>
           <Typography color="text.secondary">Holdings value at today’s sell price</Typography>

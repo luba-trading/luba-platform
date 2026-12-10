@@ -5,17 +5,20 @@ import {
 } from '@mui/material'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
+import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import { theme, brand } from '../theme'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
 import SignIn from '../pages/SignIn'
 import Dashboard from '../pages/Dashboard'
 import Market from '../pages/Market'
+import Wallet from '../pages/Wallet'
 import type { ReactNode } from 'react'
 
 const nav = [
   { to: '/', label: 'Home', icon: <HomeOutlined /> },
   { to: '/market', label: 'Market', icon: <StorefrontOutlined /> },
+  { to: '/wallet', label: 'Wallet', icon: <AccountBalanceWalletOutlined /> },
 ]
 
 function Shell({ children }: { children: ReactNode }) {
@@ -65,6 +68,7 @@ export default function App() {
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/" element={guarded(<Dashboard />)} />
             <Route path="/market" element={guarded(<Market />)} />
+            <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

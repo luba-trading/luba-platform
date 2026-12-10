@@ -42,3 +42,26 @@ export interface TradeQuote {
   net_ugx: number
   expires_at: string
 }
+
+export type DepositStatus = 'pending' | 'approved' | 'rejected'
+
+export interface BankDepositRequest {
+  id: string
+  amount_ugx: number
+  bank_reference: string
+  status: DepositStatus
+  review_note: string | null
+  created_at: string
+}
+
+export type JournalEntryType =
+  | 'deposit' | 'withdrawal' | 'trade_buy' | 'trade_sell' | 'fee'
+  | 'farmer_cashout' | 'adjustment' | 'reversal'
+
+/** One line on the investor's wallet account: credit adds money, debit removes it. */
+export interface WalletLine {
+  id: number
+  debit: number
+  credit: number
+  journal_entries: { entry_type: JournalEntryType; memo: string | null; created_at: string } | null
+}
