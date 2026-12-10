@@ -40,4 +40,4 @@ Still open beyond that document:
 - Exact storage-loss allowances and charge rates per commodity.
 
 ## Phase 1 (MVP) scope
-Investor registration with OTP and manual KYC review; wallet with MoMo and bank-proof deposits; admin price publishing; buy/sell; hub stock in/out; portfolio view; PDF statement; audit log.
+Investor registration with OTP and manual KYC review; wallet with MoMo and bank-proof deposits; withdrawals to MoMo or bank with admin approval (two admins above a threshold); admin price publishing; buy/sell; hub stock in/out; portfolio view; PDF statement; audit log.

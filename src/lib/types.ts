@@ -116,3 +116,60 @@ export interface AdminDepositRequest {
   reviewed_at: string | null
   investor: { full_name: string | null; email: string | null; phone: string | null } | null
 }
+
+export interface PriceRow {
+  id: number
+  buy_price_per_kg_ugx: number
+  sell_price_per_kg_ugx: number
+  farmer_price_per_kg_ugx: number | null
+  is_emergency_override: boolean
+  note: string | null
+  published_at: string
+  publisher: { full_name: string | null; email: string | null } | null
+}
+
+/** A commodity as the admin prices page sees it, with its current price if any. */
+export interface AdminCommodity {
+  id: string
+  code: string
+  name: string
+  is_active: boolean
+  current: Omit<PriceRow, 'publisher' | 'note' | 'is_emergency_override'> | null
+}
+
+export type WithdrawalMethod = 'mobile_money' | 'bank'
+export type WithdrawalStatus = 'pending' | 'approved' | 'paid' | 'rejected' | 'cancelled' | 'failed'
+
+export interface WithdrawalSettings {
+  withdrawals_enabled: boolean
+  withdrawal_fee_ugx: number
+  withdrawal_min_ugx: number
+  withdrawal_max_ugx: number
+}
+
+export interface Withdrawal {
+  id: string
+  amount_ugx: number
+  fee_ugx: number
+  method: WithdrawalMethod
+  momo_network: 'MTN' | 'AIRTEL' | null
+  momo_number: string | null
+  bank_name: string | null
+  bank_account_name: string | null
+  bank_account_number: string | null
+  status: WithdrawalStatus
+  needs_second_approval: boolean
+  first_approved_by: string | null
+  decision_note: string | null
+  payout_reference: string | null
+  created_at: string
+  decided_at: string | null
+}
+
+type Person = { full_name: string | null; email: string | null; phone: string | null } | null
+
+/** A withdrawal as the admin queue sees it, with the investor and first approver. */
+export interface AdminWithdrawal extends Withdrawal {
+  investor: Person
+  first_approver: Person
+}

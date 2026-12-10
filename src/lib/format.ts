@@ -13,3 +13,15 @@ export const kgToGrams = (kg: number) => Math.round(kg * 1000)
 
 /** Value of a holding at a per-kg price, rounded down (what a sale would pay before fees). */
 export const valueOf = (grams: number, pricePerKg: number) => Math.floor((grams * pricePerKg) / 1000)
+
+/** "256772123456" → "0772 123 456" */
+export const formatMsisdn = (msisdn: string | null | undefined) =>
+  msisdn && /^2567\d{8}$/.test(msisdn) ? `0${msisdn.slice(3, 6)} ${msisdn.slice(6, 9)} ${msisdn.slice(9)}` : msisdn ?? ''
+
+/** Where a withdrawal is paid to, on one line. */
+export const withdrawalDestination = (w: {
+  method: 'mobile_money' | 'bank'; momo_network: string | null; momo_number: string | null
+  bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null
+}) => w.method === 'mobile_money'
+  ? `${w.momo_network === 'AIRTEL' ? 'Airtel' : 'MTN'} Mobile Money · ${formatMsisdn(w.momo_number)}`
+  : `${w.bank_name} · ${w.bank_account_name} · ${w.bank_account_number}`

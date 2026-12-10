@@ -31,5 +31,7 @@ npx --yes supabase@2.114.0 db push
 | `20261210130000_core_functions` | Price publishing, farmer deliveries, MoMo and bank deposits, quotes and trades |
 | `20261210140000_kyc` | KYC submissions and documents, private storage buckets, admin review |
 | `20261210150000_quote_expiry_fix` | Expired trade quotes are now recorded as expired |
+| `20261211090000_withdrawal_account_type` | Adds the `withdrawal_payable` account type (own migration so 0007 can use it) |
+| `20261211090100_prices_and_withdrawals` | 09:00 / 21:00 price schedule with emergency overrides; withdrawal requests, approvals and payouts |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, price-history and audit tables are append-only.

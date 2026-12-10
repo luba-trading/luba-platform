@@ -5,20 +5,25 @@ import { supabase } from '../../lib/supabase'
 
 const tabs = [
   { to: '/admin/deposits', label: 'Deposits' },
+  { to: '/admin/withdrawals', label: 'Withdrawals' },
   { to: '/admin/kyc', label: 'Identity checks' },
+  { to: '/admin/prices', label: 'Prices' },
 ] as const
 
-/** Sub-navigation shared by the admin pages, with a count of identity checks waiting for review. */
+/** Sub-navigation shared by the admin pages, with counts of work waiting on admins. */
 export default function AdminTabs({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const [pendingKyc, setPendingKyc] = useState(0)
+  const [counts, setCounts] = useState<Record<string, number>>({})
 
-  // Re-count when moving between admin pages, so the badge drops after a decision.
+  // Re-count when moving between admin pages, so a badge drops after a decision.
   useEffect(() => {
     let active = true
-    void supabase.from('kyc_submissions').select('id', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .then(({ count }) => { if (active) setPendingKyc(count ?? 0) })
+    void Promise.all([
+      supabase.from('kyc_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
+    ]).then(([k, w]) => {
+      if (active) setCounts({ '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0 })
+    })
     return () => { active = false }
   }, [pathname])
 
@@ -30,8 +35,8 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
         <Tabs value={current} variant="scrollable" scrollButtons={false}>
           {tabs.map((t) => (
             <Tab key={t.to} component={RouterLink} to={t.to} value={t.to}
-              label={t.to === '/admin/kyc'
-                ? <Badge color="error" badgeContent={pendingKyc} sx={{ '& .MuiBadge-badge': { right: -14 } }}>{t.label}</Badge>
+              label={counts[t.to]
+                ? <Badge color="error" badgeContent={counts[t.to]} sx={{ '& .MuiBadge-badge': { right: -14 } }}>{t.label}</Badge>
                 : t.label} />
           ))}
         </Tabs>

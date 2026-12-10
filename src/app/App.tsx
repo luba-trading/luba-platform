@@ -18,6 +18,8 @@ import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
+import AdminWithdrawals from '../pages/admin/Withdrawals'
+import AdminPrices from '../pages/admin/Prices'
 import AdminTabs from '../pages/admin/AdminTabs'
 import type { ReactNode } from 'react'
 
@@ -84,6 +86,8 @@ export default function App() {
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
+            <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />
+            <Route path="/admin/prices" element={adminOnly(<AdminPrices />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
