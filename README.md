@@ -1,75 +1,35 @@
-# React + TypeScript + Vite
+# Luba Commodity Trading Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Web platform for trading real agricultural commodities in Uganda. Investors fund a UGX wallet, buy and sell commodities by the kilogram, and either keep them in a regional hub or collect them. Farmers deliver stock to hubs, hub managers record stock movements, and admins publish prices twice a day.
 
-Currently, two official plugins are available:
+The architecture rules, roles and open business questions live in [CLAUDE.md](CLAUDE.md). Read it before changing anything.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+React + TypeScript (Vite) on the front end, Supabase (Postgres, row-level security, Edge Functions, Storage) on the back end.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started (Windows / PowerShell)
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm install
+Copy-Item .env.example .env.local   # then fill in the project URL and publishable key
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Database
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Every schema change is a migration in `supabase/migrations/`. Apply them with the pinned CLI:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npx --yes supabase@2.114.0 migration list
+npx --yes supabase@2.114.0 db push
 ```
+
+| Migration | Contents |
+| --- | --- |
+| `20261210120000_foundation` | Roles, profiles, money / holdings / hub-stock ledgers, audit log, RLS |
+| `20261210130000_core_functions` | Price publishing, farmer deliveries, MoMo and bank deposits, quotes and trades |
+| `20261210140000_kyc` | KYC submissions and documents, private storage buckets, admin review |
+| `20261210150000_quote_expiry_fix` | Expired trade quotes are now recorded as expired |
+
+Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, price-history and audit tables are append-only.
