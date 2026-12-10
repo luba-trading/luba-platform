@@ -2,7 +2,7 @@
 
 Web platform for trading real agricultural commodities in Uganda. Investors fund a UGX wallet, buy and sell commodities by the kilogram, and either keep them in a regional hub or collect them. Farmers deliver stock to hubs, hub managers record stock movements, and admins publish prices twice a day.
 
-The architecture rules, roles and open business questions live in [CLAUDE.md](CLAUDE.md). Read it before changing anything.
+The architecture rules and roles live in [CLAUDE.md](CLAUDE.md), and agreed business decisions and open questions live in [docs/BUSINESS_DECISIONS.md](docs/BUSINESS_DECISIONS.md). Read both before changing anything.
 
 ## Stack
 

@@ -32,13 +32,12 @@ investor, corporate_investor, farmer, hub_manager, platform_admin, marketing_age
 - Secrets live in `.env.local` (git-ignored) and Supabase secrets. Never commit keys. Never put the service-role key in frontend code.
 - Commit at logical checkpoints with clear messages.
 
-## Open business questions (do not assume — ask)
-- Who is the counterparty when an investor sells (platform buy-back vs matching)?
-- Single price or buy/sell spread per commodity; grade-based pricing?
-- Storage weight deduction: exact rate, frequency, rounding, per commodity?
-- Farmer cashout flow and who funds it.
+## Business decisions
+`docs/BUSINESS_DECISIONS.md` is the working record of agreed business decisions, deferred features and open matters. Read it before designing any feature. Only items marked **Agreed** are confirmed; anything under "Matters still open" (section 12) or not covered there must be asked, not assumed. If existing code or schema conflicts with an agreed decision, flag it rather than silently changing either. When a new decision is agreed, update that document in the same commit as the code it affects.
+
+Still open beyond that document:
 - Launch commodities (likely maize and beans first).
-- Payment aggregator choice.
+- Exact storage-loss allowances and charge rates per commodity.
 
 ## Phase 1 (MVP) scope
 Investor registration with OTP and manual KYC review; wallet with MoMo and bank-proof deposits; admin price publishing; buy/sell; hub stock in/out; portfolio view; PDF statement; audit log.
