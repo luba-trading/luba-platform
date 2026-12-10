@@ -43,6 +43,19 @@ export interface TradeQuote {
   expires_at: string
 }
 
+export type KycApplicantType = 'individual' | 'corporate'
+
+export type KycDocumentType =
+  | 'national_id_front' | 'national_id_back' | 'passport_bio_page' | 'selfie'
+  | 'proof_of_address' | 'certificate_of_incorporation' | 'other'
+
+export interface KycSubmissionSummary {
+  id: string
+  status: 'pending' | 'approved' | 'rejected'
+  review_note: string | null
+  created_at: string
+}
+
 export type DepositStatus = 'pending' | 'approved' | 'rejected'
 
 export interface BankDepositRequest {

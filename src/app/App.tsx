@@ -13,6 +13,7 @@ import SignIn from '../pages/SignIn'
 import Dashboard from '../pages/Dashboard'
 import Market from '../pages/Market'
 import Wallet from '../pages/Wallet'
+import Kyc from '../pages/Kyc'
 import type { ReactNode } from 'react'
 
 const nav = [
@@ -69,6 +70,7 @@ export default function App() {
             <Route path="/" element={guarded(<Dashboard />)} />
             <Route path="/market" element={guarded(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
+            <Route path="/kyc" element={guarded(<Kyc />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

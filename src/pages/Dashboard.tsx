@@ -29,7 +29,16 @@ export default function Dashboard() {
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
       {profile && profile.kyc_status !== 'approved' && (
-        <Alert severity={profile.kyc_status === 'rejected' ? 'warning' : 'info'}>{kycMessage[profile.kyc_status]}</Alert>
+        <Alert
+          severity={profile.kyc_status === 'rejected' ? 'warning' : 'info'}
+          action={profile.kyc_status !== 'pending' && (
+            <Button component={RouterLink} to="/kyc" color="inherit" size="small">
+              {profile.kyc_status === 'rejected' ? 'Submit again' : 'Verify now'}
+            </Button>
+          )}
+        >
+          {kycMessage[profile.kyc_status]}
+        </Alert>
       )}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
