@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { formatUGX, withdrawalDestination } from '../lib/format'
 import DepositDialog from './DepositDialog'
 import WithdrawDialog from './WithdrawDialog'
+import AddDestinationDialog from './AddDestinationDialog'
 import type { DepositStatus, JournalEntryType, WithdrawalStatus } from '../lib/types'
 
 const entryLabel: Record<JournalEntryType, string> = {
@@ -30,10 +31,12 @@ const withdrawalChip: Partial<Record<WithdrawalStatus, { label: string; color: '
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function Wallet() {
-  const { balance, lines, requests, withdrawals, settings, loading, error, reload } = useWallet()
+  const { balance, lines, requests, withdrawals, settings, destinations, loading, error, reload } = useWallet()
   const { profile } = useAuth()
   const [depositing, setDepositing] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
+  const [addingDestination, setAddingDestination] = useState(false)
+  const [destinationError, setDestinationError] = useState<string | null>(null)
   const [cancelError, setCancelError] = useState<string | null>(null)
   const openRequests = requests.filter((r) => r.status !== 'approved')
   // Paid ones show in Transactions; cancelled ones were the investor's own choice.
@@ -45,6 +48,13 @@ export default function Wallet() {
     setCancelError(null)
     const { error: e } = await supabase.rpc('cancel_withdrawal', { _request_id: id })
     if (e) setCancelError(e.message)
+    void reload()
+  }
+
+  const removeDestination = async (id: string) => {
+    setDestinationError(null)
+    const { error: e } = await supabase.rpc('remove_payout_destination', { _destination_id: id })
+    if (e) setDestinationError(e.message)
     void reload()
   }
 
@@ -69,6 +79,38 @@ export default function Wallet() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Withdrawals are paused for now.</Typography>
         )}
       </Paper>
+
+      {verified && (
+        <section>
+          <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center' }}>
+            <Typography variant="h3" component="h2" sx={{ flex: 1 }}>Payout destinations</Typography>
+            <Button size="small" onClick={() => setAddingDestination(true)} disabled={!settings}>Add</Button>
+          </Stack>
+          {destinationError && <Alert severity="error" sx={{ mb: 1.5 }}>{destinationError}</Alert>}
+          <Paper>
+            {destinations.length === 0 ? (
+              <Typography color="text.secondary" sx={{ p: 2 }}>
+                None saved yet. Withdrawals are paid only to a destination you have saved here.
+              </Typography>
+            ) : destinations.map((d, i) => (
+              <Box key={d.id}>
+                {i > 0 && <Divider />}
+                <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography noWrap>{withdrawalDestination(d)}</Typography>
+                    {new Date(d.usable_from) > new Date() && (
+                      <Typography variant="body2" color="text.secondary">
+                        Can be used from {dateTime.format(new Date(d.usable_from))}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Button size="small" color="error" onClick={() => void removeDestination(d.id)}>Remove</Button>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        </section>
+      )}
 
       {shownWithdrawals.length > 0 && (
         <section>
@@ -159,8 +201,13 @@ export default function Wallet() {
       </section>
 
       {withdrawing && settings && (
-        <WithdrawDialog balance={balance} settings={settings}
+        <WithdrawDialog balance={balance} settings={settings} destinations={destinations}
+          onAddDestination={() => setAddingDestination(true)}
           onClose={() => setWithdrawing(false)} onDone={() => void reload()} />
+      )}
+      {addingDestination && settings && (
+        <AddDestinationDialog cooldownHours={settings.payout_destination_cooldown_hours}
+          onClose={() => setAddingDestination(false)} onDone={() => void reload()} />
       )}
       {depositing && <DepositDialog open onClose={() => setDepositing(false)} onDone={() => void reload()} />}
     </Stack>

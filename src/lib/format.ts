@@ -18,7 +18,7 @@ export const valueOf = (grams: number, pricePerKg: number) => Math.floor((grams 
 export const formatMsisdn = (msisdn: string | null | undefined) =>
   msisdn && /^2567\d{8}$/.test(msisdn) ? `0${msisdn.slice(3, 6)} ${msisdn.slice(6, 9)} ${msisdn.slice(9)}` : msisdn ?? ''
 
-/** Where a withdrawal is paid to, on one line. */
+/** Where a withdrawal is paid to, on one line. Also fits a saved payout destination. */
 export const withdrawalDestination = (w: {
   method: 'mobile_money' | 'bank'; momo_network: string | null; momo_number: string | null
   bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null

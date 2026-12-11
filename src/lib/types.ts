@@ -146,6 +146,21 @@ export interface WithdrawalSettings {
   withdrawal_fee_ugx: number
   withdrawal_min_ugx: number
   withdrawal_max_ugx: number
+  payout_destination_cooldown_hours: number
+  payout_destination_max: number
+}
+
+/** A Mobile Money number or bank account the investor saved to be paid out to. */
+export interface PayoutDestination {
+  id: string
+  method: WithdrawalMethod
+  momo_network: 'MTN' | 'AIRTEL' | null
+  momo_number: string | null
+  bank_name: string | null
+  bank_account_name: string | null
+  bank_account_number: string | null
+  usable_from: string
+  created_at: string
 }
 
 export interface Withdrawal {

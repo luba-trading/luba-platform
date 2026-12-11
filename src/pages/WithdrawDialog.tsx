@@ -1,27 +1,32 @@
 import { useState } from 'react'
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack,
-  TextField, ToggleButton, ToggleButtonGroup, Typography,
+  TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../auth/AuthProvider'
-import { formatUGX } from '../lib/format'
-import type { WithdrawalMethod, WithdrawalSettings } from '../lib/types'
+import { formatUGX, withdrawalDestination } from '../lib/format'
+import type { PayoutDestination, WithdrawalSettings } from '../lib/types'
+
+const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 // Mount only while open (see Wallet) so each withdrawal gets a fresh form and request id.
-interface Props { balance: number; settings: WithdrawalSettings; onClose: () => void; onDone: () => void }
+interface Props {
+  balance: number
+  settings: WithdrawalSettings
+  destinations: PayoutDestination[]
+  onAddDestination: () => void
+  onClose: () => void
+  onDone: () => void
+}
 
-export default function WithdrawDialog({ balance, settings, onClose, onDone }: Props) {
-  const { profile } = useAuth()
+export default function WithdrawDialog({ balance, settings, destinations, onAddDestination, onClose, onDone }: Props) {
   // One id per form: a double-click or retry can never create a second withdrawal.
   const [clientRequestId] = useState(() => crypto.randomUUID())
-  const [method, setMethod] = useState<WithdrawalMethod>('mobile_money')
   const [amount, setAmount] = useState('')
-  const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
-  const [number, setNumber] = useState(profile?.phone ?? '')
-  const [bankName, setBankName] = useState('')
-  const [accountName, setAccountName] = useState(profile?.full_name ?? '')
-  const [accountNumber, setAccountNumber] = useState('')
+  const [destinationId, setDestinationId] = useState(() => {
+    const first = destinations.find((d) => new Date(d.usable_from) <= new Date())
+    return first?.id ?? ''
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -34,19 +39,14 @@ export default function WithdrawDialog({ balance, settings, onClose, onDone }: P
     : amountUgx > settings.withdrawal_max_ugx ? `The maximum is ${formatUGX(settings.withdrawal_max_ugx)} per request.`
     : amountUgx + fee > balance ? 'More than your wallet balance.'
     : null
-  const destinationReady = method === 'mobile_money'
-    ? /^(0|\+?256)7\d{8}$/.test(number.replace(/\s/g, ''))
-    : bankName.trim() !== '' && accountName.trim() !== '' && accountNumber.trim() !== ''
-  const ready = amount !== '' && !amountProblem && destinationReady
+  const ready = amount !== '' && !amountProblem && destinationId !== ''
+  const waiting = (d: PayoutDestination) => new Date(d.usable_from) > new Date()
 
   const submit = async () => {
     setBusy(true)
     setError(null)
     const { error: e } = await supabase.rpc('request_withdrawal', {
-      _client_request_id: clientRequestId, _amount_ugx: amountUgx, _method: method,
-      ...(method === 'mobile_money'
-        ? { _momo_network: network, _momo_number: number }
-        : { _bank_name: bankName, _bank_account_name: accountName, _bank_account_number: accountNumber }),
+      _client_request_id: clientRequestId, _amount_ugx: amountUgx, _destination_id: destinationId,
     })
     setBusy(false)
     if (e) return setError(e.message)
@@ -68,36 +68,30 @@ export default function WithdrawDialog({ balance, settings, onClose, onDone }: P
             <Typography variant="body2" color="text.secondary">
               Available: {formatUGX(balance)}{fee > 0 ? ` · fee ${formatUGX(fee)} per withdrawal` : ''}
             </Typography>
-            <ToggleButtonGroup exclusive fullWidth color="primary" value={method}
-              onChange={(_, v: WithdrawalMethod | null) => v && setMethod(v)}>
-              <ToggleButton value="mobile_money">Mobile Money</ToggleButton>
-              <ToggleButton value="bank">Bank</ToggleButton>
-            </ToggleButtonGroup>
 
             <TextField label="Amount (UGX)" value={amount} onChange={(e) => setAmount(e.target.value)}
               inputMode="numeric" error={!!amountProblem}
               helperText={amountProblem ?? (fee > 0 && amount ? `${formatUGX(amountUgx + fee)} will leave your wallet.` : ' ')} />
 
-            {method === 'mobile_money' ? (
-              <Stack direction="row" spacing={1.5}>
-                <TextField select label="Network" value={network} sx={{ minWidth: 120 }}
-                  onChange={(e) => setNetwork(e.target.value as 'MTN' | 'AIRTEL')}>
-                  <MenuItem value="MTN">MTN</MenuItem>
-                  <MenuItem value="AIRTEL">Airtel</MenuItem>
-                </TextField>
-                <TextField label="Mobile number" value={number} onChange={(e) => setNumber(e.target.value)}
-                  inputMode="tel" placeholder="0772 123456" fullWidth />
-              </Stack>
+            {destinations.length === 0 ? (
+              <Alert severity="info" action={<Button color="inherit" size="small" onClick={onAddDestination}>Add one</Button>}>
+                Add a payout destination first. Withdrawals are paid only to a Mobile Money number or bank account you have saved.
+              </Alert>
             ) : (
-              <Stack spacing={2}>
-                <TextField label="Bank" value={bankName} onChange={(e) => setBankName(e.target.value)} />
-                <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
-                <TextField label="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} inputMode="numeric" />
+              <Stack spacing={1}>
+                <TextField select label="Pay out to" value={destinationId}
+                  onChange={(e) => setDestinationId(e.target.value)}>
+                  {destinations.map((d) => (
+                    <MenuItem key={d.id} value={d.id} disabled={waiting(d)}>
+                      {withdrawalDestination(d)}{waiting(d) ? ` (available ${dateTime.format(new Date(d.usable_from))})` : ''}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <Button size="small" sx={{ alignSelf: 'flex-start', ml: -1 }} onClick={onAddDestination}>
+                  Add another destination
+                </Button>
               </Stack>
             )}
-            <Typography variant="body2" color="text.secondary">
-              The account must be in your verified name{profile?.full_name ? `, ${profile.full_name}` : ''}, or the request will be declined.
-            </Typography>
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         )}

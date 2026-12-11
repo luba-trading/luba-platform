@@ -38,5 +38,6 @@ npx --yes supabase@2.114.0 db push
 | `20261211180000_collections` | Physical collection: reserve on request, admin approval, release at the hub against a 6-digit code (locks after 5 wrong codes); `holding_balances.available_grams` |
 | `20261211220000_kyc_phone` | KYC asks for the investor's phone when the profile has none; copied to the profile on approval |
 | `20261211230000_withdrawal_payout_separation` | The admin who approved a withdrawal cannot also record its payout; a different admin must |
+| `20261211240000_payout_destinations` | Investors save payout destinations (Mobile Money or bank); a new one waits a configurable cooldown (default 24 h, max 5 saved); `request_withdrawal` now takes a saved destination id, and the free-text version is dropped |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
