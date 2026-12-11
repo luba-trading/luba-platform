@@ -41,3 +41,15 @@ npx --yes supabase@2.114.0 db push
 | `20261211240000_payout_destinations` | Investors save payout destinations (Mobile Money or bank); a new one waits a configurable cooldown (default 24 h, max 5 saved); `request_withdrawal` now takes a saved destination id, and the free-text version is dropped |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
+
+## Database tests
+
+`supabase/tests/` holds SQL tests for the rules the money and stock ledgers depend on: balanced and append-only ledgers, idempotent deposits and withdrawals, approval and payout separation, saved payout destinations with their cooldown, and trades that never create or lose money or stock. They run against a throwaway local PostgreSQL, so no Supabase project or Docker is needed:
+
+```powershell
+pip install pgserver
+python supabase/tests/run.py              # all tests
+python supabase/tests/run.py withdrawals  # only files with this in the name
+```
+
+The runner applies every migration to a fresh database (using `local_supabase_stub.sql` for the `auth` and `storage` pieces Supabase provides), then runs each `NN_*.sql` file in a transaction that is rolled back. Run it after adding a migration, and add a test file when you add a money or stock rule. The stub is a stand-in, so a passing run does not replace trying a migration on a Supabase branch database before `db push`.
