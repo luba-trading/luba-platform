@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-tests:
+    name: Database tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # pgserver ships its own PostgreSQL, so no Docker or Supabase project
+      # is needed. The runner applies every migration to a throwaway database
+      # (supabase/tests/run.py) and rolls each test file back.
+      - name: Install pgserver
+        run: pip install pgserver
+
+      - name: Run SQL tests
+        run: python supabase/tests/run.py
+
+  frontend:
+    name: Lint, typecheck & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # `npm run build` is `tsc -b && vite build`: typecheck first, then bundle.
+      - name: Typecheck and build
+        run: npm run build

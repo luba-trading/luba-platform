@@ -101,9 +101,9 @@ src/
 - Idle sign-out (15 min) and screen-level role guards (`RequireRole`).
 
 **Gaps / risks**
-1. **Tests exist but aren't wired into CI.** `supabase/tests/` now covers ledger rules, withdrawals, payout destinations and trading (109 checks, verified passing locally against all 14 migrations). The runner needs `pip install pgserver`; nothing yet runs it — or `tsc`/`vite build` — automatically on push.
-2. **No Edge Functions in repo** despite README/CLAUDE declaring them (MoMo callbacks, price cron). Price publishing currently relies on an admin visiting the page inside the window; the 09:00/21:00 schedule has no server-side scheduler committed.
-3. **No CI.** Nothing runs `tsc`/`vite build` or the SQL tests on push (both pass today, but that can drift silently).
+1. **No Edge Functions in repo** despite README/CLAUDE declaring them (MoMo callbacks, price cron). Price publishing currently relies on an admin visiting the page inside the window; the 09:00/21:00 schedule has no server-side scheduler committed.
+2. **~~Tests not wired into CI~~** — addressed: `.github/workflows/ci.yml` runs the 109-check SQL suite plus `npm run lint` and `npm run build` on every push/PR.
+3. **Notifications** (proposal promise) — no notification tables, templates, or messaging logic yet.
 4. **Anon key in `.env.example`** points at a real Supabase project URL — fine for a publishable anon key, but worth confirming RLS is airtight since that key is public by design.
 5. **No rate limiting visible** on OTP sign-in or quote creation from the client (Supabase defaults apply).
 6. **Single-bundle build (526 kB / 163 kB gzip)** — code-splitting warning from Vite; admin/hub routes could be lazy-loaded.
@@ -164,7 +164,7 @@ A well-built, convention-disciplined Phase 1 MVP. The ledger-first, integer-only
 The withdrawal path has notably hardened across the last three commits: free-text payout details are gone in favour of cooldown-gated saved destinations, and no single admin can both approve and settle a payout.
 
 The highest-value next steps, in order:
-1. **CI** running `tsc -b && vite build` and `python supabase/tests/run.py` on every push — the pieces all exist now, they just aren't automated.
+1. ~~**CI**~~ — done: `.github/workflows/ci.yml` runs SQL tests + lint + build on every push/PR.
 2. **Server-side price scheduler** (cron/Edge Function) so the 09:00/21:00 windows don't depend on an admin being online.
 3. **Notifications module** (proposal promise, nothing built yet) once the money paths settle.
 4. **Route-level code splitting** to clear the bundle warning.
