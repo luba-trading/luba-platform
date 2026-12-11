@@ -15,9 +15,15 @@ export const profile = {
   phone: '256772123456', kyc_status: 'approved', is_active: true,
 }
 
-// The demo account is also a hub manager so the hub screens can be reviewed;
-// every other request in the app behaves as the investor above.
-export const roles = [{ user_id: ME, role: 'investor' }, { user_id: ME, role: 'hub_manager' }]
+// The demo account is also a hub manager and an admin so the hub and admin
+// screens can be reviewed too; every other request in the app behaves as the
+// investor above. Nothing in the demo can move money — see client.ts — so the
+// extra roles only ever reveal read-only views of fixtures.
+export const roles = [
+  { user_id: ME, role: 'investor' },
+  { user_id: ME, role: 'hub_manager' },
+  { user_id: ME, role: 'platform_admin' },
+]
 
 export const hubManagers = [{ hub_id: 'h1', user_id: ME }]
 
@@ -161,6 +167,37 @@ export const hubPayables = [
     lot_id: 'lot-2', lot_code: 'KLA-BNS-261208-01', farmer_id: 'f2', farmer_name: 'Grace Auma',
     farmer_phone: '0773456789', commodity: 'Beans', held_grams: 60000,
     price_per_kg: null, price_agreed_on: null, owed_ugx: null, delivered_at: iso(-3),
+  },
+]
+
+// Farmers who are owed money, and the payouts already moving. The first two are
+// the farmers behind `hubPayables`; the third has been paid and shows what a
+// closed payout looks like.
+export const farmerPayableTotals = [
+  {
+    farmer_id: 'f1', farmer_name: 'John Okello', phone: '0772345678', hub_name: 'Kampala hub',
+    grams_held: 120000, priced_grams: 120000, owed_ugx: 174000, unpriced_lots: 0, account_balance: 174000,
+  },
+  {
+    farmer_id: 'f2', farmer_name: 'Grace Auma', phone: '0773456789', hub_name: 'Kampala hub',
+    grams_held: 60000, priced_grams: 0, owed_ugx: 0, unpriced_lots: 1, account_balance: 0,
+  },
+]
+
+export const farmerPayouts = [
+  {
+    id: 'fp-1', farmer_name: 'John Okello', farmer_phone: '0772345678', hub_name: 'Kampala hub',
+    amount_ugx: 100000, method: 'mobile_money', destination: 'MTN Mobile Money · 0772 345 678',
+    status: 'approved', requested_at: iso(-1), requested_by_name: 'Amina Nakato',
+    approved_by_name: 'Peter Ssemakula', paid_by_name: null, payout_reference: null,
+    note: 'Half of the maize', cancel_reason: null,
+  },
+  {
+    id: 'fp-2', farmer_name: 'Moses Kigozi', farmer_phone: '0700112233', hub_name: 'Kampala hub',
+    amount_ugx: 320000, method: 'bank', destination: 'Stanbic · Moses Kigozi · 9030012345678',
+    status: 'paid', requested_at: iso(-9), requested_by_name: 'Amina Nakato',
+    approved_by_name: 'Peter Ssemakula', paid_by_name: 'Peter Ssemakula',
+    payout_reference: 'MOMO-778813', note: null, cancel_reason: null,
   },
 ]
 

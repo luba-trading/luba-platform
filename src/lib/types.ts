@@ -361,3 +361,28 @@ export interface HubPayable {
   owed_ugx: number | null
   delivered_at: string
 }
+
+export type FarmerPayoutStatus = 'requested' | 'approved' | 'paid' | 'cancelled'
+
+/**
+ * One farmer payout as `list_farmer_payouts()` returns it. `destination` is
+ * already formatted the way the person paying it needs to see it — the money is
+ * about to leave the business, so the screen shows it exactly as it will be sent.
+ */
+export interface FarmerPayout {
+  id: string
+  farmer_name: string
+  farmer_phone: string | null
+  hub_name: string
+  amount_ugx: number
+  method: 'mobile_money' | 'bank'
+  destination: string
+  status: FarmerPayoutStatus
+  requested_at: string
+  requested_by_name: string | null
+  approved_by_name: string | null
+  paid_by_name: string | null
+  payout_reference: string | null
+  note: string | null
+  cancel_reason: string | null
+}

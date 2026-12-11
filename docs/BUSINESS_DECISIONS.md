@@ -437,7 +437,7 @@ These matters have not yet been decided or fully specified:
 
 1. **Investor complaints and dispute management:** Whether to include a dedicated module at initial release, covering payment disputes, quality disputes, ownership/transaction disputes, delivery or collection problems, withdrawal delays, and account/KYC disputes. A proposed workflow would include reference numbers, assignment, status, evidence, resolution and communication history.
 2. **Detailed commercial terms:** Actual commission rates, marketplace fees, transaction fees, storage/handling rates and delivery charges.
-3. **Farmer settlement details:** Specific default timelines and any standard settlement policies beyond configurable agreement terms.
+3. **Farmer settlement details:** The software now supports paying a consignment farmer (request → approval by a second admin → recorded transfer), but *when* a farmer is paid is still a business decision: after every sale, on a fixed cycle, or on request. `request_farmer_payout()` deliberately takes an explicit amount so the policy lives in the operation, not in the code. Still open: default timelines, whether the platform charges for paying out, and what happens when a farmer's destination is wrong.
 4. **Buy-back operating parameters:** Detailed eligibility, pricing inputs, settlement deadlines, capacity controls and operational limits.
 5. **Payment integrations:** Provider selection, technical integrations and detailed reconciliation procedures.
 6. **Delivery operations:** Coverage, pricing, service levels and transporter agreements.

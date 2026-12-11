@@ -26,6 +26,18 @@ export const withdrawalDestination = (w: {
   ? `${w.momo_network === 'AIRTEL' ? 'Airtel' : 'MTN'} Mobile Money · ${formatMsisdn(w.momo_number)}`
   : `${w.bank_name} · ${w.bank_account_name} · ${w.bank_account_number}`
 
+/**
+ * "250,000" → 250000 shillings; null for anything that is not a whole number of
+ * shillings. Deliberately not `parseKgToGrams`: an amount is not a weight, and
+ * multiplying one by a thousand is exactly the mistake this guards against.
+ */
+export const parseAmount = (s: string): number | null => {
+  const t = s.replace(/[,\s]/g, '')
+  if (!/^\d+$/.test(t)) return null
+  const n = Number(t)
+  return Number.isSafeInteger(n) ? n : null
+}
+
 /** "12.5" → 12500 grams; null if empty, negative or more than 3 decimals. */
 export const parseKgToGrams = (s: string): number | null => {
   const t = s.replace(/[,\s]/g, '')

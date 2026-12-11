@@ -7,6 +7,7 @@ const tabs = [
   { to: '/admin/deposits', label: 'Deposits' },
   { to: '/admin/withdrawals', label: 'Withdrawals' },
   { to: '/admin/collections', label: 'Collections' },
+  { to: '/admin/farmers', label: 'Farmers' },
   { to: '/admin/kyc', label: 'Identity checks' },
   { to: '/admin/prices', label: 'Prices' },
   { to: '/admin/quarantine', label: 'Quarantine' },

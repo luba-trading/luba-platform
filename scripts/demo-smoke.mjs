@@ -50,6 +50,14 @@ const expectations = [
     must: ['Owed to farmers', 'John Okello', 'No price agreed yet', 'Set price', 'Consignment'],
   },
   {
+    // The admin farmers screen, even though the demo account is only a hub
+    // manager: it is routed through RequireRole, so this asserts the queue data
+    // arrives and the three blocks render.
+    path: '/admin/farmers',
+    name: 'Farmer payouts',
+    must: ['Owed to farmers', 'John Okello', 'Payouts in progress', 'MTN Mobile Money', 'Moses Kigozi'],
+  },
+  {
     path: '/statement',
     name: 'Statement',
     must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],

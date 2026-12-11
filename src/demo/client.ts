@@ -2,7 +2,7 @@
  * A stand-in for the Supabase client, used only by `npm run demo`.
  *
  * It implements the handful of methods the app actually calls — `from(table)`
- * with `.select/.eq/.is/.gt/.order/.limit/.maybeSingle`, and `.rpc(name)` — over
+ * with `.select/.eq/.ne/.is/.in/.gt/.order/.limit/.maybeSingle`, and `.rpc(name)` — over
  * the fixtures in fixtures.ts. Queries resolve asynchronously like the real
  * client, so loading states and effects behave the same way they do in
  * production. Anything not modelled here returns an empty result rather than
@@ -55,6 +55,18 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   eq(column: string, value: unknown) { this.filters.push((r) => r[column] === value); return this }
   is(column: string, value: unknown) { this.filters.push((r) => (r[column] ?? null) === value); return this }
   gt(column: string, value: unknown) { this.filters.push((r) => Number(r[column]) > Number(value)); return this }
+  in(column: string, values: unknown[]) {
+    this.filters.push((r) => values.includes(r[column]))
+    return this
+  }
+  neq(column: string, value: unknown) { this.filters.push((r) => r[column] !== value); return this }
+  /** Only the `not('col', 'in', '(a,b)')` form the admin screens use. */
+  not(column: string, operator: string, value: string) {
+    if (operator !== 'in') throw new Error(`demo stub: unsupported not(${operator})`)
+    const values = value.replace(/[()]/g, '').split(',').map((v) => v.trim())
+    this.filters.push((r) => !values.includes(String(r[column])))
+    return this
+  }
   order(column: string, opts?: { ascending?: boolean }) {
     this.sort = { column, ascending: opts?.ascending ?? true }
     return this
@@ -130,6 +142,16 @@ function createDemoClient() {
           return ok(f.hubPayables)
         case 'set_farmer_price':
           return ok(1)
+        case 'list_farmer_payouts':
+          return ok(f.farmerPayouts)
+        case 'get_farmer_payables':
+          return ok(f.farmerPayableTotals)
+        case 'request_farmer_payout':
+        case 'approve_farmer_payout':
+        case 'complete_farmer_payout':
+        case 'cancel_farmer_payout':
+        case 'buy_out_consignment':
+          return fail(`The demo does not move money — run against a real project to ${name.replace(/_/g, ' ')}.`)
         case 'register_farmer':
         case 'receive_delivery':
         case 'release_collection':

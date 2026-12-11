@@ -1,0 +1,473 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
+} from '@mui/material'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../auth/AuthProvider'
+import { formatKg, formatUGX, parseAmount, parseKgToGrams } from '../../lib/format'
+import type { FarmerPayout, HubPayable } from '../../lib/types'
+
+const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
+
+/** One farmer's total debt: what they are owed across every lot still in consignment. */
+interface FarmerTotal {
+  farmer_id: string
+  farmer_name: string
+  phone: string | null
+  hub_name: string
+  grams_held: number
+  priced_grams: number
+  owed_ugx: number
+  unpriced_lots: number
+  account_balance: number
+}
+
+async function loadAll() {
+  const [q, t, lots] = await Promise.all([
+    supabase.rpc('list_farmer_payouts'),
+    supabase.rpc('get_farmer_payables'),
+    supabase.rpc('list_hub_consignment_payables'),
+  ])
+  return {
+    error: (q.error ?? t.error ?? lots.error)?.message ?? null,
+    payouts: (q.data ?? []) as FarmerPayout[],
+    totals: (t.data ?? []) as FarmerTotal[],
+    lots: (lots.data ?? []) as HubPayable[],
+  }
+}
+
+const statusChip: Record<FarmerPayout['status'], { label: string; color: 'warning' | 'info' | 'success' | 'default' }> = {
+  requested: { label: 'Waiting for approval', color: 'warning' },
+  approved: { label: 'Approved, to send', color: 'info' },
+  paid: { label: 'Paid', color: 'success' },
+  cancelled: { label: 'Cancelled', color: 'default' },
+}
+
+/**
+ * Paying farmers.
+ *
+ * The screen is deliberately in three blocks, in the order the money moves:
+ * what is owed (and buying produce out of consignment, which is what creates the
+ * debt), then requests that need a second pair of eyes, then the payouts already
+ * sitting in someone's Mobile Money. Nothing here can pay more than the ledger
+ * says is owed — the database refuses — so the numbers on screen are the whole
+ * truth and not a convenience.
+ */
+export default function FarmerPayouts() {
+  const { session } = useAuth()
+  const me = session?.user.id
+  const [payouts, setPayouts] = useState<FarmerPayout[]>([])
+  const [totals, setTotals] = useState<FarmerTotal[]>([])
+  const [lots, setLots] = useState<HubPayable[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [requesting, setRequesting] = useState<FarmerTotal | null>(null)
+  const [acting, setActing] = useState<{ p: FarmerPayout; action: Action } | null>(null)
+  const [buying, setBuying] = useState<HubPayable[] | null>(null)
+
+  const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
+    setError(d.error)
+    setPayouts(d.payouts)
+    setTotals(d.totals)
+    setLots(d.lots)
+    setLoading(false)
+  }
+  const reload = useCallback(async () => apply(await loadAll()), [])
+
+  useEffect(() => {
+    let active = true
+    void loadAll().then((d) => { if (active) apply(d) })
+    return () => { active = false }
+  }, [])
+
+  const open = payouts.filter((p) => p.status === 'requested' || p.status === 'approved')
+  const closed = payouts.filter((p) => p.status === 'paid' || p.status === 'cancelled').slice(0, 20)
+  const owed = totals.reduce((n, t) => n + t.account_balance, 0)
+  // Only lots with produce still standing can be bought out.
+  const buyable = lots.filter((l) => l.held_grams > 0 && l.price_per_kg !== null)
+
+  return (
+    <Stack spacing={3}>
+      {loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+
+      <section>
+        <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Owed to farmers</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          {owed > 0
+            ? `${formatUGX(owed)} owed across ${totals.filter((t) => t.account_balance > 0).length} farmer${totals.filter((t) => t.account_balance > 0).length === 1 ? '' : 's'}.`
+            : 'Nothing is owed to a farmer right now.'}
+          {' '}A farmer is owed only for produce the platform has bought out of consignment, not for
+          what is still standing at the hub.
+        </Typography>
+
+        {totals.length === 0 && !loading ? (
+          <Paper sx={{ p: 3 }}><Typography color="text.secondary">No consignment farmers at your hubs yet.</Typography></Paper>
+        ) : (
+          <Paper>
+            {totals.map((t, i) => (
+              <Box key={t.farmer_id}>
+                {i > 0 && <Divider />}
+                <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 600 }}>{t.farmer_name}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {formatKg(t.grams_held)} in consignment
+                      {t.unpriced_lots > 0 ? ` · ${t.unpriced_lots} lot${t.unpriced_lots === 1 ? '' : 's'} with no price` : ''}
+                      {t.phone ? ` · ${t.phone}` : ''}
+                    </Typography>
+                    <Typography variant="body2" color={t.account_balance > 0 ? 'text.primary' : 'text.secondary'}>
+                      {t.account_balance > 0 ? `${formatUGX(t.account_balance)} ready to pay` : 'Nothing owed until produce is bought out'}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Button
+                      variant="contained" size="small"
+                      disabled={t.account_balance <= 0}
+                      onClick={() => setRequesting(t)}
+                    >
+                      Pay
+                    </Button>
+                  </Box>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        )}
+
+        {buyable.length > 0 && (
+          <Box sx={{ mt: 1.5 }}>
+            <Button onClick={() => setBuying(buyable)}>Buy produce out of consignment</Button>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              Buying the produce is what turns a farmer's stock into money owed to them.
+            </Typography>
+          </Box>
+        )}
+      </section>
+
+      {open.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Payouts in progress</Typography>
+          <Paper>
+            {open.map((p, i) => {
+              const chip = statusChip[p.status]
+              return (
+                <Box key={p.id}>
+                  {i > 0 && <Divider />}
+                  <Stack spacing={1.5} sx={{ p: 2 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>{formatUGX(p.amount_ugx)} · {p.farmer_name}</Typography>
+                        <Typography variant="body2">{p.destination}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {p.hub_name} · requested {dateTime.format(new Date(p.requested_at))}
+                          {p.requested_by_name ? ` by ${p.requested_by_name}` : ''}
+                          {p.approved_by_name ? ` · approved by ${p.approved_by_name}` : ''}
+                        </Typography>
+                        {p.note && <Typography variant="body2" color="text.secondary">“{p.note}”</Typography>}
+                      </Box>
+                      <Chip size="small" label={chip.label} color={chip.color} />
+                    </Stack>
+                    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                      {p.status === 'requested' && (
+                        <Button variant="contained" size="small"
+                          onClick={() => setActing({ p, action: 'approve' })}>Approve</Button>
+                      )}
+                      {p.status === 'approved' && (
+                        <Button variant="contained" size="small"
+                          onClick={() => setActing({ p, action: 'paid' })}>Mark as sent</Button>
+                      )}
+                      <Button color="error" size="small"
+                        onClick={() => setActing({ p, action: 'cancel' })}>Cancel</Button>
+                    </Stack>
+                  </Stack>
+                </Box>
+              )
+            })}
+          </Paper>
+        </section>
+      )}
+
+      {closed.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recently closed</Typography>
+          <Paper>
+            {closed.map((p, i) => {
+              const chip = statusChip[p.status]
+              return (
+                <Box key={p.id}>
+                  {i > 0 && <Divider />}
+                  <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>{formatUGX(p.amount_ugx)} · {p.farmer_name}</Typography>
+                      <Typography variant="body2" color="text.secondary" noWrap>
+                        {p.destination}
+                        {p.status === 'paid' && p.payout_reference ? ` · ref ${p.payout_reference}` : ''}
+                        {p.status === 'paid' && p.paid_by_name ? ` · sent by ${p.paid_by_name}` : ''}
+                      </Typography>
+                      {p.cancel_reason && (
+                        <Typography variant="body2" color="text.secondary">Cancelled: {p.cancel_reason}</Typography>
+                      )}
+                    </Box>
+                    <Chip size="small" label={chip.label} color={chip.color} />
+                  </Stack>
+                </Box>
+              )
+            })}
+          </Paper>
+        </section>
+      )}
+
+      {requesting && (
+        <RequestDialog farmer={requesting} onClose={() => setRequesting(null)}
+          onDone={() => { setRequesting(null); void reload() }} />
+      )}
+      {buying && (
+        <BuyOutDialog lots={buying} onClose={() => setBuying(null)}
+          onDone={() => { setBuying(null); void reload() }} />
+      )}
+      {acting && (
+        <ActionDialog payout={acting.p} action={acting.action} onClose={() => setActing(null)}
+          onDone={() => { setActing(null); void reload() }} onStale={() => void reload()} me={me} />
+      )}
+    </Stack>
+  )
+}
+
+/** Asking for one farmer's money to go out. The amount is capped at what is owed. */
+function RequestDialog({ farmer: f, onClose, onDone }: { farmer: FarmerTotal; onClose: () => void; onDone: () => void }) {
+  const [amount, setAmount] = useState(String(f.account_balance))
+  const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
+  const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
+  const [number, setNumber] = useState(f.phone ?? '')
+  const [bankName, setBankName] = useState('')
+  const [accountName, setAccountName] = useState(f.farmer_name)
+  const [accountNumber, setAccountNumber] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const value = parseAmount(amount)
+  const tooMuch = value !== null && value > f.account_balance
+  const detailsMissing = method === 'mobile_money'
+    ? number.trim() === ''
+    : bankName.trim() === '' || accountName.trim() === '' || accountNumber.trim() === ''
+  const ready = value !== null && value > 0 && !tooMuch && !detailsMissing
+
+  const submit = async () => {
+    if (value === null) return
+    setBusy(true)
+    setError(null)
+    const { error: e } = await supabase.rpc('request_farmer_payout', {
+      _client_request_id: crypto.randomUUID(),
+      _farmer_id: f.farmer_id,
+      _amount_ugx: value,
+      _method: method,
+      _momo_network: method === 'mobile_money' ? network : null,
+      _momo_number: method === 'mobile_money' ? number.trim() : null,
+      _bank_name: method === 'bank' ? bankName.trim() : null,
+      _bank_account_name: method === 'bank' ? accountName.trim() : null,
+      _bank_account_number: method === 'bank' ? accountNumber.trim() : null,
+      _note: note.trim() || null,
+    })
+    setBusy(false)
+    if (e) return setError(e.message)
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Pay {f.farmer_name}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
+          <Alert severity="info">
+            {formatUGX(f.account_balance)} is owed for produce already bought out of consignment.
+            Another admin has to approve before money leaves.
+          </Alert>
+          <TextField
+            label="Amount (UGX)" value={amount} onChange={(e) => setAmount(e.target.value)}
+            inputMode="numeric" autoFocus required
+            error={tooMuch || (value === null && amount.trim() !== '')}
+            helperText={
+              tooMuch ? `That is more than the ${formatUGX(f.account_balance)} owed.`
+                : value === null && amount.trim() !== '' ? 'Whole shillings only.'
+                : `Up to ${formatUGX(f.account_balance)}`
+            }
+          />
+          <TextField select label="Send by" value={method} onChange={(e) => setMethod(e.target.value as 'mobile_money' | 'bank')}>
+            <MenuItem value="mobile_money">Mobile Money</MenuItem>
+            <MenuItem value="bank">Bank transfer</MenuItem>
+          </TextField>
+          {method === 'mobile_money' ? (
+            <>
+              <TextField select label="Network" value={network} onChange={(e) => setNetwork(e.target.value as 'MTN' | 'AIRTEL')}>
+                <MenuItem value="MTN">MTN</MenuItem>
+                <MenuItem value="AIRTEL">Airtel</MenuItem>
+              </TextField>
+              <TextField label="Mobile Money number" value={number} onChange={(e) => setNumber(e.target.value)}
+                inputMode="tel" required helperText="Check this with the farmer before sending." />
+            </>
+          ) : (
+            <>
+              <TextField label="Bank" value={bankName} onChange={(e) => setBankName(e.target.value)} required />
+              <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} required />
+              <TextField label="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} required />
+            </>
+          )}
+          <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)}
+            multiline minRows={2} helperText="Why this amount — the farmer sees it." />
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>
+          {busy ? 'Requesting…' : 'Request payout'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+/** Buying produce out of consignment: choose how much, and the debt appears. */
+function BuyOutDialog({ lots, onClose, onDone }: { lots: HubPayable[]; onClose: () => void; onDone: () => void }) {
+  const [lotId, setLotId] = useState(lots[0]?.lot_id ?? '')
+  const lot = lots.find((l) => l.lot_id === lotId)
+  const [kg, setKg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const grams = parseKgToGrams(kg)
+  const tooMuch = grams !== null && lot !== undefined && grams > lot.held_grams
+  const ready = grams !== null && grams > 0 && !tooMuch
+
+  const pick = (id: string) => { setLotId(id); setKg('') }
+
+  const submit = async () => {
+    if (grams === null) return
+    setBusy(true)
+    setError(null)
+    const { error: e } = await supabase.rpc('buy_out_consignment', {
+      _lot_id: lotId, _grams: grams, _note: null,
+    })
+    setBusy(false)
+    if (e) return setError(e.message)
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Buy out of consignment</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
+          <DialogContentText>
+            The produce becomes the platform's and the farmer becomes a creditor for the agreed
+            price. Nothing is paid yet — this is what makes a payout possible.
+          </DialogContentText>
+          <TextField select label="Lot" value={lotId} onChange={(e) => pick(e.target.value)}>
+            {lots.map((l) => (
+              <MenuItem key={l.lot_id} value={l.lot_id}>
+                {l.farmer_name} · {l.commodity} · {formatKg(l.held_grams)} · {l.lot_code}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Quantity (kg)" value={kg} onChange={(e) => setKg(e.target.value)}
+            inputMode="decimal" autoFocus
+            error={tooMuch}
+            helperText={
+              tooMuch ? `Only ${formatKg(lot?.held_grams ?? 0)} is held in this lot.`
+                : lot?.price_per_kg ? `At ${formatUGX(lot.price_per_kg)}/kg` : ' '
+            }
+          />
+          {grams !== null && grams > 0 && lot?.price_per_kg && !tooMuch && (
+            <Alert severity="info">
+              This makes {formatUGX(Math.floor((grams * lot.price_per_kg + 500) / 1000))} owed to {lot.farmer_name}.
+            </Alert>
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>
+          {busy ? 'Saving…' : 'Buy out'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+type Action = 'approve' | 'paid' | 'cancel'
+
+const copy: Record<Action, { title: string; button: string; field: string; required: boolean }> = {
+  approve: { title: 'Approve this payout?', button: 'Approve', field: 'Note (optional)', required: false },
+  paid: { title: 'Record the transfer', button: 'Mark as sent', field: 'Mobile Money or bank reference', required: true },
+  cancel: { title: 'Cancel this payout?', button: 'Cancel payout', field: 'Why is it being cancelled', required: true },
+}
+
+function ActionDialog({ payout: p, action, onClose, onDone, onStale, me }: {
+  payout: FarmerPayout; action: Action; onClose: () => void; onDone: () => void; onStale: () => void; me?: string
+}) {
+  const c = copy[action]
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const explain: Record<Action, string> = {
+    approve: `Only approve once you have confirmed ${p.destination} belongs to ${p.farmer_name}.`,
+    paid: `Send ${formatUGX(p.amount_ugx)} to ${p.destination} first, then enter the reference the network gave you. This records the money as gone.`,
+    cancel: 'The request disappears from the queue. Nothing has been paid, so no money moves.',
+  }
+
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    const value = text.trim() || null
+    const { error: e } = action === 'approve'
+      ? await supabase.rpc('approve_farmer_payout', { _payout_id: p.id, _note: value })
+      : action === 'paid'
+        ? await supabase.rpc('complete_farmer_payout', { _payout_id: p.id, _reference: value, _note: null })
+        : await supabase.rpc('cancel_farmer_payout', { _payout_id: p.id, _reason: value })
+    setBusy(false)
+    if (e) {
+      if (/already|not approved|not requested/i.test(e.message)) onStale()
+      return setError(e.message)
+    }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{c.title}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <DialogContentText>
+            {formatUGX(p.amount_ugx)} to {p.farmer_name} · {p.destination}. {explain[action]}
+          </DialogContentText>
+          {action === 'paid' && me && p.paid_by_name === null && p.approved_by_name !== null && (
+            <Alert severity="info">
+              Approved by {p.approved_by_name}. A second pair of eyes has seen this; recording the
+              reference is what makes the money actually leave.
+            </Alert>
+          )}
+          <TextField
+            label={c.field} value={text} onChange={(e) => setText(e.target.value)} autoFocus
+            multiline={action === 'cancel'} minRows={action === 'cancel' ? 2 : undefined}
+          />
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button
+          variant="contained" color={action === 'cancel' ? 'error' : 'primary'}
+          onClick={() => void submit()} disabled={busy || (c.required && text.trim() === '')}
+        >
+          {busy ? 'Saving…' : c.button}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
