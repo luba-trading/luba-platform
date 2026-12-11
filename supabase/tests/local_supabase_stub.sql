@@ -22,8 +22,11 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as
 $$ select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'), 1) - 1, 0)] $$;
 grant usage on schema public, auth, storage to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Supabase's current default for new projects (and, since 30 Oct 2026, existing
+-- ones): objects created in `public` get NO grants for the Data API roles. A
+-- table, view or sequence is reachable only after an explicit GRANT. The stub
+-- matches that, so a migration that forgets a grant fails here, not in a browser.
+-- https://supabase.com/changelog/45329
 grant select on all tables in schema storage to authenticated;
 grant select, insert on storage.objects to authenticated;
 
