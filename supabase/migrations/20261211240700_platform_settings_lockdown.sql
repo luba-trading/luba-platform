@@ -88,7 +88,10 @@ declare
     'withdrawal_max_ugx', 'withdrawal_second_approval_ugx',
     'payout_destination_cooldown_hours', 'payout_destination_max',
     'notification_max_attempts',
-    'storage_loss_bps_per_month', 'storage_charges_enabled'
+    'storage_loss_bps_per_month', 'storage_charges_enabled',
+    -- added in later migrations; listed here because this function is the only
+    -- route to any of them and it refuses keys it does not know
+    'cost_release_policy', 'opening_cost_recorded'
   ];
   _key   text;
   _row   public.platform_settings;
