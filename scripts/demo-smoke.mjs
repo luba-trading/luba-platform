@@ -44,6 +44,11 @@ const expectations = [
     name: 'Wallet',
     must: ['All receipts', 'UGX 187,000', 'Transactions'],
   },
+  {
+    path: '/statement',
+    name: 'Statement',
+    must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],
+  },
 ]
 
 const problems = []

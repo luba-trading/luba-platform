@@ -19,6 +19,7 @@ import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
 import Portfolio from '../pages/Portfolio'
 import Receipts from '../pages/Receipts'
+import Statement from '../pages/Statement'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
@@ -99,6 +100,7 @@ export default function App() {
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />
             <Route path="/receipts" element={guarded(<Receipts />)} />
+            <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />

@@ -12,6 +12,7 @@ import type { JournalEntryType, Receipt } from '../lib/types'
 const entryLabel: Record<JournalEntryType, string> = {
   deposit: 'Money added', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
   fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
+  storage_charge: 'Storage charge',
 }
 
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
@@ -42,10 +43,15 @@ export default function Receipts() {
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
 
-      <Box>
-        <Typography variant="h2" component="h1">Receipts</Typography>
-        <Typography color="text.secondary">{hint}</Typography>
-      </Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'flex-start' } }}>
+        <Box sx={{ flex: 1 }}>
+          <Typography variant="h2" component="h1">Receipts</Typography>
+          <Typography color="text.secondary">{hint}</Typography>
+        </Box>
+        <Button component={RouterLink} to="/statement" variant="outlined" size="small">
+          Monthly statement
+        </Button>
+      </Stack>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
         <Paper sx={{ p: 2.5 }}>

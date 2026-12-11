@@ -118,6 +118,12 @@ function createDemoClient() {
           const limit = Number(args._limit ?? 50)
           return ok(f.receipts.slice(0, limit))
         }
+        case 'get_statement_money':
+          return ok(f.statementMoney)
+        case 'get_statement_stock':
+          return ok(f.statementStock)
+        case 'get_statement_summary':
+          return ok([f.statementSummary])
         case 'cancel_collection':
           return ok(null)
         case 'cancel_withdrawal':

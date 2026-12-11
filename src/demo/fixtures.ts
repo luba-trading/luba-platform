@@ -121,3 +121,21 @@ export function nextReceiptRef(): string {
   const n = String(Number(receipts[0].receipt_ref.slice(-6)) + 1).padStart(6, '0')
   return `LB-${yy}${mm}${dd}-${n}`
 }
+
+/** Rows behind the monthly statement, in the shape the three statement RPCs return. */
+export const statementMoney = [
+  { entry_id: 'e4', receipt_ref: 'LB-261210-000004', entry_type: 'trade_sell', amount_ugx: 420000, memo: 'Sell 200 kg', posted_at: iso(-1, 15) },
+  { entry_id: 'e3', receipt_ref: 'LB-261210-000003', entry_type: 'trade_buy', amount_ugx: -288000, memo: 'Buy 120 kg', posted_at: iso(-1, 11) },
+  { entry_id: 'e2', receipt_ref: 'LB-261209-000002', entry_type: 'withdrawal', amount_ugx: -150000, memo: 'Mobile Money payout', posted_at: iso(-2, 9) },
+  { entry_id: 'e1', receipt_ref: 'LB-261209-000001', entry_type: 'deposit', amount_ugx: 500000, memo: 'Bank deposit · CRDB-88213', posted_at: iso(-2, 8) },
+]
+
+export const statementStock = [
+  { moved_at: iso(-1, 11), movement: 'trade_buy', commodity: 'Beans', grams: 120000 },
+  { moved_at: iso(-1, 15), movement: 'trade_sell', commodity: 'Maize', grams: -200000 },
+  { moved_at: iso(-3, 10), movement: 'reservation', commodity: 'Maize', grams: -10000 },
+]
+
+export const statementSummary = {
+  wallet_ugx: 187000, held_grams: 173000, held_cost_ugx: 376000, quarantined_grams: 2000,
+}

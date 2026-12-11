@@ -14,6 +14,7 @@ import type { DepositStatus, JournalEntryType, WithdrawalStatus } from '../lib/t
 const entryLabel: Record<JournalEntryType, string> = {
   deposit: 'Deposit', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
   fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
+  storage_charge: 'Storage charge',
 }
 
 const statusChip: Record<DepositStatus, { label: string; color: 'warning' | 'success' | 'error' }> = {

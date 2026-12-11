@@ -1,0 +1,33 @@
+/*
+ * Print rules.
+ *
+ * A statement is the only screen meant to leave the app on paper or as a PDF, so
+ * printing should produce the document and nothing else: no navigation bar, no
+ * "Save or print" button, no screen-only hints. Backgrounds are dropped so a
+ * statement does not print a solid green header on someone's home printer.
+ *
+ * `data-print="hide"` is the opt-out any screen can use for chrome that makes no
+ * sense on paper.
+ */
+@media print {
+  .MuiAppBar-root,
+  .MuiBottomNavigation-root,
+  [data-print='hide'] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Keep a row's amount on the same line as its description. */
+  .MuiPaper-root {
+    border-color: #ccc !important;
+    break-inside: avoid;
+  }
+
+  a[href]::after {
+    content: '';
+  }
+}

@@ -95,7 +95,7 @@ export interface BankDepositRequest {
 
 export type JournalEntryType =
   | 'deposit' | 'withdrawal' | 'trade_buy' | 'trade_sell' | 'fee'
-  | 'farmer_cashout' | 'adjustment' | 'reversal'
+  | 'farmer_cashout' | 'adjustment' | 'reversal' | 'storage_charge'
 
 /** One line on the investor's wallet account: credit adds money, debit removes it. */
 export interface WalletLine {
@@ -319,4 +319,30 @@ export interface HeldPurchase {
   commodity_id: string
   grams_remaining: number
   cost_remaining_ugx: number
+}
+
+/** One money movement on a monthly statement. */
+export interface StatementMoneyRow {
+  entry_id: string
+  receipt_ref: string
+  entry_type: JournalEntryType
+  amount_ugx: number
+  memo: string | null
+  posted_at: string
+}
+
+/** One stock movement on a monthly statement. */
+export interface StatementStockRow {
+  moved_at: string
+  movement: string
+  commodity: string
+  grams: number
+}
+
+/** Where things stood at the end of the statement month. */
+export interface StatementSummary {
+  wallet_ugx: number
+  held_grams: number
+  held_cost_ugx: number
+  quarantined_grams: number
 }

@@ -66,8 +66,9 @@ npx --yes supabase@2.114.0 db push
 | `20261211240500_schedules` | pg_cron jobs: price alerts (5 min), storage loss (daily), storage charges (monthly), and the notification dispatcher (1 min, once Vault secrets exist) |
 | `20261211240600_collection_trade_notifications` | Collection code, approval, release and lockout by SMS/email; trade confirmations with a derived receipt reference (`receipt_ref`, `LB-YYMMDD-NNNNNN`); `get_my_receipts()` |
 | `20261211240700_platform_settings_lockdown` | `platform_settings` becomes read-only to clients; `update_platform_settings(jsonb, note)` is the only write path (admin only, unknown keys refused, actor and reason audited) |
+| `20261211240800_monthly_statement` | `get_statement_money` / `get_statement_stock` / `get_statement_summary` for a Kampala calendar month: money in and out, produce movements, and closing balance, holdings and cost **as at the end of that month** |
 
-Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted.
+Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted. **Statement** turns a month into a printable document (money, produce, and where things stood at month end); `print.css` strips the navigation and on-screen controls so it prints as a one-page record.
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
 
