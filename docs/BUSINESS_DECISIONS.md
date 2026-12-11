@@ -437,7 +437,11 @@ These matters have not yet been decided or fully specified:
 
 1. **Investor complaints and dispute management:** Whether to include a dedicated module at initial release, covering payment disputes, quality disputes, ownership/transaction disputes, delivery or collection problems, withdrawal delays, and account/KYC disputes. A proposed workflow would include reference numbers, assignment, status, evidence, resolution and communication history.
 2. **Detailed commercial terms:** Actual commission rates, marketplace fees, transaction fees, storage/handling rates and delivery charges.
-3. **Farmer settlement details:** The software now supports paying a consignment farmer (request → approval by a second admin → recorded transfer), but *when* a farmer is paid is still a business decision: after every sale, on a fixed cycle, or on request. `request_farmer_payout()` deliberately takes an explicit amount so the policy lives in the operation, not in the code. Still open: default timelines, whether the platform charges for paying out, and what happens when a farmer's destination is wrong.
+3. **Farmer settlement details:** The software now supports paying a consignment farmer (request → approval by a second admin → recorded transfer), the farmer is told by SMS when the money is sent or the payment is cancelled, and a farmer with a login can see their own deliveries and payments. Still open:
+   - **When** a farmer is paid: after every sale, on a fixed cycle, or on request. `request_farmer_payout()` deliberately takes an explicit amount so the policy lives in the operation, not in the code.
+   - Whether the platform charges for paying out, and any settlement deadline (there is no due date on a payable today).
+   - **How to reach a farmer who has no working phone number.** An SMS to the number registered at the hub is the only channel; if that number is wrong there is no fallback and the message is simply not sent.
+   - Whether farmers should be able to sign up themselves rather than being registered by hub staff.
 4. **Buy-back operating parameters:** Detailed eligibility, pricing inputs, settlement deadlines, capacity controls and operational limits.
 5. **Payment integrations:** Provider selection, technical integrations and detailed reconciliation procedures.
 6. **Delivery operations:** Coverage, pricing, service levels and transporter agreements.

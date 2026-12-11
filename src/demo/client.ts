@@ -146,6 +146,12 @@ function createDemoClient() {
           return ok(f.farmerPayouts)
         case 'get_farmer_payables':
           return ok(f.farmerPayableTotals)
+        case 'get_my_farmer_owed':
+          return ok(f.myFarmerOwed)
+        case 'get_my_farmer_payouts':
+          return ok(f.myFarmerPayouts)
+        case 'get_my_farmer_deliveries':
+          return ok(f.myFarmerDeliveries)
         case 'request_farmer_payout':
         case 'approve_farmer_payout':
         case 'complete_farmer_payout':

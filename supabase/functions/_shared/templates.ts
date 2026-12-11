@@ -87,6 +87,31 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     sms: `Luba: your withdrawal of ${ugx(p.amount_ugx)} could not be completed. The money is back in your wallet.`,
     email: `Your withdrawal of ${ugx(p.amount_ugx)} could not be completed. The amount has been returned to your wallet.`,
   }),
+
+  // Farmers. These arrive on a feature phone as often as not, so the SMS leads
+  // with the figure and the reference and stops there: one segment, no
+  // instructions that only make sense in an app the farmer may not have.
+  farmer_payout_paid: (p) => {
+    const how = p.method === 'bank' ? 'your bank account' : 'your Mobile Money'
+    return {
+      subject: 'Luba has sent your payment',
+      sms: `Luba: ${ugx(p.amount_ugx)} sent to ${how}. Ref ${p.reference}. Keep this reference.`,
+      email: `We have sent ${ugx(p.amount_ugx)} to ${how}.\n\nTransaction reference: ${p.reference}\n\nIf the money has not arrived, contact the hub with this reference and they will trace it.`,
+    }
+  },
+  farmer_payout_cancelled: (p) => {
+    // The reason is worth having, but not at the cost of a second SMS segment.
+    // If it does not fit, the message still says the payment was cancelled and
+    // the reason travels in the email.
+    const base = `Luba: a payment of ${ugx(p.amount_ugx)} to you was cancelled.`
+    const why = reason(p.reason)
+    const withReason = why ? `${base.slice(0, -1)}: ${why}.` : base
+    return {
+      subject: 'A Luba payment was cancelled',
+      sms: withReason.length <= 160 ? withReason : base,
+      email: `A payment of ${ugx(p.amount_ugx)} that had been started for you was cancelled, so no money was sent.${reason(p.reason) ? `\n\nReason: ${reason(p.reason)}` : ''}\n\nIf you were expecting this money, contact your hub.`,
+    }
+  },
 }
 
 export function render(template: string, channel: Channel, payload: Payload): Rendered {

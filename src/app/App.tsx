@@ -8,6 +8,7 @@ import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import WarehouseOutlined from '@mui/icons-material/WarehouseOutlined'
+import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined'
 import { theme, brand } from '../theme'
 import { restrictionPhrase } from '../lib/accountStatus'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
@@ -21,6 +22,7 @@ import Kyc from '../pages/Kyc'
 import Portfolio from '../pages/Portfolio'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
+import FarmerAccount from '../pages/FarmerAccount'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
@@ -44,6 +46,7 @@ const investorNav = [
   { to: '/wallet', label: 'Wallet', icon: <AccountBalanceWalletOutlined /> },
 ]
 const hubNav = { to: '/hub', label: 'Hub', icon: <WarehouseOutlined /> }
+const farmerNav = { to: '/farmer', label: 'My produce', icon: <AgricultureOutlined /> }
 const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
 
 /** Tells an investor when their account is limited, without saying why (that is for staff). */
@@ -62,9 +65,15 @@ function AccountNotice() {
 function Shell({ children }: { children: ReactNode }) {
   const { signOut, profile, hasRole } = useAuth()
   const { pathname } = useLocation()
+  // A farmer who is not staff gets their own tabs. Not Home: that is the
+  // investor dashboard — portfolio value, cost, gain — and for somebody who
+  // delivers maize it is a screen of zeros. Market stays because the price a
+  // farmer is offered is the number that matters to them, and Wallet stays
+  // because it is where any money paid to them lands.
+  const staff = hasRole('hub_manager') || hasRole('platform_admin')
   const nav = [
-    ...investorNav,
-    ...(hasRole('hub_manager') || hasRole('platform_admin') ? [hubNav] : []),
+    ...(hasRole('farmer') && !staff ? [farmerNav, investorNav[1], investorNav[2]] : investorNav),
+    ...(staff ? [hubNav] : []),
     ...(hasRole('platform_admin') ? [adminNav] : []),
   ]
   const isActive = (to: string) => (to === adminNav.to ? pathname.startsWith('/admin') : pathname === to)
@@ -122,6 +131,7 @@ export default function App() {
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
+            <Route path="/farmer" element={guarded(<FarmerAccount />)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />

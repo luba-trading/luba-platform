@@ -58,6 +58,14 @@ const expectations = [
     must: ['Owed to farmers', 'John Okello', 'Payouts in progress', 'MTN Mobile Money', 'Moses Kigozi'],
   },
   {
+    // A farmer's own page: what is owed, what is on its way (kept separate) and
+    // the reference they would quote if the money did not arrive.
+    path: '/farmer',
+    name: 'Farmer account',
+    must: ['Owed to you now', 'UGX 74,000', 'On its way', 'UGX 100,000', 'MOMO-778813',
+           'quote this if the money has not arrived', 'Still at the hub', 'Not agreed yet'],
+  },
+  {
     path: '/statement',
     name: 'Statement',
     must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],

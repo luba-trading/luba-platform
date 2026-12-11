@@ -39,7 +39,7 @@
 
 - [x] Investor authentication and investor-facing screens.
 - [~] Corporate investor role/KYC path; complete corporate account and bulk-trading experience remains.
-- [~] Farmer records and hub registration; no complete farmer self-service portal.
+- [~] Farmer records and hub registration; `/farmer` gives a farmer with a login their deliveries, amounts owed and payments. No farmer sign-up, profile editing or dispute channel.
 - [x] Hub manager role and hub operations screens.
 - [~] Platform admin screens for KYC, prices, deposits, withdrawals, quarantine and collections; not every admin responsibility is covered.
 - [ ] Marketing agent referral registration, tracking and earnings workflow.
@@ -89,12 +89,12 @@
 - [x] Holdings associated with hubs and lot-ownership foundations.
 - [~] Current UGX valuation using published prices.
 - [~] Transaction history exists across wallet/trading screens; consolidated history needs verification.
-- [ ] Cost basis and total invested capital.
-- [ ] Realised profit/loss.
-- [ ] Unrealised profit/loss distinguished from withdrawable cash.
+- [x] Cost basis and total invested capital — `lot_costs` / `lot_cost_balances`, `get_investor_portfolio()` (migration `20261211240400`), Portfolio screen.
+- [x] Realised profit/loss — `realised_pnl_ugx` per commodity, released on sale and on collection.
+- [x] Unrealised profit/loss distinguished from withdrawable cash — shown as "gain if you sold today", never as balance.
 - [ ] Historical valuations and performance over time.
-- [ ] Daily storage weight-loss process at agreed/configured rate.
-- [ ] Transparent storage-loss and storage-charge allocation on statements.
+- [x] Daily storage weight-loss process at agreed/configured rate — `post_daily_storage_loss()`, scheduled by `20261211240500`. **Rate itself is still an open decision** (§5).
+- [x] Transparent storage-loss and storage-charge allocation on statements — `get_statement_money` / `get_statement_stock` kinds, Portfolio "storage charged" line.
 - [ ] Downloadable PDF portfolio statement.
 - [~] Collection request/release exists; full storage choice and loss experience remain incomplete.
 - [ ] Investor view of backing lots, warehouse, source and traceability.
@@ -111,7 +111,7 @@
 - [x] Hub stock and lot visibility foundations.
 - [x] Collection request, reservation, approval and release-code workflow.
 - [~] Partial collection has limitations; verify quantity-level partial pickup.
-- [~] Farmer cashout/payable foundations exist; full settlement workflow remains.
+- [x] Farmer payout: request → approval by a different admin → recorded transfer, and buying produce out of consignment (migration `20261211241400`, Admin → Farmers).
 - [ ] Inter-warehouse transfer request, approval, dispatch, transit and receipt.
 - [ ] Partial transfer receipt and discrepancy investigation.
 - [ ] Full quality grading, inspection templates/photos, reinspection and dispute history.
@@ -157,7 +157,7 @@
 - [ ] Automated reconciliation and unmatched-payment exception queue.
 - [ ] Split payment (wallet plus external provider).
 - [ ] Refund and reversal workflows linked to original transactions.
-- [ ] Farmer settlement disbursement workflow.
+- [~] Farmer settlement disbursement workflow — recorded against the ledger with a reference and three-person control; **the money is sent by hand** (MoMo/bank), no provider integration. Same gap as investor payouts.
 - [ ] Provider-independent payment adapters and provider administration.
 - [V] Test webhook authentication, idempotency, duplicate callbacks, outages and reconciliation in provider sandbox.
 
@@ -190,7 +190,7 @@
 - [~] Monitor holdings and current value.
 - [x] Direct sell-back through platform trade flow.
 - [x] Request withdrawal to saved destination with approval/payout recording.
-- [~] SMS/email events queue for selected events, but providers are not configured.
+- [~] SMS/email events queue for selected events, but providers are not configured. **A farmer with no account is now reached by SMS to the number the hub registered**; a farmer with no valid number is reached by nothing and there is no fallback (see §5).
 - [V] End-to-end acceptance tests for the full investor journey, including failure/recovery.
 
 ### 2.10 Security and user protection
@@ -228,12 +228,14 @@
 - [x] Delivery intake records quantities and ownership arrangement.
 - [~] Accepted/rejected/quarantined quantity controls; full quality grading/dispute process remains.
 - [ ] Outright purchase with immediate payment or agreed credit terms.
-- [ ] Farmer payable workflow with due date, paid/outstanding amounts and payment history.
+- [x] Farmer payable workflow with paid/outstanding amounts and payment history — `farmer_payable` account, `get_farmer_payables()`, `farmer_payouts` with its status history. **No due date**: whether a settlement deadline exists is an open decision (§5).
+- [x] Farmer settlement approval — three-step payout, and a requester cannot approve their own (§2.10).
+- [~] Farmer settlement statements — a farmer sees their own deliveries, amounts owed, what is on its way and every payment with its reference (`/farmer`, migration `20261211241800`); a printable statement for a farmer is not built.
+- [x] Farmer is told when money is sent or a payment is cancelled — `farmer_payout_paid` / `farmer_payout_cancelled`, by SMS to the register number when the farmer has no login.
 - [ ] Consignment advances linked to farmer and consignment.
 - [ ] Recover advances from sale proceeds before commission/charges/final settlement.
 - [ ] Configurable farmer storage and handling charges.
 - [ ] Commission methods: percentage, fixed per kg or negotiated.
-- [ ] Farmer settlement statements and payment approvals.
 
 ### 3.3 Quality, grading and acceptance
 
@@ -413,6 +415,7 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 - Notification outbox, templates and dispatcher exist, but `supabase/functions/_shared/providers.ts` deliberately throws until SMS/email providers are selected and configured.
 - The price-window checker queues alerts; an authorised person still publishes prices.
 - Verify README migration references against actual migration filenames when updating documentation.
+- Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.
 - `ANALYSIS.md` is a prior point-in-time analysis and contains stale statements about notifications and Edge Functions. Refresh it from current code before major release decisions.
 
 ## 8. Maintenance rules

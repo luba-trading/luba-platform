@@ -201,6 +201,42 @@ export const farmerPayouts = [
   },
 ]
 
+// The farmer's own view of the same money, as `get_my_farmer_*` returns it.
+// Different shape from the staff screens on purpose: no requester names, no
+// internal notes, and an explicit paid_at so "sent" can be dated.
+export const myFarmerOwed = [
+  { farmer_name: 'John Okello', owed_ugx: 74000, on_its_way_ugx: 100000 },
+]
+
+export const myFarmerPayouts = [
+  {
+    id: 'fp-1', amount_ugx: 100000, method: 'mobile_money', reference: null,
+    status: 'approved', requested_at: iso(-1), paid_at: null, cancel_reason: null,
+  },
+  {
+    id: 'fp-2', amount_ugx: 320000, method: 'bank', reference: 'MOMO-778813',
+    status: 'paid', requested_at: iso(-9), paid_at: iso(-8), cancel_reason: null,
+  },
+  {
+    id: 'fp-3', amount_ugx: 45000, method: 'mobile_money', reference: null,
+    status: 'cancelled', requested_at: iso(-14), paid_at: null,
+    cancel_reason: 'The number given was for somebody else',
+  },
+]
+
+export const myFarmerDeliveries = [
+  {
+    lot_code: 'KLA-MZE-261205-01', commodity: 'Maize', hub: 'Kampala hub', quality_grade: 'A',
+    accepted_grams: 120000, held_grams: 15000, price_per_kg: 1450,
+    price_agreed_on: iso(-4).slice(0, 10), received_at: iso(-6),
+  },
+  {
+    lot_code: 'KLA-BNS-261208-01', commodity: 'Beans', hub: 'Kampala hub', quality_grade: 'A',
+    accepted_grams: 60000, held_grams: 60000, price_per_kg: null,
+    price_agreed_on: null, received_at: iso(-3),
+  },
+]
+
 export const hubStockSummary = [
   { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'luba', state: 'available', grams: 300000 },
   { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'farmer', state: 'available', grams: 120000 },

@@ -452,3 +452,39 @@ export interface KycAuditRow {
   review_note: string | null
   nira_verification_id: string | null
 }
+
+/**
+ * What a farmer sees of their own money, from `get_my_farmer_payouts()`.
+ * Deliberately not `FarmerPayout`: the staff version carries who requested and
+ * approved it and the internal note, none of which concerns the farmer.
+ */
+export interface MyFarmerPayout {
+  id: string
+  amount_ugx: number
+  method: 'mobile_money' | 'bank'
+  reference: string | null
+  status: FarmerPayoutStatus
+  requested_at: string
+  paid_at: string | null
+  cancel_reason: string | null
+}
+
+/** One delivered lot, from `get_my_farmer_deliveries()`. */
+export interface MyFarmerDelivery {
+  lot_code: string
+  commodity: string
+  hub: string
+  quality_grade: string | null
+  accepted_grams: number
+  held_grams: number
+  price_per_kg: number | null
+  price_agreed_on: string | null
+  received_at: string
+}
+
+/** Owed and on its way, from `get_my_farmer_owed()`. */
+export interface MyFarmerOwed {
+  farmer_name: string
+  owed_ugx: number
+  on_its_way_ugx: number
+}
