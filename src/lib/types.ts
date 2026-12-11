@@ -26,7 +26,8 @@ export interface CurrentPrice {
   published_at: string
 }
 
-export interface HoldingBalance { investor_id: string; commodity_id: string; hub_id: string; grams: number }
+/** grams includes stock reserved for collection; available_grams is what can be sold or collected. */
+export interface HoldingBalance { investor_id: string; commodity_id: string; hub_id: string; grams: number; available_grams: number | null }
 
 export interface AvailableStock { hub_id: string; commodity_id: string; available_grams: number }
 
@@ -220,4 +221,41 @@ export interface QuarantinedLot {
   received_by_name: string | null
   received_at: string
   quarantined_grams: number
+}
+
+export type CollectionStatus = 'requested' | 'approved' | 'collected' | 'rejected' | 'cancelled' | 'locked'
+
+export interface Collection {
+  id: string
+  hub_id: string
+  commodity_id: string
+  grams: number
+  collector_name: string
+  collector_phone: string | null
+  preferred_date: string | null
+  collection_code: string
+  status: CollectionStatus
+  note: string | null
+  created_at: string
+  released_at: string | null
+}
+
+/** A collection as the admin queue sees it. */
+export interface AdminCollection extends Collection {
+  failed_code_attempts: number
+  investor: { full_name: string | null; email: string | null } | null
+}
+
+/** What a hub manager sees: no collection code. */
+export interface HubCollection {
+  id: string
+  commodity_id: string
+  grams: number
+  investor_name: string | null
+  collector_name: string
+  collector_phone: string | null
+  preferred_date: string | null
+  status: 'approved' | 'locked'
+  lot_codes: string | null
+  created_at: string
 }

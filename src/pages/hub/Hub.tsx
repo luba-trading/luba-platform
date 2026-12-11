@@ -6,9 +6,11 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
-import type { Hub as HubRow, HubLot, StockSummaryRow } from '../../lib/types'
+import ReleaseDialog from './ReleaseDialog'
+import type { Hub as HubRow, HubCollection, HubLot, StockSummaryRow } from '../../lib/types'
 
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
+const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 export interface CommodityOption { id: string; code: string; name: string }
 
@@ -29,14 +31,16 @@ async function loadHubs(isAdmin: boolean, userId: string) {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l] = await Promise.all([
+  const [s, l, c] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
+    supabase.rpc('list_hub_collections', { _hub_id: hubId }),
   ])
   return {
-    error: (s.error ?? l.error)?.message ?? null,
+    error: (s.error ?? l.error ?? c.error)?.message ?? null,
     summary: (s.data ?? []) as StockSummaryRow[],
     lots: (l.data ?? []) as HubLot[],
+    collections: (c.data ?? []) as HubCollection[],
   }
 }
 
@@ -65,6 +69,8 @@ export default function Hub() {
   const [hubId, setHubId] = useState('')
   const [summary, setSummary] = useState<StockSummaryRow[]>([])
   const [lots, setLots] = useState<HubLot[]>([])
+  const [collections, setCollections] = useState<HubCollection[]>([])
+  const [releasing, setReleasing] = useState<HubCollection | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
@@ -86,6 +92,7 @@ export default function Hub() {
     setError(d.error)
     setSummary(d.summary)
     setLots(d.lots)
+    setCollections(d.collections)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -154,6 +161,37 @@ export default function Hub() {
             )}
           </section>
 
+          {collections.length > 0 && (
+            <section>
+              <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Ready for collection</Typography>
+              <Paper>
+                {collections.map((c, i) => (
+                  <Box key={c.id}>
+                    {i > 0 && <Divider />}
+                    <Stack spacing={1} sx={{ p: 2 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                        <Typography sx={{ fontWeight: 600, flex: 1 }}>{formatKg(c.grams)} {name(c.commodity_id)}</Typography>
+                        {c.status === 'locked' && <Chip size="small" color="error" label="On hold" />}
+                      </Stack>
+                      <Typography variant="body2">
+                        Collector: {c.collector_name}{c.collector_phone ? `, ${c.collector_phone}` : ''}
+                        {c.investor_name && c.investor_name !== c.collector_name ? ` · for ${c.investor_name}` : ''}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {c.preferred_date ? `Expected ${dateOnly.format(new Date(c.preferred_date))} · ` : ''}{c.lot_codes}
+                      </Typography>
+                      {c.status === 'locked' ? (
+                        <Typography variant="body2" color="error">Too many wrong codes. Do not release until an admin unlocks it.</Typography>
+                      ) : (
+                        <Box><Button variant="contained" size="small" onClick={() => setReleasing(c)}>Release</Button></Box>
+                      )}
+                    </Stack>
+                  </Box>
+                ))}
+              </Paper>
+            </section>
+          )}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
             {lots.length === 0 && !loading ? (
@@ -194,6 +232,10 @@ export default function Hub() {
         </>
       )}
 
+      {releasing && (
+        <ReleaseDialog collection={releasing} commodityName={name(releasing.commodity_id)}
+          onClose={() => setReleasing(null)} onDone={() => void reload()} />
+      )}
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />
       )}

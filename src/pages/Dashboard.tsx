@@ -1,12 +1,23 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useAuth } from '../auth/AuthProvider'
 import { useMarketData } from '../lib/useMarketData'
 import { formatKg, formatUGX, valueOf } from '../lib/format'
 import { brand } from '../theme'
+import { supabase } from '../lib/supabase'
+import { useCollections } from '../lib/useCollections'
 import TradeDialog from './TradeDialog'
-import type { HoldingBalance } from '../lib/types'
+import CollectDialog from './CollectDialog'
+import type { CollectionStatus, HoldingBalance } from '../lib/types'
+
+const collectionChip: Partial<Record<CollectionStatus, { label: string; color: 'warning' | 'success' | 'error' | 'default' }>> = {
+  requested: { label: 'Awaiting approval', color: 'warning' },
+  approved: { label: 'Ready to collect', color: 'success' },
+  locked: { label: 'On hold', color: 'error' },
+  rejected: { label: 'Not approved', color: 'error' },
+}
+const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 const kycMessage: Record<string, string> = {
   not_submitted: 'Verify your identity to start trading.',
@@ -18,6 +29,21 @@ export default function Dashboard() {
   const { profile } = useAuth()
   const { prices, hubs, holdings, wallet, loading, error, reload } = useMarketData()
   const [selling, setSelling] = useState<HoldingBalance | null>(null)
+  const [collecting, setCollecting] = useState<HoldingBalance | null>(null)
+  const { collections, error: collectionsError, reload: reloadCollections } = useCollections()
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  // Collected and cancelled ones are history; the rest need the investor's attention.
+  const openCollections = collections.filter((c) => c.status !== 'collected' && c.status !== 'cancelled')
+  const verified = profile?.kyc_status === 'approved'
+  const free = (h: HoldingBalance) => h.available_grams ?? 0
+
+  const cancelCollection = async (id: string) => {
+    setCancelError(null)
+    const { error: e } = await supabase.rpc('cancel_collection', { _request_id: id })
+    if (e) setCancelError(e.message)
+    void reload()
+    void reloadCollections()
+  }
 
   const priceOf = (commodityId: string) => prices.find((p) => p.commodity_id === commodityId)
   const hubName = (id: string) => hubs.find((h) => h.id === id)?.name ?? 'Hub'
@@ -27,7 +53,7 @@ export default function Dashboard() {
   return (
     <Stack spacing={3}>
       {loading && <LinearProgress />}
-      {error && <Alert severity="error">{error}</Alert>}
+      {(error || collectionsError) && <Alert severity="error">{error ?? collectionsError}</Alert>}
       {profile && profile.kyc_status !== 'approved' && (
         <Alert
           severity={profile.kyc_status === 'rejected' ? 'warning' : 'info'}
@@ -72,15 +98,21 @@ export default function Dashboard() {
                       <Typography sx={{ fontWeight: 600 }}>{price?.name ?? 'Commodity'}</Typography>
                       <Typography variant="body2" color="text.secondary">
                         {formatKg(h.grams)} at {hubName(h.hub_id)}
+                        {free(h) < h.grams ? ` · ${formatKg(h.grams - free(h))} set aside for collection` : ''}
                       </Typography>
                     </Box>
                     <Typography sx={{ color: brand.field, fontWeight: 600 }}>
                       {formatUGX(valueOf(h.grams, price?.sell_price_per_kg_ugx ?? 0))}
                     </Typography>
-                    <Button variant="outlined" size="small" disabled={!price || profile?.kyc_status !== 'approved'}
-                      onClick={() => setSelling(h)}>
-                      Sell
-                    </Button>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                      <Button variant="outlined" size="small" disabled={!price || !verified || free(h) <= 0}
+                        onClick={() => setSelling(h)}>
+                        Sell
+                      </Button>
+                      <Button size="small" disabled={!verified || free(h) <= 0} onClick={() => setCollecting(h)}>
+                        Collect
+                      </Button>
+                    </Stack>
                   </Stack>
                 </Box>
               )
@@ -89,6 +121,66 @@ export default function Dashboard() {
         )}
       </section>
 
+      {openCollections.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Your collections</Typography>
+          {cancelError && <Alert severity="error" sx={{ mb: 1.5 }}>{cancelError}</Alert>}
+          <Paper>
+            {openCollections.map((c, i) => {
+              const chip = collectionChip[c.status]
+              return (
+                <Box key={c.id}>
+                  {i > 0 && <Divider />}
+                  <Box sx={{ p: 2 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Typography sx={{ fontWeight: 600, flex: 1 }}>
+                        {formatKg(c.grams)} {priceOf(c.commodity_id)?.name ?? ''} · {hubName(c.hub_id)}
+                      </Typography>
+                      {chip && <Chip size="small" label={chip.label} color={chip.color} />}
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary">
+                      Collector: {c.collector_name}
+                      {c.preferred_date ? ` · ${dateOnly.format(new Date(c.preferred_date))}` : ''}
+                    </Typography>
+                    {c.status === 'approved' && (
+                      <Box sx={{ mt: 1 }}>
+                        <Typography>
+                          Collection code: <Box component="span" sx={{ fontWeight: 700, fontSize: '1.4rem', letterSpacing: '0.15em' }}>{c.collection_code}</Box>
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Share it only with the person collecting. Hub staff will ask for it.
+                        </Typography>
+                      </Box>
+                    )}
+                    {c.status === 'locked' && (
+                      <Typography variant="body2" color="error">
+                        Too many wrong codes were tried at the hub. Our team will contact you before this can be collected.
+                      </Typography>
+                    )}
+                    {c.status === 'rejected' && c.note && (
+                      <Typography variant="body2" color="error">{c.note} The produce is available in your holdings again.</Typography>
+                    )}
+                    {(c.status === 'requested' || c.status === 'approved') && (
+                      <Button size="small" sx={{ ml: -1, mt: 0.5 }} onClick={() => void cancelCollection(c.id)}>Cancel request</Button>
+                    )}
+                  </Box>
+                </Box>
+              )
+            })}
+          </Paper>
+        </section>
+      )}
+
+      {collecting && (
+        <CollectDialog
+          hubId={collecting.hub_id} hubName={hubName(collecting.hub_id)}
+          commodityId={collecting.commodity_id} commodityName={priceOf(collecting.commodity_id)?.name ?? ''}
+          maxGrams={free(collecting)}
+          onClose={() => setCollecting(null)}
+          onDone={() => { void reload(); void reloadCollections() }}
+        />
+      )}
+
       {selling && (
         <TradeDialog
           open side="sell"
@@ -96,7 +188,7 @@ export default function Dashboard() {
           commodityName={priceOf(selling.commodity_id)?.name ?? ''}
           hubs={hubs.filter((h) => h.id === selling.hub_id)}
           fixedHubId={selling.hub_id}
-          maxGramsByHub={{ [selling.hub_id]: selling.grams }}
+          maxGramsByHub={{ [selling.hub_id]: free(selling) }}
           onClose={() => setSelling(null)}
           onDone={() => void reload()}
         />

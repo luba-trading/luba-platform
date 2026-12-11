@@ -23,6 +23,7 @@ import AdminWithdrawals from '../pages/admin/Withdrawals'
 import AdminPrices from '../pages/admin/Prices'
 import AdminTabs from '../pages/admin/AdminTabs'
 import AdminQuarantine from '../pages/admin/Quarantine'
+import AdminCollections from '../pages/admin/Collections'
 import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
 
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />
             <Route path="/admin/prices" element={adminOnly(<AdminPrices />)} />
             <Route path="/admin/quarantine" element={adminOnly(<AdminQuarantine />)} />
+            <Route path="/admin/collections" element={adminOnly(<AdminCollections />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

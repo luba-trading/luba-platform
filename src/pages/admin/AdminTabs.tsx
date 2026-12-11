@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 const tabs = [
   { to: '/admin/deposits', label: 'Deposits' },
   { to: '/admin/withdrawals', label: 'Withdrawals' },
+  { to: '/admin/collections', label: 'Collections' },
   { to: '/admin/kyc', label: 'Identity checks' },
   { to: '/admin/prices', label: 'Prices' },
   { to: '/admin/quarantine', label: 'Quarantine' },
@@ -23,8 +24,12 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
       supabase.from('kyc_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
       supabase.rpc('list_quarantined_lots'),
-    ]).then(([k, w, q]) => {
-      if (active) setCounts({ '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0, '/admin/quarantine': q.data?.length ?? 0 })
+      supabase.from('collection_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'locked']),
+    ]).then(([k, w, q, c]) => {
+      if (active) setCounts({
+        '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0,
+        '/admin/quarantine': q.data?.length ?? 0, '/admin/collections': c.count ?? 0,
+      })
     })
     return () => { active = false }
   }, [pathname])
