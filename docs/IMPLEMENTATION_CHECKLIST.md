@@ -1,0 +1,431 @@
+# Luba Platform — Master Implementation Checklist
+
+**Repository:** `luba-trading/luba-platform`  
+**Branch reviewed:** `main`  
+**Review baseline:** 11 December 2026  
+**Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
+
+> Working tracker only. Statuses reflect evidence visible in the repository at the review baseline. A screen, schema object or stub alone does not prove an end-to-end workflow. External integrations, deployment, business decisions and UAT remain unverified until tested.
+
+## Status legend
+
+- [x] **Implemented — code evidence:** code/schema and/or automated tests exist; this does not prove production deployment or UAT.
+- [~] **Partial:** some supporting implementation exists, but the full workflow is incomplete.
+- [ ] **Not started / not evidenced:** no sufficient implementation evidence found.
+- [D] **Deferred by agreement:** intentionally outside the initial release.
+- [?] **Open decision / specification:** not yet agreed or fully specified.
+- [V] **Needs verification:** requires live-environment, integration, security, operational or UAT evidence.
+
+## 1. Executive summary
+
+| Area | Assessment |
+|---|---|
+| Authentication and KYC | [~] Core flows exist; phone OTP and complete account controls remain incomplete |
+| Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; external payment integrations are absent |
+| Direct investor buy/sell | [x] Quote-based buy/sell and SQL tests exist |
+| Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
+| Hub and stock operations | [~] Delivery, lot ownership, quarantine and collection foundations exist |
+| Pricing | [~] Price windows, history and emergency override exist; multi-channel pricing remains |
+| Notifications | [~] Outbox/templates/dispatcher exist; SMS/email providers and scheduling are not configured |
+| Reports and analytics | [~] Operational histories exist; dedicated reports and analytics are largely outstanding |
+| Marketplace and buy-back | [ ] Complete workflows not implemented |
+| Farmer procurement and settlement | [~] Farmer register/delivery intake exist; settlement, credit and consignment lifecycle remain |
+| Governance and compliance | [~] Some RLS, audit and maker-checker controls exist; broader governance remains |
+| Production readiness / UAT | [V] Not established by repository CI alone |
+
+## 2. Original technical proposal — requirements
+
+### 2.1 User roles and access (proposal section 3)
+
+- [x] Investor authentication and investor-facing screens.
+- [~] Corporate investor role/KYC path; complete corporate account and bulk-trading experience remains.
+- [~] Farmer records and hub registration; no complete farmer self-service portal.
+- [x] Hub manager role and hub operations screens.
+- [~] Platform admin screens for KYC, prices, deposits, withdrawals, quarantine and collections; not every admin responsibility is covered.
+- [ ] Marketing agent referral registration, tracking and earnings workflow.
+- [ ] Bulk buyer offer submission and status workflow.
+- [~] Auditor role exists; dedicated read-only portal and report catalogue are not evidenced.
+- [V] Verify permissions for every role with positive and negative RLS tests.
+
+### 2.2 Module 1 — Investor onboarding and KYC
+
+- [x] Email OTP sign-in/account creation.
+- [~] Phone capture exists; proposal's phone OTP verification at sign-up is not evidenced.
+- [x] Individual KYC submission and identity-document uploads.
+- [~] Corporate KYC path; full corporate lifecycle remains incomplete.
+- [x] Admin KYC review and approve/reject workflow.
+- [~] KYC outcome notification events queue; delivery depends on provider setup.
+- [ ] Document expiry, renewal and re-verification.
+- [~] Complete KYC decision history and resubmission lifecycle needs verification.
+- [ ] External NIRA/identity-provider verification, if required and approved.
+- [ ] Complete profile capture for all proposal fields, including next-of-kin details.
+- [ ] Investor statuses: pending verification, active, restricted, suspended and closed.
+- [ ] Activity-specific restrictions (e.g. read-only holdings while purchases/withdrawals/trading are blocked).
+- [ ] Audited restriction application/removal with actor, reason and timestamp.
+- [V] Verify private document storage, access, retention and deletion policy.
+
+### 2.3 Module 2 — Trading engine
+
+- [x] Investor buy/sell through server-generated time-limited quotes.
+- [x] Quote price lock and expired-quote rejection.
+- [x] Buy checks available hub stock and wallet funds.
+- [x] Sell checks investor-owned quantity.
+- [x] Money and stock movements use database transaction functions.
+- [x] Trade fee represented; confirm configured amount against proposal's UGX 1,000.
+- [x] Trade records and transaction-history foundations.
+- [~] Digital receipt/downloadable trade confirmation needs verification.
+- [~] Out-of-stock and availability controls exist; verify all market views and edge cases.
+- [ ] Investor-to-investor secondary marketplace.
+- [ ] Counteroffers and seller acceptance/rejection.
+- [ ] Luba investor buy-back request and approval workflow.
+- [ ] Conditional deferred-settlement buy-back and expiry handling.
+- [ ] Bulk buyer offer and negotiated purchase workflow.
+- [ ] Marketplace payment confirmation, ownership transfer and reservation expiry.
+- [V] Verify concurrency, retries, stale quotes and partial stock cases.
+
+### 2.4 Module 3 — Portfolio and holdings
+
+- [x] Investor holdings and quantities represented in stock/holding model.
+- [x] Holdings associated with hubs and lot-ownership foundations.
+- [~] Current UGX valuation using published prices.
+- [~] Transaction history exists across wallet/trading screens; consolidated history needs verification.
+- [ ] Cost basis and total invested capital.
+- [ ] Realised profit/loss.
+- [ ] Unrealised profit/loss distinguished from withdrawable cash.
+- [ ] Historical valuations and performance over time.
+- [ ] Daily storage weight-loss process at agreed/configured rate.
+- [ ] Transparent storage-loss and storage-charge allocation on statements.
+- [ ] Downloadable PDF portfolio statement.
+- [~] Collection request/release exists; full storage choice and loss experience remain incomplete.
+- [ ] Investor view of backing lots, warehouse, source and traceability.
+- [ ] Multi-commodity historical portfolio valuation snapshots.
+
+### 2.5 Module 4 — Hub and warehouse management
+
+- [x] Hub and hub-manager data/access foundations.
+- [x] Farmer register through hub operations.
+- [x] Farmer delivery intake.
+- [x] Stock lots identify Luba, farmer/consignment and investor ownership.
+- [x] Accepted/rejected/quarantine quantity foundations.
+- [x] Quarantine decision workflow with audit controls.
+- [x] Hub stock and lot visibility foundations.
+- [x] Collection request, reservation, approval and release-code workflow.
+- [~] Partial collection has limitations; verify quantity-level partial pickup.
+- [~] Farmer cashout/payable foundations exist; full settlement workflow remains.
+- [ ] Inter-warehouse transfer request, approval, dispatch, transit and receipt.
+- [ ] Partial transfer receipt and discrepancy investigation.
+- [ ] Full quality grading, inspection templates/photos, reinspection and dispute history.
+- [ ] Damaged-stock state and disposition workflow.
+- [ ] Configurable normal and exceptional storage losses.
+- [ ] Scheduled/surprise physical stocktaking and reconciliation.
+- [ ] Independently approved stock adjustments.
+- [ ] Batch splitting/merging with traceable genealogy.
+- [ ] Hub throughput and stock movement reports.
+- [ ] Transport, delivery and proof-of-delivery workflow.
+
+### 2.6 Module 5 — Pricing engine
+
+- [x] Commodity catalogue and published price records.
+- [x] Investor buy/sell price data and current-price read model.
+- [x] 09:00 and 21:00 price-window foundations.
+- [x] Emergency price override with reason/audit foundations.
+- [x] Price history protected from silent rewriting.
+- [x] Commodity active/unavailable controls.
+- [x] Missed-price-window detection and admin alert events.
+- [~] Price publication remains a human action; automated price publication is absent.
+- [~] Investor price-change notifications can be queued; delivery is not configured.
+- [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
+- [ ] Grade-, warehouse/location-, quantity-tier- and agreement-specific pricing.
+- [ ] Negotiated offers with margin calculation, approval, expiry and acceptance.
+- [ ] Gross spread/net profitability after storage, handling, financing, loss and fees.
+- [ ] Historical price and channel analytics (daily/weekly/monthly/yearly).
+
+### 2.7 Module 6 — Payments and wallet
+
+- [x] Individual UGX wallet and double-entry ledger foundations.
+- [x] Bank deposit proof submission and admin review/credit.
+- [x] Withdrawal requests with amount/fee controls and reserved payable balance.
+- [x] Saved Mobile Money and bank payout destinations.
+- [x] Destination validation, cooldown and destination snapshot on withdrawal.
+- [x] Withdrawal approval and payout separated; approver cannot record own payout.
+- [x] Higher-value additional approval; confirm threshold against approved policy.
+- [x] Failed/rejected/cancelled withdrawal paths return held funds in tested flows.
+- [~] Mobile Money appears in the model and deposit-function foundations; actual MTN provider integration is not evidenced.
+- [ ] Airtel Money integration.
+- [ ] Production MTN MoMo/aggregator integration and verified callbacks.
+- [ ] Automated bank statement/API confirmation.
+- [ ] Automated reconciliation and unmatched-payment exception queue.
+- [ ] Split payment (wallet plus external provider).
+- [ ] Refund and reversal workflows linked to original transactions.
+- [ ] Farmer settlement disbursement workflow.
+- [ ] Provider-independent payment adapters and provider administration.
+- [V] Test webhook authentication, idempotency, duplicate callbacks, outages and reconciliation in provider sandbox.
+
+### 2.8 Module 7 — Reports and analytics
+
+- [~] Operational queues, histories and transaction data exist in individual screens.
+- [ ] Investor PDF portfolio statement.
+- [ ] Platform-wide transaction and revenue summary.
+- [ ] Per-hub inventory and stock movement report.
+- [ ] KYC review/approval audit report.
+- [ ] Exportable transaction log for audit/regulatory review.
+- [ ] Bulk buyer offer history.
+- [ ] Notification dispatch report with filters.
+- [ ] Farmer procurement, consignment, settlement and payable reports.
+- [ ] Investor holdings, realised/unrealised P&L and performance reports.
+- [ ] Buy-back and secondary-market reports.
+- [ ] Payment reconciliation, deposits, withdrawals, refunds and exception reports.
+- [ ] Management dashboard and funder/executive summary.
+- [ ] Dedicated auditor/regulator read-only reporting portal.
+- [ ] Report export formats, access rules, date filters and retention requirements.
+
+### 2.9 Investor journey and module interaction
+
+- [x] Sign in and investor account entry.
+- [x] KYC submission/admin decision foundations.
+- [x] Bank deposit proof and wallet credit after review.
+- [x] Browse current commodity prices.
+- [x] Buy against wallet and available stock.
+- [~] Storage choice/collection; full storage and loss experience remains incomplete.
+- [~] Monitor holdings and current value.
+- [x] Direct sell-back through platform trade flow.
+- [x] Request withdrawal to saved destination with approval/payout recording.
+- [~] SMS/email events queue for selected events, but providers are not configured.
+- [V] End-to-end acceptance tests for the full investor journey, including failure/recovery.
+
+### 2.10 Security and user protection
+
+- [x] Server-side role model and RLS helpers.
+- [x] Row-level security on application data.
+- [x] Money and stock mutation through server-side database functions.
+- [x] Append-only protection for core ledgers and important history.
+- [x] Private KYC storage and short-lived signed access in reviewed app.
+- [x] Frontend idle-session sign-out.
+- [x] Maker-checker controls for selected bank deposit/withdrawal workflows.
+- [~] Audit log exists; verify complete coverage and before/after details.
+- [ ] Phone OTP at sign-up as described in proposal.
+- [ ] TOTP or independent second factor.
+- [ ] Explicit rate limiting/abuse controls for authentication, OTP and sensitive endpoints.
+- [ ] Security monitoring, alerting and incident response.
+- [ ] Data retention, privacy, backup and recovery procedures.
+- [V] Verify TLS, Supabase configuration, secrets, storage policies, grants and production RLS.
+- [V] Independent security review/penetration test.
+- [V] Load and resilience testing.
+
+## 3. Expanded business model — agreed direction
+
+### 3.1 Two business models and ownership
+
+- [~] Outright farmer purchase: ownership/lot foundations exist; purchase pricing, farmer payable and settlement lifecycle remain.
+- [~] Farmer consignment: ownership can be recorded; sale, commission, advance recovery and settlement remain.
+- [x] Stock model distinguishes Luba, farmer and investor ownership.
+- [ ] Complete third-party marketplace for farmer-owned/consigned produce.
+- [ ] Ownership reconciliation across warehouse, lot, investor and marketplace transactions.
+
+### 3.2 Farmer procurement and settlement
+
+- [x] Farmer register and hub-level records.
+- [x] Delivery intake records quantities and ownership arrangement.
+- [~] Accepted/rejected/quarantined quantity controls; full quality grading/dispute process remains.
+- [ ] Outright purchase with immediate payment or agreed credit terms.
+- [ ] Farmer payable workflow with due date, paid/outstanding amounts and payment history.
+- [ ] Consignment advances linked to farmer and consignment.
+- [ ] Recover advances from sale proceeds before commission/charges/final settlement.
+- [ ] Configurable farmer storage and handling charges.
+- [ ] Commission methods: percentage, fixed per kg or negotiated.
+- [ ] Farmer settlement statements and payment approvals.
+
+### 3.3 Quality, grading and acceptance
+
+- [~] Basic quantity acceptance/rejection/quarantine foundations.
+- [ ] Commodity-specific quality measures (moisture, impurities, damaged grain).
+- [ ] Grade definitions and grade-linked prices.
+- [ ] Inspection photos/evidence and farmer acknowledgement.
+- [ ] Reinspection by authorised independent person.
+- [ ] Preserved inspection history, dispute outcome and final accepted/payable quantity.
+- [ ] Rejected produce disposition (return, hold or disposal).
+
+### 3.4 Warehousing, stock ownership and traceability
+
+- [x] Multiple hub and lot ownership foundations.
+- [x] Available, reserved, quarantined and in-transit stock states.
+- [~] Collection/lot movement tracking; complete transfer lifecycle is absent.
+- [ ] Inter-warehouse transfer with discrepancy handling.
+- [ ] Damaged-stock state and handling.
+- [ ] Configurable normal versus exceptional storage losses.
+- [ ] Physical stock count and reconciliation with independent approval.
+- [ ] Batch splitting/merging and genealogy.
+- [ ] Multi-unit support (kg, tonnes, bags, bulk), packaging and tare history.
+- [ ] Full lot traceability from farmer delivery to final destination.
+
+### 3.5 Commodity catalogue and configuration
+
+- [~] Commodity records and active/inactive controls.
+- [ ] Categories, subcategories and varieties.
+- [ ] Quality templates, packaging and storage requirements.
+- [ ] Configurable storage/handling rates and pricing rules.
+- [ ] Seasonal availability, location pricing and minimum quantities.
+- [ ] Suspended/discontinued lifecycle beyond simple active status.
+- [ ] Historical configuration snapshots on transactions.
+
+### 3.6 Pricing and commercial revenue
+
+- [~] Base buy/sell pricing, scheduled publication and emergency override.
+- [ ] Five distinct price channels.
+- [ ] Negotiated prices scoped to customer, commodity, quantity, agreement and validity.
+- [ ] Margin calculations and higher approval below margin thresholds.
+- [ ] Historical price and profitability analytics.
+- [ ] Configurable revenue streams: farmer consignment commission, marketplace fees, investor trade fees, storage/handling and delivery/logistics.
+- [ ] Fee payer configurable as seller, buyer or both.
+- [ ] Historical snapshot of fee method/rate/terms on each transaction.
+
+### 3.7 Investor portfolios
+
+- [~] Holdings, available/reserved quantities and current-price foundations.
+- [ ] Total invested and cost basis.
+- [ ] Current market value with historical valuations.
+- [ ] Realised and unrealised P&L.
+- [ ] Storage charges, losses and transaction fees in statements.
+- [ ] Performance over time.
+- [ ] Investor visibility of backing lots and warehouses.
+- [ ] Downloadable statements.
+
+### 3.8 Investor buy-back and secondary marketplace
+
+- [ ] Buy-back request to Luba, including accept all/part/none.
+- [ ] Capacity/funding checks before Luba accepts a buy-back.
+- [ ] Immediate/funded buy-back settlement.
+- [ ] Conditional deferred-settlement arrangement with price/deadline.
+- [ ] Expiry releases reservation, restores availability and leaves ownership with investor.
+- [ ] Indicative buy-back price and authorised negotiation/approval.
+- [ ] Investor acceptance locks final price and terms.
+- [ ] Investor-to-investor listing and asking price.
+- [ ] Buyer acceptance/counteroffer; seller accept/reject.
+- [ ] Accepted offer locks price/quantity without changing general published price.
+- [ ] Payment confirmation before ownership transfer.
+- [ ] Reservation release on failed/expired payment.
+- [ ] Configurable marketplace transaction fee.
+
+### 3.9 Investor payments, wallet and withdrawals
+
+- [x] UGX wallet and ledger foundations.
+- [x] Withdrawal to registered bank or Mobile Money destination with controls.
+- [~] Mobile Money/bank methods represented; provider execution and reconciliation incomplete.
+- [ ] Split payments across wallet and external method.
+- [ ] Partial/failed-payment lifecycle.
+- [ ] Refund/reversal with reason, approval, original-transaction link and audit trail.
+- [ ] Multi-provider adapter and provider management.
+- [ ] Automated reconciliation and exception queue.
+- [ ] Configurable withdrawal processing expectations by method/approval path.
+- [V] Verify failed payout recovery and reconciliation with real provider test environment.
+
+### 3.10 Collection, delivery and logistics
+
+- [x] Collection request/reservation/approval/release foundations.
+- [~] Partial collection needs implementation or explicit verification.
+- [ ] Full collection: ownership, eligible quantity, warehouse, preparation/weighing, recipient proof and stock/holding updates.
+- [ ] Collection reservation expiry/cancellation and applicable charges.
+- [ ] Delivery to investor address.
+- [ ] Delivery coverage, disclosed charges, dispatch, tracking and proof of delivery.
+- [ ] Partial/failed delivery and discrepancy process.
+- [ ] Transporter registration, verification, vehicles, drivers, scheduling and assignment.
+- [ ] Delivery costs, transporter payment and per-delivery profitability.
+- [ ] Delivery claims/disputes for lost, damaged, delayed, incomplete or incorrect deliveries.
+
+### 3.11 Financial governance and permissions
+
+- [~] Maker-checker controls for selected sensitive operations.
+- [ ] Configurable approval thresholds by transaction type and amount.
+- [ ] Maker cannot approve own request across every sensitive operation.
+- [ ] Additional authoriser above thresholds.
+- [ ] Separate platform administration, finance, warehouse, farmer procurement, investor support and compliance permissions.
+- [ ] Permission administration and assignment workflow.
+- [ ] Full audit coverage for sensitive financial/stock operations.
+- [ ] Independent stock adjustment and financial correction approvals.
+
+### 3.12 Investor verification and account controls
+
+- [x] KYC submission, document upload and authorised review foundations.
+- [~] KYC status exists, but is not the complete account-status lifecycle.
+- [ ] Verification gates configurable by investor category and activity.
+- [ ] Document expiry and renewal.
+- [ ] Full review history and reasons.
+- [ ] Account statuses: pending verification, active, restricted, suspended, closed.
+- [ ] Granular activity-specific restrictions.
+- [ ] Authorised apply/lift controls with reason, actor and timestamp.
+
+## 4. Deferred features — not initial-release commitments
+
+- [D] Corporate and institutional investor accounts (initial focus is individual investors; architecture should remain extensible).
+- [D] Referral programme, commissions and rewards.
+- [D] Commodity insurance.
+
+## 5. Open business decisions and specifications
+
+Keep these open until the business owner records a decision. Do not silently convert them into defaults.
+
+- [?] Investor complaints/dispute management: initial-release scope and workflow.
+- [?] Actual commission, marketplace, investor transaction, storage/handling and delivery rates.
+- [?] Farmer settlement timelines and standard policy beyond agreement-specific terms.
+- [?] Buy-back eligibility, pricing inputs, settlement deadlines, capacity limits and operating parameters.
+- [?] Payment provider selection, integrations and reconciliation procedure.
+- [?] Delivery coverage, pricing, service levels and transporter agreements.
+- [?] Governance roles, approval limits, thresholds and segregation-of-duties configuration.
+- [?] Applicable regulatory, tax, commodity-trading, investor-protection and financial-services obligations.
+- [?] Detailed operational, financial, inventory and investor reporting requirements.
+- [?] Implementation priorities and release sequencing.
+- [?] Launch commodities.
+- [?] Exact storage-loss allowances and charge rates by commodity (also noted in `CLAUDE.md`).
+- [?] Detailed marketplace moderation rules left open in the business decisions document.
+
+## 6. Proposal six-month timeline — readiness
+
+The proposal's timeline is a proposed sequence, not evidence that milestones are complete.
+
+- [~] Weeks 1–2 setup/design: repository/database foundations exist; signed-off requirements, infrastructure readiness and approved wireframes need evidence.
+- [~] Weeks 3–5 registration/KYC: core individual KYC exists; phone OTP, all roles and account management incomplete.
+- [~] Weeks 6–8 trading: direct buy/sell and SQL tests exist; marketplace and full receipt requirements remain.
+- [~] Weeks 9–11 hub: deliveries, lots, quarantine and collections exist; farmer cashout, transfers and full stock controls remain.
+- [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist; MTN/Airtel live integrations and reconciliation remain.
+- [~] Weeks 15–17 portfolio/pricing/notifications: price windows and alert queue exist; storage-loss automation, full portfolio and provider delivery remain.
+- [ ] Weeks 18–20 reports/QA: PDF statements, full reports, security testing and load testing are not evidenced as complete.
+- [ ] Weeks 21–24 UAT/go-live: signed UAT, staff training, production deployment and live investor/trade acceptance evidence are not present in the reviewed repository.
+
+## 7. Verification and release gates
+
+Before marking a requirement **Implemented — verified**, attach appropriate evidence:
+
+- [ ] Database migration applies cleanly to a fresh local database.
+- [ ] SQL tests cover money/stock invariants, permissions, idempotency, failure paths and concurrency where relevant.
+- [ ] Frontend lint, typecheck and production build pass.
+- [ ] RLS and role permissions tested with each relevant role, including denied access.
+- [ ] Supabase branch/staging deployment tested; local PostgreSQL stubs are not a substitute.
+- [ ] External provider sandbox tests include duplicate callbacks, timeouts, failures and reconciliation.
+- [ ] User-facing workflow passes UAT with realistic test accounts/data.
+- [ ] Audit history and operational exception handling reviewed.
+- [ ] Production configuration, secrets, backups, monitoring and recovery checked.
+- [ ] Business owner signs off operational, commercial, accounting or compliance rules requiring decisions.
+
+### Repository verification notes
+
+- GitHub Actions CI runs database tests and frontend lint/typecheck/build; the inspected run completed successfully. CI passing is not staging deployment, UAT or production readiness.
+- SQL tests cover ledger, withdrawal, payout-destination, trading, notification-outbox and price-window behaviours.
+- Notification outbox, templates and dispatcher exist, but `supabase/functions/_shared/providers.ts` deliberately throws until SMS/email providers are selected and configured.
+- The price-window checker queues alerts; an authorised person still publishes prices.
+- Verify README migration references against actual migration filenames when updating documentation.
+- `ANALYSIS.md` is a prior point-in-time analysis and contains stale statements about notifications and Edge Functions. Refresh it from current code before major release decisions.
+
+## 8. Maintenance rules
+
+1. Update this checklist in the same pull request/commit as a feature that changes its status.
+2. A UI component alone is not proof the underlying workflow is complete.
+3. A database table or enum alone is not proof the end-to-end workflow is complete.
+4. Mark external integrations **Needs verification** until tested with provider sandbox/production credentials.
+5. Keep deferred and open items separate from implementation backlog.
+6. Record new decisions in `docs/BUSINESS_DECISIONS.md`; link resulting implementation tasks here.
+7. Do not mark a requirement complete solely because CI passes.
+8. If a requirement is split across stages, leave it **Partial** and list remaining acceptance criteria.
+
+---
+
+**Document status:** Initial master checklist created from the proposal, working business decisions and repository review. It is not a final scope freeze or production sign-off.
