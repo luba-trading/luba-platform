@@ -47,6 +47,8 @@ Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`.
 
 `supabase/functions/dispatch-notifications` sends queued notifications (service role only). Message text is in `_shared/templates.ts`. The SMS and email providers are not chosen yet, so `_shared/providers.ts` throws and messages stay queued and visible. Deploy with `npx --yes supabase@2.114.0 functions deploy dispatch-notifications`, then call it every minute from a schedule.
 
+`supabase/functions/check-price-windows` alerts admins when a 09:00 or 21:00 price window has closed with an active commodity still unpriced (migration `20261212090100_price_window_check`). It only queues notifications, so call it every 5 minutes and let `dispatch-notifications` send them. Prices still have to be set by a person; nothing publishes them automatically.
+
 ## Database tests
 
 `supabase/tests/` holds SQL tests for the rules the money and stock ledgers depend on: balanced and append-only ledgers, idempotent deposits and withdrawals, approval and payout separation, saved payout destinations with their cooldown, and trades that never create or lose money or stock. They run against a throwaway local PostgreSQL, so no Supabase project or Docker is needed:

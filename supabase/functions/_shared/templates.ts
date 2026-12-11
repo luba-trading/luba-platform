@@ -41,6 +41,15 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     sms: `Luba: your withdrawal of ${ugx(p.amount_ugx)} was declined. The money is back in your wallet.`,
     email: `Your withdrawal of ${ugx(p.amount_ugx)} was declined. The amount has been returned to your wallet.`,
   }),
+  price_missing: (p) => {
+    const names = Array.isArray(p.commodities) ? (p.commodities as unknown[]).map(String) : []
+    const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3} more` : '')
+    return {
+      subject: `No ${p.slot} price published`,
+      sms: `Luba: the ${p.slot} price window has closed with no price for ${shown}. Publish in Admin > Prices.`,
+      email: `The ${p.slot} price window has closed and these commodities have no price: ${names.join(', ')}.\n\nPublish them from Admin > Prices. Changes outside the window must be marked as an emergency with a reason.`,
+    }
+  },
   withdrawal_failed: (p) => ({
     subject: 'Your withdrawal could not be completed',
     sms: `Luba: your withdrawal of ${ugx(p.amount_ugx)} could not be completed. The money is back in your wallet.`,
