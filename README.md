@@ -65,6 +65,7 @@ npx --yes supabase@2.114.0 db push
 | `20261211240400_storage_loss_cost_basis` | Cost basis for investor holdings (`lot_costs`, `lot_cost_movements`, `lot_cost_balances`), the daily storage loss job (`post_storage_loss`, `post_daily_storage_loss`), the monthly storage charge (`post_storage_charges`), exceptional-loss posting, and `get_investor_portfolio()` with realised / unrealised P&L |
 | `20261211240500_schedules` | pg_cron jobs: price alerts (5 min), storage loss (daily), storage charges (monthly), and the notification dispatcher (1 min, once Vault secrets exist) |
 | `20261211240600_collection_trade_notifications` | Collection code, approval, release and lockout by SMS/email; trade confirmations with a derived receipt reference (`receipt_ref`, `LB-YYMMDD-NNNNNN`); `get_my_receipts()` |
+| `20261211240700_platform_settings_lockdown` | `platform_settings` becomes read-only to clients; `update_platform_settings(jsonb, note)` is the only write path (admin only, unknown keys refused, actor and reason audited) |
 
 Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted.
 

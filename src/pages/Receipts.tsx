@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
-  Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, TextField, Typography,
+  Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined'
 import { useReceipts } from '../lib/usePortfolio'
 import { formatUGX } from '../lib/format'
 import { brand } from '../theme'
@@ -21,6 +22,7 @@ const hint = 'Every reference below is yours. Quote it in a call or a message an
 export default function Receipts() {
   const { rows, loading, error } = useReceipts()
   const [query, setQuery] = useState('')
+  const [copied, setCopied] = useState<string | null>(null)
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -69,7 +71,7 @@ export default function Receipts() {
         </Paper>
       ) : (
         <Paper>
-          {shown.map((r, i) => <Row key={r.receipt_ref} receipt={r} first={i === 0} />)}
+          {shown.map((r, i) => <Row key={r.receipt_ref} receipt={r} first={i === 0} onCopy={setCopied} />)}
           {shown.length === 0 && (
             <Typography color="text.secondary" sx={{ p: 2 }}>No receipt matches “{query}”.</Typography>
           )}
@@ -80,12 +82,35 @@ export default function Receipts() {
         A reference is derived from the ledger entry itself, so it can never disagree with the books.
         Money that is only on paper — a rise in the market price, a harvest still in the hub — never appears here.
       </Typography>
+
+      <Snackbar
+        open={copied !== null} autoHideDuration={2500} onClose={() => setCopied(null)}
+        message={`Copied ${copied ?? ''}`} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
     </Stack>
   )
 }
 
-function Row({ receipt: r, first }: { receipt: Receipt; first: boolean }) {
+function Row({ receipt: r, first, onCopy }: {
+  receipt: Receipt; first: boolean; onCopy: (ref: string) => void
+}) {
   const positive = r.amount_ugx > 0
+
+  /**
+   * Copying is what this screen is for: the reference is useless if the investor
+   * has to retype sixteen characters to quote it. Clipboard access is missing on
+   * old WebViews and on plain http, so a failure says so rather than doing
+   * nothing — the reference stays on screen to read out.
+   */
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(r.receipt_ref)
+      onCopy(r.receipt_ref)
+    } catch {
+      onCopy('failed — read it off the screen')
+    }
+  }
+
   return (
     <Box>
       {!first && <Divider />}
@@ -94,8 +119,9 @@ function Row({ receipt: r, first }: { receipt: Receipt; first: boolean }) {
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 600 }}>{entryLabel[r.entry_type]}</Typography>
             <Chip
-              size="small" variant="outlined"
-              label={r.receipt_ref}
+              size="small" variant="outlined" onClick={() => void copy()}
+              icon={<ContentCopyOutlined sx={{ fontSize: 14 }} />}
+              label={r.receipt_ref} title="Copy this reference"
               sx={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.02em' }}
             />
           </Stack>

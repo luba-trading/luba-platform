@@ -7,18 +7,20 @@ and they stack on what you have:
 |---|------|--------------|---------|
 | 1 | `0002-collection-trade-notifications.patch` | Collection + trade SMS/email, receipt references, `get_my_receipts()` | 1 migration, 1 test file, README, templates |
 | 2 | `0003-portfolio-receipts-ui.patch` | Portfolio screen, Receipts screen, trade confirmation card, demo mode | front end only, no database changes |
+| 3 | `0004-platform-settings-lockdown.patch` | Closes a hole where any investor could zero the trade fee; settings now change only through one audited function | 1 migration, 1 test file, Receipts copy button |
 
 Apply them **in that order**. Verified: a clean checkout of `f1e5694` takes both with
-`git apply`, then `tsc`, `eslint` and `supabase/tests` (213 checks) are green.
+`git apply`, then `tsc`, `eslint` and `supabase/tests` (233 checks) are green.
 
 ```powershell
 git am --abort                              # clear the stale rebase dir first (see below)
 git apply --ignore-whitespace "$HOME\Downloads\0002-collection-trade-notifications.patch"
 git apply --ignore-whitespace "$HOME\Downloads\0003-portfolio-receipts-ui.patch"
+git apply --ignore-whitespace "$HOME\Downloads\0004-platform-settings-lockdown.patch"
 git add -A
 git commit -m "Collection and trade notifications; portfolio and receipts screens"
 npm install                                 # 0003 adds playwright as a dev dependency
-supabase db push                            # runs 20261211240500 and ...240600
+supabase db push                            # runs 20261211240500, ...240600, ...240700
 ```
 
 `git apply`, not `git am`: these are plain diffs against the tree you have, not a
@@ -85,6 +87,43 @@ carries. An earlier version guessed by picking the newest matching receipt; that
 was unnecessary and could have been wrong for two trades in the same second.
 
 **Demo mode** — the whole app on fixtures, plus `demo:check`.
+
+---
+
+# The security problem 0004 fixes
+
+Worth knowing what was wrong, because it was live:
+
+```sql
+-- as any signed-in investor, no admin role, KYC irrelevant
+update platform_settings set trade_fee_ugx = 0;
+```
+
+That committed. Row-level security is evaluated per **row**, so a policy that
+admits an admin admits every granted column of that row for everyone the policy
+passes — and `authenticated` held a full UPDATE grant. The `updated_by` trigger
+looked like column-level protection; it only rewrites two columns. I confirmed it
+against the local database before writing the fix: `is_admin()` returned false and
+the update still went through.
+
+The same shape applies elsewhere, so I checked the other settings-like writes:
+withdrawal limits and the destination cooldown were read through this table and
+written through it too, so all of them were equally exposed.
+
+Now: `authenticated` has no UPDATE on the table at all, and
+`update_platform_settings({"trade_fee_ugx": 2000}, 'reason')` is the only way in.
+It checks the role, refuses unknown keys (a typo fails loudly instead of silently
+changing nothing), casts values by the column's real type, records the actor, and
+carries the reason onto the audit row.
+
+`10_platform_settings.sql` has 20 checks including the original attack. I put the
+grant back to confirm the file fails — it does.
+
+**Note this is a partial answer to the security pass.** Role grants
+(`user_roles`) are still written directly by admins, with no maker-checker. That is
+the next piece, and it is a bigger design question than it looks: the second
+approver needs to be a *different* person, which means a pending-change table, not
+a policy.
 
 ---
 
