@@ -1,0 +1,56 @@
+// Sends queued notifications. Call it on a schedule (every minute) and after
+// bursts of activity. Only the service role may call it.
+//
+//   claim_notifications()  ->  render  ->  send  ->  mark_notification_sent / _failed
+//
+// The database does the claiming, so two overlapping runs never send the same row twice.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { render, type Channel, type Payload } from '../_shared/templates.ts'
+import { sendEmail, sendSms } from '../_shared/providers.ts'
+
+interface Row {
+  id: string
+  channel: Channel
+  to_address: string
+  template: string
+  payload: Payload
+}
+
+const BATCH = 25
+
+Deno.serve(async (req) => {
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+    return new Response('Forbidden', { status: 403 })
+  }
+
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
+    auth: { persistSession: false },
+  })
+
+  const { data, error } = await db.rpc('claim_notifications', { _limit: BATCH })
+  if (error) return Response.json({ error: error.message }, { status: 500 })
+
+  let sent = 0
+  let failed = 0
+  for (const row of (data ?? []) as Row[]) {
+    try {
+      const msg = render(row.template, row.channel, row.payload)
+      const reference = row.channel === 'sms'
+        ? await sendSms({ to: row.to_address, body: msg.body })
+        : await sendEmail({ to: row.to_address, subject: msg.subject, body: msg.body })
+      const { error: e } = await db.rpc('mark_notification_sent', {
+        _id: row.id, _provider_reference: reference,
+      })
+      if (e) throw new Error(`could not record send: ${e.message}`)
+      sent++
+    } catch (err) {
+      failed++
+      await db.rpc('mark_notification_failed', {
+        _id: row.id, _error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
+  return Response.json({ claimed: (data ?? []).length, sent, failed })
+})
