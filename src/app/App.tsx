@@ -20,6 +20,7 @@ import Market from '../pages/Market'
 import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
 import Portfolio from '../pages/Portfolio'
+import Buyback from '../pages/Buyback'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
@@ -32,6 +33,7 @@ import AdminQuarantine from '../pages/admin/Quarantine'
 import AdminCollections from '../pages/admin/Collections'
 import AdminFarmerPayouts from '../pages/admin/FarmerPayouts'
 import AdminRoleRequests from '../pages/admin/RoleRequests'
+import AdminBuyback from '../pages/admin/Buyback'
 import AdminUsers from '../pages/admin/Users'
 import AdminReports from '../pages/admin/Reports'
 import Hub from '../pages/hub/Hub'
@@ -129,6 +131,7 @@ export default function App() {
             <Route path="/market" element={guarded(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />
+            <Route path="/buyback" element={guarded(<Buyback />)} />
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
@@ -144,6 +147,7 @@ export default function App() {
             <Route path="/admin/users" element={adminOnly(<AdminUsers />)} />
             <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
+            <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

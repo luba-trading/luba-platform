@@ -160,6 +160,17 @@ function createDemoClient() {
         case 'reject_role_change':
         case 'cancel_role_change':
           return fail('The demo does not change roles — run against a real project to do that.')
+        case 'get_my_buybacks':
+          return ok(f.myBuybacks)
+        case 'list_buyback_queue':
+          return ok(f.buybackQueue)
+        case 'request_buyback':
+        case 'quote_buyback':
+        case 'accept_buyback':
+        case 'decline_buyback':
+        case 'settle_buyback':
+        case 'run_buyback_expiry':
+          return fail(`The demo does not run buy-backs — run against a real project to ${name.replace(/_/g, ' ')}.`)
         case 'get_my_farmer_owed':
           return ok(f.myFarmerOwed)
         case 'get_my_farmer_payouts':

@@ -317,3 +317,85 @@ export const hubCollections = [
     status: 'approved', lot_codes: 'KLA-MZE-261209-01', created_at: iso(-3),
   },
 ]
+
+/**
+ * Buy-back requests as `get_my_buybacks()` returns them.
+ *
+ * Three states on purpose, because each one is a different thing to understand:
+ * bb-1 has an offer waiting to be accepted, bb-2 is an expired arrangement whose
+ * produce came back, and bb-3 is still waiting for Luba to answer. A demo with
+ * only completed rows would hide the screen's reason for existing.
+ */
+export const myBuybacks = [
+  {
+    request_id: 'bbr-1', commodity: 'Maize', hub: 'Kampala', requested_grams: 40000,
+    asking_price_per_kg: 1900, request_status: 'quoted', requested_at: '2026-12-09T08:15:00Z',
+    match_id: 'bbm-1', match_grams: 40000, price_per_kg: 1850, gross_ugx: 74000, fee_ugx: 0,
+    net_ugx: 74000, funded: false, due_at: '2026-12-19T00:00:00Z', match_status: 'reserved',
+  },
+  {
+    // Accepted, not yet paid: the one state that is neither an offer nor history.
+    request_id: 'bbr-5', commodity: 'Beans', hub: 'Kampala', requested_grams: 30000,
+    asking_price_per_kg: 2800, request_status: 'matched', requested_at: '2026-12-08T11:20:00Z',
+    match_id: 'bbm-5', match_grams: 30000, price_per_kg: 2760, gross_ugx: 82800, fee_ugx: 0,
+    net_ugx: 82800, funded: false, due_at: '2026-12-16T00:00:00Z', match_status: 'reserved',
+  },
+  {
+    request_id: 'bbr-2', commodity: 'Beans', hub: 'Kampala', requested_grams: 25000,
+    asking_price_per_kg: 2800, request_status: 'expired', requested_at: '2026-11-28T10:40:00Z',
+    match_id: 'bbm-2', match_grams: 25000, price_per_kg: 2750, gross_ugx: 68750, fee_ugx: 0,
+    net_ugx: 68750, funded: false, due_at: '2026-12-05T00:00:00Z', match_status: 'expired',
+  },
+  {
+    // A funded offer, which is the case the investor can act on with no risk: the
+    // money is already there, so accepting pays them rather than starting a wait.
+    request_id: 'bbr-4', commodity: 'Maize', hub: 'Kampala', requested_grams: 15000,
+    asking_price_per_kg: 1900, request_status: 'quoted', requested_at: '2026-12-10T09:30:00Z',
+    match_id: 'bbm-4', match_grams: 15000, price_per_kg: 1880, gross_ugx: 28200, fee_ugx: 0,
+    net_ugx: 28200, funded: true, due_at: null, match_status: 'reserved',
+  },
+  {
+    request_id: 'bbr-3', commodity: 'Soya', hub: 'Mbale', requested_grams: 8000,
+    asking_price_per_kg: 2400, request_status: 'open', requested_at: '2026-12-10T16:05:00Z',
+    match_id: null, match_grams: null, price_per_kg: null, gross_ugx: null, fee_ugx: null,
+    net_ugx: null, funded: null, due_at: null, match_status: null,
+  },
+]
+
+/**
+ * The admin queue, kept in step with `myBuybacks` above — the same arrangements,
+ * seen from Luba's side. It has to agree with the investor's screen, or one of the
+ * two is lying about what has been accepted.
+ *
+ * `available_ugx` is small on purpose: it is what makes the screen refuse a funded
+ * offer, which is the rule worth seeing rather than reading.
+ */
+export const buybackQueue = [
+  {
+    request_id: 'bbr-3', investor_name: 'Amina Nakata', investor_phone: '0772123456',
+    hub: 'Mbale', commodity: 'Soya', grams: 8000, asking_price_per_kg: 2400,
+    wants: 'funded', note: 'Need the money this week for school fees.', status: 'open',
+    requested_at: '2026-12-10T16:05:00Z', match_id: null, match_grams: null,
+    match_price_per_kg: null, match_net_ugx: null, funded: null, due_at: null,
+    match_status: null, available_ugx: 62000,
+  },
+  {
+    // Accepted by the investor, money still owed: due 16 December.
+    request_id: 'bbr-5', investor_name: 'Amina Nakata', investor_phone: '0772123456',
+    hub: 'Kampala', commodity: 'Beans', grams: 30000, asking_price_per_kg: 2800,
+    wants: 'conditional', note: null, status: 'matched',
+    requested_at: '2026-12-08T11:20:00Z', match_id: 'bbm-5', match_grams: 30000,
+    match_price_per_kg: 2760, match_net_ugx: 82800, funded: false,
+    due_at: '2026-12-16T00:00:00Z', match_status: 'reserved', available_ugx: 62000,
+  },
+  {
+    // Offered, not yet accepted — so it is not an agreement and must not appear
+    // under "waiting for Luba to pay".
+    request_id: 'bbr-1', investor_name: 'Amina Nakata', investor_phone: '0772123456',
+    hub: 'Kampala', commodity: 'Maize', grams: 40000, asking_price_per_kg: 1900,
+    wants: 'conditional', note: null, status: 'quoted',
+    requested_at: '2026-12-09T08:15:00Z', match_id: 'bbm-1', match_grams: 40000,
+    match_price_per_kg: 1850, match_net_ugx: 74000, funded: false,
+    due_at: '2026-12-19T00:00:00Z', match_status: 'reserved', available_ugx: 62000,
+  },
+]

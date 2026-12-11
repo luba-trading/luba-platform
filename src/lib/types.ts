@@ -513,3 +513,57 @@ export interface RoleChangeRequest {
   decision_note: string | null
   can_decide: boolean
 }
+
+export type BuybackArrangementPref = 'funded' | 'conditional'
+export type BuybackRequestStatus = 'open' | 'quoted' | 'matched' | 'completed' | 'withdrawn' | 'expired'
+export type BuybackMatchStatus = 'reserved' | 'settled' | 'declined' | 'expired'
+
+/**
+ * One buy-back an investor has asked for, and the arrangement that came back
+ * (`get_my_buybacks`). The request and its arrangement are one row per match, so
+ * a request that is still waiting shows with null match fields.
+ */
+export interface MyBuyback {
+  request_id: string
+  commodity: string
+  hub: string
+  requested_grams: number
+  asking_price_per_kg: number
+  request_status: BuybackRequestStatus
+  requested_at: string
+  match_id: string | null
+  match_grams: number | null
+  price_per_kg: number | null
+  gross_ugx: number | null
+  fee_ugx: number | null
+  net_ugx: number | null
+  funded: boolean | null
+  due_at: string | null
+  match_status: BuybackMatchStatus | null
+}
+
+/**
+ * The admin queue (`list_buyback_queue`). `available_ugx` is repeated on every
+ * row because it is what decides whether an offer can be funded at all.
+ */
+export interface BuybackQueueRow {
+  request_id: string
+  investor_name: string | null
+  investor_phone: string | null
+  hub: string
+  commodity: string
+  grams: number
+  asking_price_per_kg: number
+  wants: BuybackArrangementPref
+  note: string | null
+  status: BuybackRequestStatus
+  requested_at: string
+  match_id: string | null
+  match_grams: number | null
+  match_price_per_kg: number | null
+  match_net_ugx: number | null
+  funded: boolean | null
+  due_at: string | null
+  match_status: BuybackMatchStatus | null
+  available_ugx: number
+}

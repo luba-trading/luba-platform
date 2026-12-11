@@ -295,13 +295,25 @@
 
 ### 3.8 Investor buy-back and secondary marketplace
 
-- [ ] Buy-back request to Luba, including accept all/part/none.
-- [ ] Capacity/funding checks before Luba accepts a buy-back.
-- [ ] Immediate/funded buy-back settlement.
-- [ ] Conditional deferred-settlement arrangement with price/deadline.
-- [ ] Expiry releases reservation, restores availability and leaves ownership with investor.
-- [ ] Indicative buy-back price and authorised negotiation/approval.
-- [ ] Investor acceptance locks final price and terms.
+- [x] Buy-back request to Luba, including accept all/part/none. (`request_buyback()`
+      reserves what is asked for; `quote_buyback()` may buy part of it and releases
+      the rest; the investor accepts or declines — `20261211242100_buyback`.)
+- [x] Capacity/funding checks before Luba accepts a buy-back. (`_buyback_available_ugx()`
+      = `platform_trading` cash less amounts promised to arrangements in progress;
+      a funded quote above it is refused, and re-checked again at settlement.)
+- [x] Immediate/funded buy-back settlement. (Accepting a funded offer settles it on
+      the spot — ownership and money move in one transaction.)
+- [x] Conditional deferred-settlement arrangement with price/deadline. (`buyback_matches`
+      carries the price and `due_at`; a funded row cannot have a deadline and a
+      conditional one cannot lack it — a database constraint, not a convention.)
+- [x] Expiry releases reservation, restores availability and leaves ownership with investor.
+      (`expire_buyback_matches()`, plus `run_buyback_expiry()` for an admin to run by hand.
+      Nothing is owed to the investor for a missed date: it is a deadline, not a debt.)
+- [x] Indicative buy-back price and authorised negotiation/approval. (The investor asks
+      at their price; only an admin can quote, and the investor must accept the quoted
+      price — so no client can create an obligation for Luba.)
+- [x] Investor acceptance locks final price and terms. (Price and quantity live on the
+      match; accepting settles it and the row can no longer change.)
 - [ ] Investor-to-investor listing and asking price.
 - [ ] Buyer acceptance/counteroffer; seller accept/reject.
 - [ ] Accepted offer locks price/quantity without changing general published price.

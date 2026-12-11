@@ -74,6 +74,22 @@ const expectations = [
            'Approve', 'another admin has to decide it', 'Recently decided'],
   },
   {
+    // The buy-back screens. What matters here is that the difference between a
+    // funded offer and a conditional one is stated in words, and that the expired
+    // row says the produce came back rather than looking like a failed sale.
+    path: '/buyback',
+    name: 'Buy-backs',
+    must: ['Sell back to Luba', 'Offers waiting on you', 'Money is there now', 'UGX 74,000',
+           'Agreed, waiting for Luba to pay', 'UGX 82,800', 'Waiting for Luba', 'came back to you',
+           'Ask Luba to buy'],
+  },
+  {
+    path: '/admin/buyback',
+    name: 'Buy-back queue',
+    must: ['Luba can fund right now', 'UGX 62,000', 'Waiting for a price', 'Quote a price',
+           'school fees', 'waiting for Luba to pay'],
+  },
+  {
     path: '/statement',
     name: 'Statement',
     must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],
@@ -92,7 +108,7 @@ page.on('pageerror', (e) => consoleErrors.push(String(e)))
 // Wait for content, never for a fixed delay: Vite transforms modules on first
 // request, so the first navigation of a run is much slower than the rest and a
 // hard-coded sleep would fail intermittently.
-async function waitForText(needles, timeout = 15000) {
+async function waitForText(needles, timeout = 45000) {
   const started = Date.now()
   for (;;) {
     const text = await page.innerText('body')
@@ -102,8 +118,12 @@ async function waitForText(needles, timeout = 15000) {
   }
 }
 
+// `domcontentloaded`, not `load`: Vite serves hundreds of unbundled modules and a
+// module script holds the load event until every one of them has arrived, which on
+// a cold transform takes tens of seconds. What this test cares about is the text
+// on screen, and waitForText is what waits for that.
 for (const { path, name, must } of expectations) {
-  await page.goto(`${BASE}${path}`, { waitUntil: 'load' })
+  await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
   const text = await waitForText(must)
   for (const expected of must) {
     if (!text.includes(expected)) problems.push(`${name} (${path}): missing "${expected}"`)
@@ -111,7 +131,7 @@ for (const { path, name, must } of expectations) {
 }
 
 // The trade dialog must hand the investor a reference, not just a success note.
-await page.goto(`${BASE}/`, { waitUntil: 'load' })
+await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 60000 })
 const sell = page.getByRole('button', { name: 'Sell' }).first()
 const hasSell = await sell.waitFor({ timeout: 15000 }).then(() => true, () => false)
 if (hasSell) {

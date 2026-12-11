@@ -255,6 +255,32 @@ Luba should calculate an indicative buy-back price using configurable pricing ru
 
 The investor must see and accept the final price and settlement terms before the arrangement begins. The accepted price and terms are locked for that arrangement.
 
+**How this is implemented (buy-back, wallet-funded only — `20261211242100_buyback`).**
+
+- ⚠️ *Open question.* §8.6 lists wallet balance alongside Mobile Money and bank. Only
+  the wallet is wired up: a buy-back pays straight from Luba's trading account into
+  the investor's wallet, so there is no external provider in the path. Luba therefore
+  has to hold real cash on that account before it can fund anything, and a conditional
+  arrangement is how it buys time to get some. The other two methods wait on the
+  provider decision in §5.
+- A funded offer is capped by `platform_trading` cash **less everything already
+  promised to arrangements in progress**, so two admins cannot promise the same money.
+  The cap is checked when the offer is made and again at settlement, because other
+  payments can happen in between.
+- The conditional deadline is a *date*, not a promise of payment. When it passes the
+  arrangement expires, the reservation is released and the produce is the investor's
+  again — and nothing is owed to them. That is §8.2's "must not create an unfunded
+  purchase obligation", made mechanical rather than aspirational.
+- Interest was considered and rejected: Luba does not pay anything for an arrangement,
+  so treating the period as a loan would invent an obligation §8.2 forbids.
+- An investor asks at their own price; only an admin can quote, and only the investor
+  can accept. So no client can create an obligation for Luba in a single call.
+- The fee is `buyback_fee_bps`, a percentage, defaulting to 0. It is deliberately not
+  `trade_fee_ugx`: that flat UGX 1,000 is fine on the trade screen's sizes but on a
+  smallholding it is ruinous — buying 1 kg of maize at UGX 1,050 costs UGX 2,050, a 95%
+  charge. Charging the investor for being bought from is also a commercial decision
+  nobody has made yet, so the default is nothing.
+
 ### 8.5 Investor-to-investor secondary marketplace
 
 Investors may sell commodities they own to other investors through an open marketplace.
