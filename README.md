@@ -36,5 +36,6 @@ npx --yes supabase@2.114.0 db push
 | `20261211120000_stock_lots` | Stock lots and one ownership ledger (Luba / farmer consignment / investor; available / reserved / quarantined / in transit); delivery intake with quality split; admin quarantine decisions; trades allocate lots oldest first |
 | `20261211150000_hub_screens` | Receiving and quarantine decisions take a client request id (no double recording); read functions for the hub and quarantine screens |
 | `20261211180000_collections` | Physical collection: reserve on request, admin approval, release at the hub against a 6-digit code (locks after 5 wrong codes); `holding_balances.available_grams` |
+| `20261211220000_kyc_phone` | KYC asks for the investor's phone when the profile has none; copied to the profile on approval |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.

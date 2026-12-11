@@ -22,6 +22,20 @@ const PASSPORT_RE = /^[A-Z0-9]{6,12}$/
 const PHONE_RE = /^\+?[0-9]{9,15}$/
 const normalise = (v: string) => v.replace(/\s/g, '').toUpperCase()
 
+/**
+ * The investor's own phone, as submit_kyc stores it: digits with country
+ * code and no '+' (256772123456). Local Ugandan numbers (0772…, 772…) get
+ * 256. Returns null when the number is not valid.
+ */
+function normalisePhone(v: string): string | null {
+  let d = v.replace(/\D/g, '')
+  if (/^07\d{8}$/.test(d)) d = `256${d.slice(1)}`
+  else if (/^7\d{8}$/.test(d)) d = `256${d}`
+  if (!/^[1-9]\d{8,14}$/.test(d)) return null
+  if (d.startsWith('256') && d.length !== 12) return null
+  return d
+}
+
 /** Latest date of birth that is still 18 or older, as yyyy-mm-dd for the date input. */
 function latestAdultBirthDate() {
   const d = new Date()
@@ -72,6 +86,7 @@ export default function Kyc() {
   const [applicant, setApplicant] = useState<KycApplicantType>('individual')
   const [idKind, setIdKind] = useState<IdKind>('nin')
   const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
   const [nin, setNin] = useState('')
   const [cardNumber, setCardNumber] = useState('')
@@ -112,9 +127,13 @@ export default function Kyc() {
   const passportValue = normalise(passport)
   const idNumberValid = idKind === 'nin' ? NIN_RE.test(ninValue) : PASSPORT_RE.test(passportValue)
   const kinPhoneValue = kinPhone.replace(/[\s-]/g, '')
+  // Investors who signed in by email have no phone on their profile yet.
+  const needsPhone = !profile?.phone
+  const phoneValue = normalisePhone(phone)
 
   const ready =
     fullName.trim().length >= 3 &&
+    (!needsPhone || phoneValue !== null) &&
     dob !== '' && dob <= latestAdultBirthDate() &&
     idNumberValid &&
     address.trim().length >= 5 &&
@@ -167,6 +186,7 @@ export default function Kyc() {
       _organisation_name: corporate ? orgName.trim() : null,
       _organisation_registration_number: corporate ? orgReg.trim() : null,
       _organisation_tin: corporate && orgTin.trim() ? orgTin.trim() : null,
+      _phone: needsPhone ? phoneValue : null,
     })
     setBusy(false)
     if (rpcError) return setError(rpcError.message)
@@ -231,6 +251,15 @@ export default function Kyc() {
             error={dob !== '' && dob > latestAdultBirthDate()}
             helperText={dob !== '' && dob > latestAdultBirthDate() ? 'You must be 18 or older to invest.' : ' '}
             disabled={busy} />
+          {needsPhone && (
+            <TextField label="Your phone number" value={phone} onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel" autoComplete="tel"
+              error={phone !== '' && phoneValue === null}
+              helperText={phone !== '' && phoneValue === null
+                ? 'Enter a Ugandan number like 0772 123456, or include the country code, like +254 712 345678.'
+                : 'We use this to reach you about your account, deposits and withdrawals.'}
+              disabled={busy} />
+          )}
           <TextField label="Physical address" value={address} onChange={(e) => setAddress(e.target.value)}
             multiline minRows={2} disabled={busy} />
         </Stack>

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { AppRole, Profile } from '../lib/types'
+import { clearActivity, useIdleSignOut } from './idle'
 
 interface AuthState {
   session: Session | null
@@ -46,13 +47,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(data.session?.user.id)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Any sign-out, for whatever reason, forgets the last-activity time, so a
+      // stale time can never sign out the next session straight away.
+      if (event === 'SIGNED_OUT') clearActivity()
       setSession(s)
       // defer DB calls out of the auth callback
       setTimeout(() => void loadProfile(s?.user.id), 0)
     })
     return () => sub.subscription.unsubscribe()
   }, [loadProfile])
+
+  useIdleSignOut(!!session)
 
   const value: AuthState = {
     session,

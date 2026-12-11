@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { IDLE_MINUTES, markActive, takeIdleSignOutFlag } from '../auth/idle'
 
 export default function SignIn() {
   const { session } = useAuth()
@@ -15,6 +16,7 @@ export default function SignIn() {
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [idleSignedOut] = useState(takeIdleSignOutFlag)
 
   if (session) return <Navigate to={from} replace />
 
@@ -40,7 +42,10 @@ export default function SignIn() {
     })
     setBusy(false)
     if (error) setError('That code is wrong or has expired. Check the latest email, or send a new code.')
-    else navigate(from, { replace: true })
+    else {
+      markActive()
+      navigate(from, { replace: true })
+    }
   }
 
   return (
@@ -52,6 +57,11 @@ export default function SignIn() {
             <Typography color="text.secondary">Buy, store and sell real farm produce.</Typography>
           </div>
 
+          {idleSignedOut && !error && (
+            <Alert severity="info">
+              You were signed out after {IDLE_MINUTES} minutes without activity. Sign in again to continue.
+            </Alert>
+          )}
           {error && <Alert severity="error">{error}</Alert>}
 
           {step === 'email' ? (
