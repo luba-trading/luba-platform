@@ -9,10 +9,12 @@
 
 export interface Message { to: string; subject?: string; body: string }
 
-export async function sendSms(_msg: Message): Promise<string> {
+export type Sender = (msg: Message) => Promise<string>
+
+export const sendSms: Sender = async () => {
   throw new Error('SMS provider not configured')
 }
 
-export async function sendEmail(_msg: Message): Promise<string> {
+export const sendEmail: Sender = async () => {
   throw new Error('Email provider not configured')
 }
