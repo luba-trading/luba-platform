@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
+} from '@mui/material'
+import { supabase } from '../../lib/supabase'
+import type { AdminUser, AppRole, RoleChangeRequest } from '../../lib/types'
+
+const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
+
+const roleLabel: Record<AppRole, string> = {
+  investor: 'Investor',
+  corporate_investor: 'Corporate investor',
+  farmer: 'Farmer',
+  hub_manager: 'Hub manager',
+  platform_admin: 'Platform admin',
+  auditor: 'Auditor',
+}
+
+/** Roles worth asking for. `investor` comes with every account and is not offered. */
+const GRANTABLE: AppRole[] = ['hub_manager', 'platform_admin', 'auditor', 'farmer', 'corporate_investor']
+
+async function loadAll() {
+  const [q, u] = await Promise.all([
+    supabase.rpc('list_role_change_requests', { _pending_only: false }),
+    supabase.rpc('admin_list_users', { _search: null, _limit: 200 }),
+  ])
+  return {
+    error: (q.error ?? u.error)?.message ?? null,
+    requests: (q.data ?? []) as RoleChangeRequest[],
+    users: (u.data ?? []) as AdminUser[],
+  }
+}
+
+const who = (r: RoleChangeRequest) => r.user_name || r.user_email || 'Unknown user'
+
+/**
+ * Roles, and the rule that handing one out takes two people.
+ *
+ * Nothing here grants anything: an admin asks, and a different admin agrees.
+ * The screen is arranged around that — first the change you want to ask for,
+ * then what is waiting on somebody else, then what has already been decided.
+ *
+ * Your own requests show as "waiting for another admin" instead of an approve
+ * button, because the database refuses self-approval and a button that fails is
+ * worse than no button.
+ */
+export default function RoleRequests() {
+  const [requests, setRequests] = useState<RoleChangeRequest[]>([])
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [deciding, setDeciding] = useState<{ r: RoleChangeRequest; action: 'approve' | 'reject' } | null>(null)
+
+  const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
+    setError(d.error)
+    setRequests(d.requests)
+    setUsers(d.users)
+    setLoading(false)
+  }
+  const reload = useCallback(async () => apply(await loadAll()), [])
+
+  useEffect(() => {
+    let active = true
+    void loadAll().then((d) => { if (active) apply(d) })
+    return () => { active = false }
+  }, [])
+
+  const pending = requests.filter((r) => r.status === 'pending')
+  const decided = requests.filter((r) => r.status !== 'pending').slice(0, 10)
+
+  return (
+    <Stack spacing={3}>
+      {loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+
+      <Alert severity="info">
+        A role change takes two admins: one asks with a reason, a different one agrees. Nobody can
+        grant themselves a role, and the last admin cannot be removed.
+      </Alert>
+
+      <section>
+        <Stack direction="row" sx={{ alignItems: 'center', mb: 1.5 }}>
+          <Typography variant="h3" component="h2" sx={{ flex: 1 }}>Waiting for a second admin</Typography>
+          <Button variant="contained" onClick={() => setAsking(true)}>Ask for a role change</Button>
+        </Stack>
+        {pending.length === 0 && !loading ? (
+          <Paper sx={{ p: 3 }}><Typography color="text.secondary">Nothing is waiting.</Typography></Paper>
+        ) : (
+          <Paper>
+            {pending.map((r, i) => (
+              <Box key={r.id}>
+                {i > 0 && <Divider />}
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  <Box>
+                    <Typography sx={{ fontWeight: 600 }}>
+                      {r.action === 'grant' ? 'Give' : 'Remove'} {roleLabel[r.role]} · {who(r)}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Asked by {r.requested_by_name || 'an admin'} on {dateTime.format(new Date(r.requested_at))}
+                    </Typography>
+                    <Typography variant="body2">“{r.reason}”</Typography>
+                  </Box>
+                  {r.can_decide ? (
+                    <Stack direction="row" spacing={1}>
+                      <Button variant="contained" size="small"
+                        onClick={() => setDeciding({ r, action: 'approve' })}>Approve</Button>
+                      <Button color="error" size="small"
+                        onClick={() => setDeciding({ r, action: 'reject' })}>Reject</Button>
+                    </Stack>
+                  ) : (
+                    <Typography variant="body2" color="warning.main">
+                      You asked for this one, so another admin has to decide it.
+                    </Typography>
+                  )}
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        )}
+      </section>
+
+      {decided.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recently decided</Typography>
+          <Paper>
+            {decided.map((r, i) => {
+              const chip =
+                r.status === 'approved' ? { label: 'Approved', color: 'success' as const }
+                  : r.status === 'rejected' ? { label: 'Rejected', color: 'error' as const }
+                    : { label: 'Withdrawn', color: 'default' as const }
+              return (
+                <Box key={r.id}>
+                  {i > 0 && <Divider />}
+                  <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>
+                        {roleLabel[r.role]} {r.action === 'grant' ? 'given' : 'removed'} · {who(r)}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {r.decided_by_name ? `Decided by ${r.decided_by_name}` : 'No decision recorded'}
+                        {r.decided_at ? ` on ${dateTime.format(new Date(r.decided_at))}` : ''}
+                        {r.decision_note ? ` · ${r.decision_note}` : ''}
+                      </Typography>
+                    </Box>
+                    <Chip size="small" label={chip.label} color={chip.color} />
+                  </Stack>
+                </Box>
+              )
+            })}
+          </Paper>
+        </section>
+      )}
+
+      {asking && (
+        <AskDialog users={users} onClose={() => setAsking(false)}
+          onDone={() => { setAsking(false); void reload() }} />
+      )}
+      {deciding && (
+        <DecideDialog request={deciding.r} action={deciding.action} onClose={() => setDeciding(null)}
+          onDone={() => { setDeciding(null); void reload() }} onStale={() => void reload()} />
+      )}
+    </Stack>
+  )
+}
+
+function AskDialog({ users, onClose, onDone }: {
+  users: AdminUser[]; onClose: () => void; onDone: () => void
+}) {
+  const [userId, setUserId] = useState('')
+  const [role, setRole] = useState<AppRole>('hub_manager')
+  const [action, setAction] = useState<'grant' | 'revoke'>('grant')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const person = users.find((u) => u.id === userId)
+  const hasRole = !!person?.roles.includes(role)
+  // The reason is the whole point of the request, so it is required here too.
+  const ready = !!userId && reason.trim().length > 0
+  const inconsistent = !!person && ((action === 'grant' && hasRole) || (action === 'revoke' && !hasRole))
+
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    const { error: e } = await supabase.rpc('request_role_change', {
+      _user_id: userId, _role: role, _action: action, _reason: reason.trim(),
+    })
+    setBusy(false)
+    if (e) return setError(e.message)
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Ask for a role change</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
+          <DialogContentText>
+            Another admin has to approve this. Nothing changes until they do.
+          </DialogContentText>
+          <TextField select label="Person" value={userId} onChange={(e) => setUserId(e.target.value)} autoFocus>
+            {users.map((u) => (
+              <MenuItem key={u.id} value={u.id}>
+                {u.full_name || u.email || u.id}
+                {u.roles.length > 1 ? ` — ${u.roles.filter((r) => r !== 'investor').map((r) => roleLabel[r]).join(', ')}` : ''}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField select label="Change" value={action} onChange={(e) => setAction(e.target.value as 'grant' | 'revoke')}>
+            <MenuItem value="grant">Give a role</MenuItem>
+            <MenuItem value="revoke">Remove a role</MenuItem>
+          </TextField>
+          <TextField select label="Role" value={role} onChange={(e) => setRole(e.target.value as AppRole)}>
+            {(action === 'grant' ? GRANTABLE : GRANTABLE).map((r) => (
+              <MenuItem key={r} value={r} disabled={!!person && (action === 'grant') === person.roles.includes(r)}>
+                {roleLabel[r]}
+                {person?.roles.includes(r) ? ' (has it)' : ''}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Why?" value={reason} onChange={(e) => setReason(e.target.value)}
+            multiline minRows={2} required
+            helperText="Another admin will read this before agreeing."
+          />
+          {inconsistent && (
+            <Alert severity="warning">
+              {action === 'grant'
+                ? 'That person already has this role.'
+                : 'That person does not have this role.'}
+            </Alert>
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready || inconsistent}>
+          {busy ? 'Asking…' : 'Ask for approval'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function DecideDialog({ request: r, action, onClose, onDone, onStale }: {
+  request: RoleChangeRequest; action: 'approve' | 'reject'
+  onClose: () => void; onDone: () => void; onStale: () => void
+}) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const approve = action === 'approve'
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    const { error: e } = approve
+      ? await supabase.rpc('approve_role_change', { _request_id: r.id, _note: note.trim() || null })
+      : await supabase.rpc('reject_role_change', { _request_id: r.id, _reason: note.trim() })
+    setBusy(false)
+    if (e) {
+      if (/already|nobody able/i.test(e.message)) onStale()
+      return setError(e.message)
+    }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{approve ? 'Approve this role change?' : 'Reject this role change?'}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <DialogContentText>
+            {approve
+              ? `${who(r)} will ${r.action === 'grant' ? 'be given' : 'lose'} the ${roleLabel[r.role]} role as soon as you approve.`
+              : `${who(r)} will not ${r.action === 'grant' ? 'be given' : 'lose'} the ${roleLabel[r.role]} role.`}
+            {' '}Asked by {r.requested_by_name || 'an admin'}: “{r.reason}”
+          </DialogContentText>
+          <TextField
+            label={approve ? 'Note (optional)' : 'Why are you rejecting?'}
+            value={note} onChange={(e) => setNote(e.target.value)}
+            multiline minRows={2} required={!approve} autoFocus
+          />
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" color={approve ? 'primary' : 'error'}
+          onClick={() => void submit()} disabled={busy || (!approve && note.trim() === '')}>
+          {busy ? 'Saving…' : approve ? 'Approve' : 'Reject'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}

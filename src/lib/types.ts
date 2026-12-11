@@ -488,3 +488,28 @@ export interface MyFarmerOwed {
   owed_ugx: number
   on_its_way_ugx: number
 }
+
+export type RoleChangeAction = 'grant' | 'revoke'
+export type RoleChangeStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+/**
+ * One entry in the role change queue (`list_role_change_requests`).
+ * `can_decide` is false on your own requests: the database refuses them anyway,
+ * and showing the button would only teach an admin that the button lies.
+ */
+export interface RoleChangeRequest {
+  id: string
+  user_id: string
+  user_name: string | null
+  user_email: string | null
+  role: AppRole
+  action: RoleChangeAction
+  status: RoleChangeStatus
+  reason: string
+  requested_by_name: string | null
+  requested_at: string
+  decided_by_name: string | null
+  decided_at: string | null
+  decision_note: string | null
+  can_decide: boolean
+}

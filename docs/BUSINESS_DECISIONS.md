@@ -445,7 +445,7 @@ These matters have not yet been decided or fully specified:
 4. **Buy-back operating parameters:** Detailed eligibility, pricing inputs, settlement deadlines, capacity controls and operational limits.
 5. **Payment integrations:** Provider selection, technical integrations and detailed reconciliation procedures.
 6. **Delivery operations:** Coverage, pricing, service levels and transporter agreements.
-7. **Governance configuration:** Exact roles, approval limits, thresholds and segregation-of-duties rules.
+7. **Governance configuration:** Exact roles, approval limits, thresholds and segregation-of-duties rules. *Roles themselves are now maker-checker* — a second admin must approve every grant or revocation (`20261211241900`). Still open: who holds each role, and whether any role should be split further (for example finance versus investor support).
 8. **Regulatory and compliance requirements:** Applicable legal, tax, commodity-trading, investor-protection and financial-services obligations.
 9. **Reporting requirements:** Detailed operational, financial, inventory and investor reporting.
 10. **Implementation priorities:** To be agreed after the business model has been explored sufficiently.

@@ -237,6 +237,53 @@ export const myFarmerDeliveries = [
   },
 ]
 
+// Two admins, one of them the demo account, so the Roles screen shows a request
+// the viewer cannot approve (their own) next to one they can.
+export const adminUsers = [
+  {
+    id: ME, full_name: 'Amina Nakato', email: 'amina@example.com', phone: '256772123456',
+    kyc_status: 'approved', account_status: 'active', restrictions: [],
+    roles: ['investor', 'hub_manager', 'platform_admin'], wallet_ugx: 187000, created_at: iso(-40),
+  },
+  {
+    id: 'u2', full_name: 'Peter Ssemakula', email: 'peter@example.com', phone: '256772000111',
+    kyc_status: 'approved', account_status: 'active', restrictions: [],
+    roles: ['investor', 'platform_admin'], wallet_ugx: 0, created_at: iso(-120),
+  },
+  {
+    id: 'u3', full_name: 'Grace Auma', email: null, phone: '256773456789',
+    kyc_status: 'approved', account_status: 'restricted', restrictions: ['withdrawals'],
+    roles: ['investor', 'farmer'], wallet_ugx: 45000, created_at: iso(-15),
+  },
+]
+
+export const roleChangeRequests = [
+  {
+    id: 'rc-1', user_id: 'u3', user_name: 'Grace Auma', user_email: null,
+    role: 'hub_manager', action: 'grant', status: 'pending',
+    reason: 'Covering Mbale hub while Sarah is on leave',
+    requested_by_name: 'Peter Ssemakula', requested_at: iso(-1),
+    decided_by_name: null, decided_at: null, decision_note: null,
+    can_decide: true,
+  },
+  {
+    id: 'rc-2', user_id: 'u2', user_name: 'Peter Ssemakula', user_email: 'peter@example.com',
+    role: 'auditor', action: 'grant', status: 'pending',
+    reason: 'External accountant needs read-only access for the year end',
+    requested_by_name: 'Amina Nakato', requested_at: iso(-2),
+    decided_by_name: null, decided_at: null, decision_note: null,
+    can_decide: false,   // Amina asked for it, so she cannot approve it
+  },
+  {
+    id: 'rc-3', user_id: 'u2', user_name: 'Peter Ssemakula', user_email: 'peter@example.com',
+    role: 'platform_admin', action: 'revoke', status: 'rejected',
+    reason: 'Was to be stepped down',
+    requested_by_name: 'Amina Nakato', requested_at: iso(-9),
+    decided_by_name: 'Peter Ssemakula', decided_at: iso(-8),
+    decision_note: 'Still needed on the payout rota', can_decide: false,
+  },
+]
+
 export const hubStockSummary = [
   { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'luba', state: 'available', grams: 300000 },
   { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'farmer', state: 'available', grams: 120000 },

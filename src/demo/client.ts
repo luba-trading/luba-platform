@@ -146,6 +146,20 @@ function createDemoClient() {
           return ok(f.farmerPayouts)
         case 'get_farmer_payables':
           return ok(f.farmerPayableTotals)
+        case 'admin_list_users':
+          return ok(f.adminUsers)
+        case 'list_role_change_requests': {
+          // The badge asks for pending only; the screen asks for everything.
+          const pendingOnly = args._pending_only !== false
+          return ok(pendingOnly
+            ? f.roleChangeRequests.filter((r) => r.status === 'pending')
+            : f.roleChangeRequests)
+        }
+        case 'request_role_change':
+        case 'approve_role_change':
+        case 'reject_role_change':
+        case 'cancel_role_change':
+          return fail('The demo does not change roles — run against a real project to do that.')
         case 'get_my_farmer_owed':
           return ok(f.myFarmerOwed)
         case 'get_my_farmer_payouts':

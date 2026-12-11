@@ -66,6 +66,14 @@ const expectations = [
            'quote this if the money has not arrived', 'Still at the hub', 'Not agreed yet'],
   },
   {
+    // Roles: the request an admin can approve, and the one they cannot because
+    // they asked for it themselves.
+    path: '/admin/roles',
+    name: 'Role changes',
+    must: ['Waiting for a second admin', 'Grace Auma', 'Covering Mbale hub',
+           'Approve', 'another admin has to decide it', 'Recently decided'],
+  },
+  {
     path: '/statement',
     name: 'Statement',
     must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],

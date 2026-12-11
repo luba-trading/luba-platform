@@ -9,6 +9,7 @@ const tabs = [
   { to: '/admin/collections', label: 'Collections' },
   { to: '/admin/farmers', label: 'Farmers' },
   { to: '/admin/kyc', label: 'Identity checks' },
+  { to: '/admin/roles', label: 'Roles' },
   { to: '/admin/prices', label: 'Prices' },
   { to: '/admin/quarantine', label: 'Quarantine' },
   { to: '/admin/users', label: 'Users' },
@@ -28,10 +29,12 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
       supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
       supabase.rpc('list_quarantined_lots'),
       supabase.from('collection_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'locked']),
-    ]).then(([k, w, q, c]) => {
+      supabase.rpc('list_role_change_requests', { _pending_only: true }),
+    ]).then(([k, w, q, c, rr]) => {
       if (active) setCounts({
         '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0,
         '/admin/quarantine': q.data?.length ?? 0, '/admin/collections': c.count ?? 0,
+        '/admin/roles': rr.data?.length ?? 0,
       })
     })
     return () => { active = false }

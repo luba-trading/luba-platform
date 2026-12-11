@@ -338,10 +338,10 @@
 
 - [~] Maker-checker controls for selected sensitive operations.
 - [ ] Configurable approval thresholds by transaction type and amount.
-- [ ] Maker cannot approve own request across every sensitive operation.
+- [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, and covered by tests in `02`, `16` and `20`.
 - [ ] Additional authoriser above thresholds.
 - [ ] Separate platform administration, finance, warehouse, farmer procurement, investor support and compliance permissions.
-- [ ] Permission administration and assignment workflow.
+- [x] Permission administration and assignment workflow — Admin → Roles; every grant or revocation is requested by one admin and approved by another (`20261211241900`). Clients have no write access to `user_roles`.
 - [ ] Full audit coverage for sensitive financial/stock operations.
 - [ ] Independent stock adjustment and financial correction approvals.
 
