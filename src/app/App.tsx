@@ -21,6 +21,7 @@ import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
 import Portfolio from '../pages/Portfolio'
 import Buyback from '../pages/Buyback'
+import Marketplace from '../pages/Marketplace'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
@@ -132,6 +133,7 @@ export default function App() {
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />
             <Route path="/buyback" element={guarded(<Buyback />)} />
+            <Route path="/marketplace" element={guarded(<Marketplace />)} />
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />

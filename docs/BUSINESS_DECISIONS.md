@@ -297,6 +297,42 @@ Detailed marketplace moderation rules are deliberately left open for now. The ma
 
 Essential platform safeguards remain necessary: verify ownership and available quantity, prevent double-selling, reserve stock appropriately, confirm payment before transfer and keep accurate transaction records.
 
+**How this is implemented (`20261211242200_marketplace`).**
+
+- ⚠️ *Scope decision.* Wallet balance only, the same as the buy-back. §8.6 allows
+  Mobile Money and bank, but those wait on the provider decision in §5; a wallet-to-
+  wallet transfer needs no provider and no clearing account, so it ships now.
+- **The buyer must already hold the commodity at the same hub.** Both parties owning
+  stock at one hub means a trade is a change of ownership over the *same physical
+  grams* — no grain moves, no collection, no transfer. A buyer with no holding there
+  is told to buy from Luba at that hub first. This is a deliberate limit: letting a
+  sale create a holding where the buyer has none would silently invent stock.
+- **Counteroffers are offers, not messages.** A buyer names a price at or below the
+  asking price; the seller accepts or rejects it. A seller cannot counter a buyer's
+  counter in this round — they reject it and the buyer may offer again. Two-sided
+  haggling needs a thread, and a thread needs a decision about how long a listing is
+  held while it runs.
+- **Only one offer can be live per buyer per listing**, but several buyers may hold
+  competing offers. Accepting one supersedes the rest. The competing-offer case is
+  where a marketplace usually loses money: the seller can only accept once, and the
+  acceptance re-checks that the reserved grams are still there.
+- **Payment is confirmed before transfer, as §8.6 requires.** The buyer's wallet is
+  checked when the offer is made and *again* when the seller accepts, because money
+  can leave a wallet in between; a buyer who can no longer pay blocks the sale rather
+  than going overdrawn (`_account_balance` has no floor of its own).
+- **The fee is charged to the buyer**, on top of the price, so the seller receives
+  the advertised price in full. 1% by default (`marketplace_fee_bps`). This is a
+  choice, not an inevitability: charging the seller would mean advertising a price
+  they do not receive.
+- **Both sides are costed.** The buyer's cost basis rises by what they paid; the
+  seller's cost is released for the grams that left. Without the second half the
+  seller's realised profit would be the whole sale price.
+- ⚠️ *Open question.* Storage charges follow the grain, not the owner, so a buyer
+  inherits whatever storage cost accrues on grams they buy. Nobody has decided
+  whether that is fair when the buyer did not choose the lot. Left as is for now —
+  the alternative (re-costing the lot on transfer) invents a cost the platform never
+  incurred.
+
 ### 8.6 Secondary-market payment and ownership transfer
 
 A trade is completed only after the buyer's payment is confirmed. Supported payment methods include Mobile Money, bank transfer and Luba wallet balance.

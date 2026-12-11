@@ -399,3 +399,55 @@ export const buybackQueue = [
     due_at: '2026-12-19T00:00:00Z', match_status: 'reserved', available_ugx: 62000,
   },
 ]
+
+/**
+ * The open market, as `list_marketplace()` returns it: other people's produce,
+ * with the platform price beside it so the asking price can be judged. One row is
+ * mine, because a screen that never shows your own listing cannot show how it
+ * differs from someone else's.
+ */
+export const marketListings = [
+  {
+    listing_id: 'lst-1', seller_name: 'Peter Ssemakula', is_mine: false, hub: 'Kampala',
+    commodity: 'Maize', grams: 80000, asking_price_per_kg: 950, published_sell_ugx: 1000,
+    note: 'Dry, cleaned, in Kampala since October.', status: 'active',
+    expires_at: '2026-12-22T00:00:00Z', created_at: '2026-12-09T09:10:00Z',
+  },
+  {
+    listing_id: 'lst-2', seller_name: 'Grace Auma', is_mine: false, hub: 'Kampala',
+    commodity: 'Beans', grams: 25000, asking_price_per_kg: 3100, published_sell_ugx: 2900,
+    note: null, status: 'active',
+    expires_at: '2026-12-19T00:00:00Z', created_at: '2026-12-10T14:30:00Z',
+  },
+  {
+    listing_id: 'lst-3', seller_name: 'You', is_mine: true, hub: 'Kampala',
+    commodity: 'Maize', grams: 20000, asking_price_per_kg: 980, published_sell_ugx: 1000,
+    note: null, status: 'active',
+    expires_at: '2026-12-20T00:00:00Z', created_at: '2026-12-11T07:45:00Z',
+  },
+]
+
+/**
+ * My listings, one of them with an offer on it. The offer is what the screen exists
+ * to show: somebody wants my produce at a price I have to accept or decline.
+ */
+export const myListings = [
+  {
+    listing_id: 'lst-3', commodity: 'Maize', hub: 'Kampala', grams: 20000,
+    asking_price_per_kg: 980, status: 'offer_pending', expires_at: '2026-12-20T00:00:00Z',
+    created_at: '2026-12-11T07:45:00Z',
+    offer_id: 'off-1', offer_buyer: 'Grace Auma', offer_grams: 20000,
+    offer_price_per_kg: 950, offer_net_ugx: 19000, offer_status: 'pending',
+    offer_message: 'Can collect this week.',
+  },
+]
+
+/** Offers I have made, still waiting on the seller. */
+export const myOffers = [
+  {
+    offer_id: 'off-2', listing_id: 'lst-2', commodity: 'Beans', hub: 'Kampala',
+    seller_name: 'Grace Auma', grams: 25000, price_per_kg: 3000, gross_ugx: 75000,
+    fee_ugx: 750, total_ugx: 75750, status: 'pending', listing_status: 'offer_pending',
+    message: null, created_at: '2026-12-11T08:05:00Z',
+  },
+]

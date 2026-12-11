@@ -84,6 +84,15 @@ const expectations = [
            'Ask Luba to buy'],
   },
   {
+    // The marketplace: somebody else's produce at a price below the platform's,
+    // an offer waiting on the demo account, and the fee said out loud.
+    path: '/marketplace',
+    name: 'Marketplace',
+    must: ['Marketplace', 'Peter Ssemakula', 'UGX 950', 'Luba sells at UGX 1,000',
+           'UGX 3,100', 'Luba sells at UGX 2,900',
+           'Offers on your produce', 'UGX 19,000', 'Offers you have made', "is Luba's fee"],
+  },
+  {
     path: '/admin/buyback',
     name: 'Buy-back queue',
     must: ['Luba can fund right now', 'UGX 62,000', 'Waiting for a price', 'Quote a price',

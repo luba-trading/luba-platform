@@ -567,3 +567,59 @@ export interface BuybackQueueRow {
   match_status: BuybackMatchStatus | null
   available_ugx: number
 }
+
+export type ListingStatus = 'active' | 'offer_pending' | 'sold' | 'cancelled' | 'expired'
+export type ListingOfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'superseded' | 'expired' | 'failed'
+
+/** One listing on the open market (`list_marketplace`). Everyone signed in sees this. */
+export interface MarketListing {
+  listing_id: string
+  seller_name: string
+  is_mine: boolean
+  hub: string
+  commodity: string
+  grams: number
+  asking_price_per_kg: number
+  published_sell_ugx: number | null
+  note: string | null
+  status: ListingStatus
+  expires_at: string
+  created_at: string
+}
+
+/** A listing of my own, with any offer on it (`get_my_listings`). */
+export interface MyListing {
+  listing_id: string
+  commodity: string
+  hub: string
+  grams: number
+  asking_price_per_kg: number
+  status: ListingStatus
+  expires_at: string
+  created_at: string
+  offer_id: string | null
+  offer_buyer: string | null
+  offer_grams: number | null
+  offer_price_per_kg: number | null
+  offer_net_ugx: number | null
+  offer_status: ListingOfferStatus | null
+  offer_message: string | null
+}
+
+/** An offer I have made on somebody else's listing (`get_my_offers`). */
+export interface MyOffer {
+  offer_id: string
+  listing_id: string
+  commodity: string
+  hub: string
+  seller_name: string
+  grams: number
+  price_per_kg: number
+  gross_ugx: number
+  fee_ugx: number
+  total_ugx: number
+  status: ListingOfferStatus
+  listing_status: ListingStatus
+  message: string | null
+  created_at: string
+}

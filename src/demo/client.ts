@@ -160,6 +160,20 @@ function createDemoClient() {
         case 'reject_role_change':
         case 'cancel_role_change':
           return fail('The demo does not change roles — run against a real project to do that.')
+        case 'list_marketplace':
+          return ok(f.marketListings)
+        case 'get_my_listings':
+          return ok(f.myListings)
+        case 'get_my_offers':
+          return ok(f.myOffers)
+        case 'create_listing':
+        case 'make_listing_offer':
+        case 'accept_listing_offer':
+        case 'reject_listing_offer':
+        case 'withdraw_listing_offer':
+        case 'cancel_listing':
+        case 'run_listing_expiry':
+          return fail(`The demo does not trade between investors — run against a real project to ${name.replace(/_/g, ' ')}.`)
         case 'get_my_buybacks':
           return ok(f.myBuybacks)
         case 'list_buyback_queue':

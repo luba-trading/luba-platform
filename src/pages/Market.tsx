@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useAuth } from '../auth/AuthProvider'
 import { useMarketData } from '../lib/useMarketData'
@@ -36,6 +37,18 @@ export default function Market() {
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
       {!canTrade && profile && <Alert severity="info">Verify your identity to start buying.</Alert>}
+
+      <Paper sx={{ p: 2.5 }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Typography sx={{ fontWeight: 600 }}>Other investors are selling too</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Priced by the investors themselves — sometimes below Luba's price, sometimes above it.
+            </Typography>
+          </Box>
+          <Button component={RouterLink} to="/marketplace" variant="outlined">See the marketplace</Button>
+        </Stack>
+      </Paper>
       {!loading && prices.length === 0 && (
         <Paper sx={{ p: 3 }}><Typography>No produce is on sale yet. Check back after the next price update.</Typography></Paper>
       )}

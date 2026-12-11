@@ -108,6 +108,7 @@ export default function Portfolio() {
 
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button component={RouterLink} to="/buyback" variant="contained">Sell back to Luba</Button>
+        <Button component={RouterLink} to="/marketplace" variant="outlined">Sell to another investor</Button>
         <Button component={RouterLink} to="/wallet" variant="outlined">See wallet and receipts</Button>
       </Stack>
     </Stack>

@@ -314,12 +314,20 @@
       price — so no client can create an obligation for Luba.)
 - [x] Investor acceptance locks final price and terms. (Price and quantity live on the
       match; accepting settles it and the row can no longer change.)
-- [ ] Investor-to-investor listing and asking price.
-- [ ] Buyer acceptance/counteroffer; seller accept/reject.
-- [ ] Accepted offer locks price/quantity without changing general published price.
-- [ ] Payment confirmation before ownership transfer.
-- [ ] Reservation release on failed/expired payment.
-- [ ] Configurable marketplace transaction fee.
+- [x] Investor-to-investor listing and asking price. (`create_listing()`; the seller
+      sets the price, and the listing is visible to every signed-in investor.)
+- [x] Buyer acceptance/counteroffer; seller accept/reject. (`make_listing_offer()`
+      at the asking price or below, `reject_listing_offer()`, `withdraw_listing_offer()`.)
+- [x] Accepted offer locks price/quantity without changing general published price.
+      (The price lives on the offer; `commodity_prices` is untouched — the marketplace
+      screen shows the published price beside it so the two are never confused.)
+- [x] Payment confirmation before ownership transfer. (Wallet balance is checked when
+      the offer is made *and* again at `accept_listing_offer()`, which moves the money
+      and the stock in one transaction; a buyer whose funds have gone blocks the sale.)
+- [x] Reservation release on failed/expired payment. (Withdraw, reject, cancel and
+      `expire_listings()` all return the reserved grams to the seller.)
+- [x] Configurable marketplace transaction fee. (`marketplace_fee_bps`, default 100 =
+      1%, charged to the buyer on top of the price so the seller receives it in full.)
 
 ### 3.9 Investor payments, wallet and withdrawals
 
