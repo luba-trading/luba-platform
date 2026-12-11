@@ -45,7 +45,7 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
   return (
     <>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs value={current} variant="scrollable" scrollButtons={false}>
+        <Tabs value={current} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
           {tabs.map((t) => (
             <Tab key={t.to} component={RouterLink} to={t.to} value={t.to}
               label={counts[t.to]

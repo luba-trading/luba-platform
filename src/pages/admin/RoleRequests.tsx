@@ -15,6 +15,8 @@ const roleLabel: Record<AppRole, string> = {
   hub_manager: 'Hub manager',
   platform_admin: 'Platform admin',
   auditor: 'Auditor',
+  marketing_agent: 'Marketing agent',
+  bulk_buyer: 'Bulk buyer',
 }
 
 /** Roles worth asking for. `investor` comes with every account and is not offered. */
