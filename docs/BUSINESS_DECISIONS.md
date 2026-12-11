@@ -1,307 +1,469 @@
-# Luba Platform
-## Working Business Model Decisions
+# Luba Platform – Working Business Model Decisions
 
-**Document status:** Working draft — decisions recorded to date  
+**Document status:** Working draft – decisions captured to date  
 **Last updated:** 11 December 2026  
-**Purpose:** Record the business model decisions agreed so far, identify deferred features and preserve unresolved questions for future discussion.
-
-> **Important:** This is not a complete or final specification of the Luba platform. Further business decisions, operational requirements and controls will be discussed before implementation priorities are finalised. Only explicitly agreed decisions are treated as confirmed; recommendations and unresolved matters remain open.
+**Purpose:** Record the business-model decisions agreed so far. This is a living reference, not a final product specification. Items not yet discussed or agreed remain open.
 
 ---
 
 ## 1. Core business model
 
-### 1.1 Luba's role
+Luba will operate through two complementary business models:
 
-**Agreed:** Luba will operate both as:
+1. **Commodity trader:** Luba purchases produce outright from farmers, takes ownership, stores it and resells it.
+2. **Marketplace:** Luba facilitates the sale of produce that remains owned by farmers or other third parties until a sale is completed.
 
-1. An agricultural commodity trader that purchases produce from farmers, takes ownership, stores it and resells it.
-2. A marketplace that facilitates transactions involving commodities owned by farmers or other third parties.
+The platform must always distinguish between:
 
-The platform must distinguish clearly between Luba-owned inventory, farmer/third-party-owned inventory, investor holdings, reserved stock, stock in transit and quarantined or otherwise unavailable stock.
+- Luba-owned inventory.
+- Farmer-owned or other third-party-owned inventory.
+- Investor-owned commodity holdings.
 
-### 1.2 Investor participation
+Legal ownership must remain traceable independently of the physical location of the produce.
 
-Investors will be able to:
+Investors may purchase commodities, hold them, sell them back to Luba under an accepted buy-back arrangement, sell to other investors through the marketplace, or request physical collection or delivery.
 
-- Purchase agricultural commodities and hold them in their portfolios.
-- Sell holdings back to Luba.
-- Sell holdings to other investors through a secondary marketplace.
-- Sell through the wider marketplace where permitted.
-- Collect commodities physically from a warehouse.
-- Request delivery to a physical address.
-
-The platform must maintain clear records of commodity ownership and the physical stock supporting investor holdings.
-
-## 2. Farmer procurement and marketplace arrangements
+## 2. Farmer procurement and settlement
 
 ### 2.1 Farmer supply arrangements
 
-**Agreed:** Luba will support two arrangements.
+Luba will support two arrangements:
 
-**A. Outright purchase**
+- **Outright purchase:** Luba buys the produce and becomes its owner.
+- **Consignment / marketplace sale:** The farmer retains ownership until the produce is sold.
 
-Luba purchases produce from a farmer and takes ownership. Both immediate payment and purchase on credit are supported. For credit purchases, Luba receives and owns the produce while recording an outstanding amount payable to the farmer, agreed price, payment terms, due dates, payments and approvals.
+Consigned produce may be sold to investors or external bulk buyers.
 
-**B. Consignment**
+### 2.2 Outright purchases and farmer credit
 
-The farmer retains ownership until the produce is sold. Luba facilitates the sale and settles the farmer's proceeds according to the agreed commercial arrangement. Consignment produce may be sold to platform investors or external bulk buyers.
+Outright purchases may be settled through immediate payment or agreed credit terms.
 
-### 2.2 Consignment advances
+Settlement terms must be configurable per farmer or purchase agreement. The applicable terms should be agreed before the purchase and recorded, including:
 
-**Agreed:** Luba may provide an advance to a farmer before a consignment is sold.
+- Agreed purchase price.
+- Settlement arrangement and due date.
+- Amount paid and outstanding payable.
+- Payment history.
+- Relevant approvals.
 
-The advance must be recorded separately from an outright purchase, linked to the farmer and consignment, and recovered from eventual sale proceeds. After recovery of the advance and application of agreed commissions and charges, the remaining amount is payable to the farmer.
+Where Luba purchases on credit, it receives and owns the accepted produce while recording the amount owed to the farmer.
 
-### 2.3 Storage and handling charges
+### 2.3 Consignment advances
 
-**Agreed:** Storage and handling may be free or chargeable. Charges should be configurable by farmer, agreement, commodity or delivery arrangement. The system should eventually support fixed, weight-based, time-based and percentage-based charging methods.
+Luba may pay a farmer an advance before consigned produce is sold. An advance must:
 
-### 2.4 Farmer registration
+- Be recorded separately from an outright purchase payment.
+- Be linked to the relevant farmer and consignment.
+- Be recovered from the sale proceeds.
+- Be accounted for before commissions, charges and the final balance payable to the farmer are calculated.
 
-**Agreed:** For the initial release, hub managers register farmers. Farmers do not sign in to the platform; they are records that deliveries and consignments name. Whether farmers will later get their own login is not decided.
+### 2.4 Farmer charges
 
-## 3. Commodity quality and acceptance
+Storage and handling may be free or chargeable depending on the farmer agreement or delivery arrangement. Supported charging methods may include fixed amounts, per-kilogram rates, per-day rates, percentages or other configurable methods.
 
-**Agreed:** Quality assessment applies to both outright purchases and consignments.
+## 3. Commodity quality, grading and acceptance
 
-The system should support:
+Quality grading applies to both outright purchases and consignments.
+
+The system should record:
 
 - Delivered, accepted and rejected quantities.
-- Commodity-specific quality measurements, grades and grade-specific prices.
-- Inspection evidence and photographs.
+- Commodity-specific quality measures, such as moisture, impurities and damaged grain.
+- Grades and applicable prices.
+- Inspection photos and other evidence.
 - Rejection reasons and farmer acknowledgement.
-- Re-inspection and dispute handling.
+- Reinspection and dispute history.
 
-Disputed quantities must be quarantined and excluded from sale or allocation until an authorised decision is made. Original and subsequent inspections, evidence and the final decision must remain traceable.
+Disputed quantities must be quarantined and unavailable for sale or allocation until resolved. A second inspection may be performed by an authorised person. The original inspection and evidence must be preserved. The final decision updates accepted, rejected and payable quantities.
 
-Rejected stock must have a recorded disposition, such as return, continued holding pending dispute or authorised disposal.
+The disposition of rejected produce must be recorded, for example returned, held pending dispute or disposed of.
 
-## 4. Warehousing and physical stock management
+## 4. Warehousing, stock ownership and traceability
 
-### 4.1 Warehouses
+### 4.1 Warehouses and stock states
 
-**Agreed:** Luba will support multiple warehouses or storage hubs, each maintaining its own stock records. The system must distinguish physical stock from legal ownership and commercial availability.
+Luba will support multiple warehouses or hubs. Stock records must distinguish:
+
+- Physical stock.
+- Legal owner.
+- Available stock.
+- Reserved stock.
+- Quarantined stock.
+- Damaged stock.
+- Stock in transit.
+- Investor allocations.
+
+Stock in transit must not be available for sale. A warehouse transfer does not, by itself, change ownership.
 
 ### 4.2 Inter-warehouse transfers
 
-**Agreed:** Transfers between warehouses will be supported, including requests, approvals, dispatch, stock-in-transit records, receipt confirmation, actual received quantity and condition, partial receipts and discrepancy investigations.
+Transfers should support request, approval, dispatch, in-transit status and receipt confirmation. The receiving warehouse records actual received weight and condition. Partial receipts and discrepancies must be supported and investigated.
 
-A transfer must not automatically change ownership. Stock in transit must not be available for sale.
+### 4.3 Storage loss and stock adjustments
 
-### 4.3 Storage losses
+Normal storage loss should be configurable by commodity, warehouse and agreement. The system must distinguish normal loss from exceptional loss, such as theft, fire, water damage, mishandling or unexplained shortages.
 
-**Agreed:** The platform will support configurable normal storage-loss allowances, which may vary by commodity, warehouse, storage arrangement and applicable agreement.
+Responsibility for loss depends on ownership and contractual arrangements; it must not automatically be assigned to Luba.
 
-Normal expected loss must be distinguished from exceptional loss, including theft, fire, water damage, mishandling and unexplained shortages. Loss allocation depends on ownership and contractual arrangements; it must not automatically be assumed to be Luba's responsibility.
+Normal loss should be recorded as a separate stock movement and must not rewrite the original delivery record. Statements should show the deductions.
 
-### 4.4 Stock reconciliation
+Physical stock reconciliation must support scheduled and surprise counts, comparison of system balances with actual stock, investigation of differences and authorised independent approval. A warehouse manager must not approve their own adjustment. Any related financial adjustment also requires the appropriate finance approval.
 
-**Agreed:** Physical stock reconciliation is mandatory. The system should support scheduled and surprise stock counts, investigation of differences, approval of adjustments and complete adjustment histories.
+### 4.4 Batch and quantity traceability
 
-A warehouse manager must not approve their own stock adjustments. Financial adjustments must also receive appropriate accounting approval.
+Batch or lot traceability must run from farmer delivery through storage, movements, losses, allocations, sales and final destination. Batch splitting and merging should be supported with traceable genealogy.
 
-### 4.5 Batch and lot traceability
-
-**Agreed:** Every delivery must be traceable through its stock lifecycle, including origin, farmer, delivery, commodity, grade, quantity, ownership, warehouse movements, losses, allocations and eventual sales or disposition.
-
-Batch splitting and merging should be supported without losing relationships to the original batches.
-
-### 4.6 Units and packaging
-
-**Agreed:** Kilograms will be the standard internal measurement unit. The platform should also support tonnes, bags, bulk weights and commodity-specific packaging, including partial bags and loose quantities.
-
-Actual measured weight takes precedence over nominal bag weight. Packaging tare and historical conversion rules must be retained.
+Kilograms are the standard internal unit. The platform should also support tonnes, bags, bulk quantities, commodity-specific packaging and partial bags or loose quantities. Actual measured weight takes precedence over nominal bag weight. Packaging and tare should be recorded separately, conversions retained historically and rounding errors avoided.
 
 ## 5. Commodity catalogue and configuration
 
-**Agreed:** Commodity definitions and operational settings should be configurable by authorised administrators without requiring software changes.
+Authorised administrators should be able to configure commodities without code changes, including:
 
-The catalogue should accommodate commodity categories and subcategories, varieties, quality templates and grades, packaging and measurement units, storage requirements, storage and handling charges, seasonal availability, location-specific pricing, minimum quantities, and active, suspended or discontinued status.
+- Categories and subcategories.
+- Varieties.
+- Quality templates.
+- Packaging.
+- Storage requirements and rates.
+- Handling charges.
+- Pricing rules.
+- Seasonal availability.
+- Location-specific pricing.
+- Minimum quantities.
+- Active, suspended and discontinued status.
 
-Historical transactions must retain the settings applicable when they were created. Changes to future catalogue settings must not rewrite transaction history.
+Historical transactions must preserve the configuration snapshot that applied when they were made. Later configuration changes must not rewrite historical records.
 
-## 6. Pricing and commercial arrangements
+## 6. Pricing and commercial charges
 
-### 6.1 Separate pricing channels
+### 6.1 Distinct pricing channels
 
-**Agreed:** Luba will maintain distinct prices for:
+The pricing engine must distinguish at least five channels:
 
-1. Farmer purchase prices.
-2. Investor selling prices.
-3. Investor buy-back prices.
-4. Bulk buyer prices.
-5. Marketplace prices for third-party-owned produce.
+1. Farmer purchase price.
+2. Investor selling price.
+3. Investor buy-back price.
+4. Bulk buyer price.
+5. Marketplace price for third-party-owned produce.
 
-Pricing may vary by commodity, grade, location, quantity, currency and effective period.
+Prices may vary by commodity, grade, warehouse or location, channel, currency, quantity tier, effective date and expiry, minimum or maximum quantity, and approval/publication status.
 
-### 6.2 Pricing controls
+The platform should calculate gross spread and net profitability after applicable storage, handling, financing, loss and fee costs.
 
-**Agreed:** Prices should have controlled publication and approval workflows. Published prices must be locked into confirmed transactions; subsequent price changes must not alter previously confirmed transactions.
+Published prices and accepted negotiated prices must be locked into confirmed transactions. Later price changes must not rewrite transaction history.
 
-The standard publication schedule will be 9:00 AM and 9:00 PM. Authorised emergency changes may be made outside those times through appropriate approvals and audit records.
+The standard price publication schedule is 9:00 AM and 9:00 PM. Authorised emergency changes may be made at other times subject to approval and audit.
 
-### 6.3 Negotiated prices
+### 6.2 Negotiated prices
 
-**Agreed:** Negotiated prices will be supported for bulk buyers and special commercial agreements. Negotiated prices apply only to the relevant customer, commodity, quantity and agreement.
+Negotiated prices should be available for bulk buyers and special agreements. They apply only to the relevant customer, commodity, quantity, agreement and validity period; they must not silently alter the general market price.
 
-The workflow should include price requests, margin assessment, approval, offer validity and acceptance.
+The workflow should support request, margin calculation, authorised review, approval/rejection/revision, a time-limited offer and acceptance that locks the agreed terms. Offers below configured margin thresholds should require higher approval.
 
-### 6.4 Profitability
+### 6.3 Price history and analytics
 
-**Agreed:** Luba must distinguish gross trading spread from net profitability after applicable storage, handling, financing, losses, fees and other costs.
+Historical charts and analytics should support daily, weekly, monthly and yearly views; published versus actual transaction prices; channel, warehouse and grade comparisons; high/low prices; percentage changes; average transaction price; volume; gross margin; warehouse price differences; and volatility.
 
-### 6.5 Historical price information
+### 6.4 Configurable commercial revenue streams
 
-**Agreed:** The platform should preserve historical published and actual transaction prices, with analytics over daily, weekly, monthly and yearly periods.
+Luba should support the following revenue streams:
+
+- Commission on farmer consignment sales.
+- Marketplace transaction fees.
+- Investor buying and selling fees.
+- Storage and handling charges.
+- Delivery and logistics charges.
+
+Rates and applicability should be configurable by transaction type, commodity, customer category and individual agreement rather than hardcoded universally.
+
+The actual rate, method and terms applied must be preserved in each transaction.
+
+### 6.5 Farmer consignment commission
+
+Commission calculation methods should be configurable per farmer agreement. Supported methods include:
+
+- Percentage of final sale value.
+- Fixed amount per kilogram.
+- Individually negotiated arrangements.
+- Other configurable methods where needed.
+
+The applicable method and rate must be captured on each completed transaction so later agreement changes do not alter historical transactions.
+
+### 6.6 Marketplace fee allocation
+
+For marketplace sales of farmer-owned or other third-party-owned produce, Luba may charge:
+
+- The seller.
+- The buyer.
+- Both parties.
+
+The fee-bearing party or parties and calculation method should be configurable by marketplace agreement or transaction type. The actual fee arrangement must be preserved on each completed transaction.
 
 ## 7. Investor portfolios and holdings
 
-**Agreed:** Investors should have visibility into their commodity investments and portfolio performance.
+An investor portfolio should display:
 
-The portfolio should eventually display total invested, current commodity holdings and quantities, current market value, unrealised gains and losses, realised gains and losses, storage charges and transaction fees, and overall portfolio performance over time.
+- Total invested.
+- Current holdings and quantities.
+- Current market value.
+- Unrealised profit or loss.
+- Realised profit or loss.
+- Storage charges.
+- Transaction fees.
+- Performance over time.
 
-Realised and unrealised returns must be clearly separated. Unrealised gains must not be presented as withdrawable cash. Cost basis must be based on actual purchases and historical valuations must be preserved.
+Realised and unrealised gains must be clearly distinguished. Unrealised appreciation is not withdrawable cash.
 
-Investors should also be able to see the actual batches and warehouses supporting their holdings, rather than seeing only a financial balance.
+Cost basis should be derived from actual purchases. Storage losses and charges must be transparently allocated. Historical valuations must be preserved, multiple commodities supported and statements downloadable.
 
-## 8. Investor sales and liquidity
+Investors should be able to see the actual batches and warehouses backing their holdings, not merely a financial balance.
 
-### 8.1 Selling back to Luba
+## 8. Investor sales, buy-backs and liquidity
 
-**Agreed:** Investors may request that Luba repurchase their holdings even when Luba does not have an immediate onward buyer.
+### 8.1 Investor buy-back requests
 
-Buy-back acceptance depends on Luba's liquidity, stock capacity, demand and applicable buy-back pricing. Luba may accept, partially accept or decline a request.
+Investors may request that Luba buy back commodities they own, even when Luba does not yet have another buyer. However, Luba must not promise guaranteed or instant liquidity.
 
-Accepted stock becomes Luba-owned inventory, with the acquisition and settlement recorded appropriately. There is no unconditional promise of guaranteed or instant liquidity.
+Luba may accept all, part or none of a request depending on its financial capacity, storage capacity, demand and applicable pricing.
 
-### 8.2 Investor-to-investor marketplace
+### 8.2 Buy-back funding and settlement arrangements
 
-**Agreed:** Investors will be able to sell holdings directly to other investors through a secondary marketplace.
+Buy-backs must be limited to what Luba can afford at the relevant time, or structured as a conditional arrangement with a defined settlement deadline while Luba seeks another buyer.
 
-The platform must verify ownership and available quantities before allowing a listing. It must prevent the same stock from being sold more than once or being listed while already reserved for another transaction.
+Two arrangements are supported in principle:
 
-### 8.3 Resale pricing
+- **Immediate/funded buy-back:** Luba accepts a quantity it can afford and settles within the agreed payment period.
+- **Conditional deferred-settlement arrangement:** Luba and the investor agree on a price and a defined deadline. During that period, Luba may seek another investor or bulk buyer and arrange the funds needed to complete the transaction.
 
-**Agreed:** Sellers may set their own asking prices. Luba will display indicative market prices to help buyers and sellers make informed decisions.
+The platform must not create an unconditional or unfunded purchase obligation for Luba.
 
-Buyers may accept the asking price or submit a counteroffer. Sellers may accept or reject counteroffers. Accepted offers lock the agreed price and quantity without changing Luba's general published market prices.
+### 8.3 Expiry of conditional buy-back arrangements
 
-### 8.4 Buyer stock reservations
+If the deadline expires without a completed and funded transaction:
 
-**Agreed:** When a buyer accepts an asking price or negotiated offer, the relevant stock is temporarily reserved. The buyer must complete payment within a configurable period.
+- The arrangement expires.
+- Luba is not obligated to purchase or pay for the commodity.
+- Ownership remains with the investor.
+- The investor's holdings and available quantity are restored.
+- The expiry and reason are recorded.
+- The commodity must not remain indefinitely reserved or unavailable for resale.
 
-- Confirmed payment results in ownership transfer.
-- Failed payment or expired reservations release the stock.
-- Reserved stock cannot be sold, collected or listed elsewhere.
+The investor must be informed of the deadline and the conditional nature of the arrangement before accepting it.
 
-Both investors' portfolios and transaction histories must be updated accordingly.
+### 8.4 Buy-back pricing
 
-## 9. Investor payments and withdrawals
+Luba should calculate an indicative buy-back price using configurable pricing rules. An authorised administrator may approve or negotiate a different price.
 
-### 9.1 Purchase payment methods
+The investor must see and accept the final price and settlement terms before the arrangement begins. The accepted price and terms are locked for that arrangement.
 
-**Agreed:** Luba will support:
+### 8.5 Investor-to-investor secondary marketplace
 
-1. Mobile Money.
-2. Bank transfers.
-3. Luba wallet balances.
-4. Split payments combining wallet balances with external payment methods.
+Investors may sell commodities they own to other investors through an open marketplace.
 
-Payment processing must support confirmation, failed payments, partial payments, refunds and reconciliation. Commodity ownership must only transfer when the required payment has been confirmed.
+- The seller sets the asking price.
+- Luba may display an indicative market price.
+- A buyer may accept the asking price or submit a counteroffer.
+- The seller may accept or reject a counteroffer.
+- An accepted offer locks the agreed price and quantity.
+- The trade does not change Luba's general published price.
+- Luba earns its configured transaction fee on completed trades.
 
-### 9.2 Wallet withdrawals
+Detailed marketplace moderation rules are deliberately left open for now. The market is intended to remain open rather than having Luba control or negotiate the commercial price between investors.
 
-**Agreed:** Investors will be able to withdraw wallet funds to their registered bank accounts or Mobile Money numbers.
+Essential platform safeguards remain necessary: verify ownership and available quantity, prevent double-selling, reserve stock appropriately, confirm payment before transfer and keep accurate transaction records.
 
-The withdrawal process must include withdrawal limits and applicable fees, destination verification, approval controls, high-value withdrawal safeguards, processing and completion statuses, failed withdrawal handling, bank and Mobile Money reconciliation, and complete audit records.
+### 8.6 Secondary-market payment and ownership transfer
 
-Failed withdrawals must not result in unexplained or permanently incorrect wallet deductions.
+A trade is completed only after the buyer's payment is confirmed. Supported payment methods include Mobile Money, bank transfer and Luba wallet balance.
 
-## 10. Physical collection and delivery
+After confirmed payment:
 
-### 10.1 Warehouse collection
+- Ownership transfers according to the agreed trade.
+- The seller's holdings reduce and the buyer's holdings increase.
+- Luba's configured transaction fee is recorded.
 
-**Agreed:** Investors may collect all or part of their holdings physically.
+If payment fails or the payment window expires, the reservation is released and the commodity becomes available to the seller again.
 
-The process should include ownership verification, quantity selection, stock reservation, approval, warehouse preparation, weighing and receipt confirmation. Partial collection leaves the uncollected balance in the investor's portfolio.
+## 9. Investor payments, wallets and withdrawals
 
-Only eligible, available and non-quarantined stock may be collected.
+### 9.1 Payment methods
 
-### 10.2 Physical delivery
+The payment engine should support:
 
-**Agreed:** Investors may request delivery to a physical address in addition to collecting stock from a warehouse.
+- Mobile Money.
+- Bank transfers.
+- Luba wallet balances.
+- Split payments using wallet funds and an external payment method.
 
-The delivery process should include a delivery address, coverage and availability checks, delivery charges disclosed before confirmation, warehouse preparation and dispatch, delivery tracking, receipt confirmation, proof of delivery, quantity and condition discrepancy handling, and support for partial and failed deliveries.
+The payment process must handle confirmation, partial and failed payments, refunds and reconciliation. Ownership transfers only after the required payment is confirmed.
 
-Delivery costs may be charged to the investor or subsidised by Luba.
+### 9.2 Investor withdrawals
 
-### 10.3 Transport arrangements
+Investors may withdraw wallet funds to their registered bank accounts or Mobile Money numbers.
 
-**Agreed:** Luba will support both its own delivery fleet and external transport companies.
+Withdrawals are limited to cleared and available wallet balances. The following are not withdrawable:
 
-The system should eventually support transporter registration and verification, driver and vehicle records, delivery assignments, scheduling, transport charges and performance reporting.
+- Pending deposits.
+- Funds reserved for purchases or other transactions.
+- Unrealised commodity gains.
+- Other restricted or unsettled balances.
 
-### 10.4 Delivery disputes and claims
+Withdrawal controls should include limits and fees, destination verification, approvals, high-value safeguards, status tracking, failed-withdrawal handling, reconciliation and an audit trail. A failed withdrawal must not leave an unexplained or permanently incorrect wallet deduction.
 
-**Agreed:** A formal delivery claims process will be supported.
+### 9.3 Withdrawal processing times
 
-It will cover lost, damaged, delayed, incomplete or incorrect deliveries. The process should include evidence uploads, investigation, responsibility assessment, claims against transporters where applicable, and authorised compensation, replacement or refund decisions.
+Withdrawal processing times should be configurable by payment method and approval requirements. Luba should not promise universal instant withdrawals.
 
-## 11. Features deferred to later phases
+For example, Mobile Money and bank transfers may have different processing expectations, and higher-value withdrawals may require additional approval. Investors should see the expected processing time before submitting a withdrawal.
 
-The following items are not part of the immediate agreed scope, but may be introduced as Luba grows.
+### 9.4 Multi-provider payment architecture
 
-### 11.1 Corporate and institutional investor accounts
+The payment engine should support multiple Mobile Money providers, banks and payment gateways rather than being tied to one provider.
 
-**Deferred:** The initial release will focus on individual investors. Corporate accounts, investment clubs, SACCOs, schools and other institutional investors are not required for now.
+Providers should be addable, replaceable or disableable without redesigning the internal wallet and transaction process. Provider-specific integrations should use a consistent internal payment workflow.
 
-The architecture should remain extensible enough to accommodate them later.
+### 9.5 Payment reconciliation
 
-**Note (11 December 2026):** The KYC form keeps an option for companies to register, and approving a company's submission grants the corporate investor role. Wider corporate and institutional features (investment clubs, SACCOs, multi-user accounts) remain deferred.
+Reconciliation should be automated wherever providers expose transaction records, supplemented by manual reconciliation for bank transfers and exceptional cases.
 
-### 11.2 Referral programme
+Unmatched, duplicated or inconsistent payments must enter an exception queue for investigation rather than being silently accepted or discarded. Reconciliation actions must be auditable. Duplicate provider notifications or callbacks must not result in duplicate credits.
 
-**Deferred:** No investor referral codes, referral commissions or rewards will be introduced at this stage.
+### 9.6 Refunds and payment reversals
 
-### 11.3 Commodity insurance
+Luba should support controlled refund and reversal workflows for cases such as:
 
-**Deferred:** Commodity insurance will be introduced over time. Future coverage may include warehouse stock, goods in transit, Luba-owned commodities, third-party-owned commodities and investor holdings.
+- Failed or cancelled purchases.
+- Duplicate payments.
+- Investor-to-investor trades that cannot be completed.
+- Other legitimate, approved refund cases.
 
-Insurance must not become a dependency for the initial release.
+Every refund or reversal must have a recorded reason, appropriate approval, a traceable link to the original payment, correct wallet/payment updates and a complete audit trail. It must be reconciled against the provider or bank where applicable.
 
-## 12. Matters still open
+Original transactions must not be deleted to effect a reversal. The original and reversing entries must remain traceable.
 
-The business model is not yet finalised. The following matters require further discussion:
+## 10. Physical collection, delivery and logistics
 
-1. **Investor financing:** Whether investors may purchase commodities on credit or through instalments. No decision has been made.
-2. **Commercial terms:** Detailed commission, marketplace fee, transaction fee, storage and handling charge structures.
-3. **Farmer settlement:** Detailed settlement timelines and contractual arrangements for different farmer relationships.
-4. **Buy-back rules:** Detailed eligibility, pricing, settlement timelines and limits.
-5. **Payment operations:** Detailed Mobile Money and bank integration arrangements, reconciliation procedures and payment-provider selection.
-6. **Delivery operations:** Delivery coverage, pricing models, service levels and transporter agreements.
-7. **Governance:** Detailed approval limits, financial controls, user responsibilities and segregation of duties.
-8. **Regulatory and compliance requirements:** Applicable legal, tax, commodity trading, investor protection and financial services obligations.
-9. **Reporting:** Final operational, financial, warehouse, farmer, investor and management reporting requirements.
-10. **Implementation priorities:** Which capabilities must be ready for the initial launch and which can follow in subsequent releases.
+### 10.1 Investor collection
 
-This list is not exhaustive. Further matters may be added as the business model discussions continue.
+Investors may collect all or part of their holdings physically.
 
-## 13. Guiding principles
+The workflow should include:
 
-The following principles should guide subsequent business and technical decisions:
+1. Verify ownership and available quantity.
+2. Select commodity, quantity and warehouse.
+3. Submit a collection request.
+4. Obtain any required approval.
+5. Prepare and weigh the produce.
+6. Record investor or authorised representative receipt.
+7. Update investor holdings and physical stock.
+
+Partial collection must leave the remaining holdings intact. Only eligible, non-quarantined stock may be collected. The system should support applicable charges, batch traceability and configurable reservation expiry or cancellation.
+
+### 10.2 Delivery
+
+Delivery to an investor's address should be supported in addition to warehouse collection.
+
+The workflow should cover address capture, delivery coverage, disclosed charges, preparation and dispatch, tracking, receipt confirmation, proof of delivery, discrepancies, and partial or failed delivery.
+
+Delivery costs may be charged to the investor or subsidised by Luba. Luba may use its own fleet or third-party transport providers.
+
+### 10.3 Future logistics capabilities
+
+The platform should be capable of supporting transporter registration and verification, vehicles and drivers, assignment and scheduling, charges and payment, dispatch and delivery confirmation, proof of delivery, discrepancy reports, performance history and per-delivery cost/profitability.
+
+A formal delivery claim and dispute process should cover lost, damaged, delayed, incomplete or incorrect deliveries. It should support evidence, investigation, responsibility assessment, transporter claims and decisions on compensation, replacement or refund.
+
+## 11. Financial governance and operational permissions
+
+### 11.1 Maker-checker and authorisation
+
+Financial operations should use maker-checker controls:
+
+- **Maker:** Initiates a transaction or request.
+- **Checker:** Independently reviews and approves or rejects it.
+- **Additional authoriser:** Provides further approval for transactions above configured thresholds.
+
+Approval thresholds should be configurable by transaction type and amount. The person initiating a transaction must not approve their own transaction.
+
+These controls apply particularly to withdrawals, refunds, payment reversals, stock adjustments, financial corrections and other sensitive operations.
+
+### 11.2 Role-based operational permissions
+
+Luba should separate operational responsibilities into distinct roles, including:
+
+- Platform administration.
+- Finance.
+- Warehouse operations.
+- Farmer procurement.
+- Investor support.
+- Compliance.
+
+Permissions should be configurable by role and responsibility. Multiple roles may be assigned where authorised, but sensitive financial and stock operations must remain appropriately separated. Broad unrestricted administrator access should be avoided. Sensitive actions must be auditable.
+
+## 12. Investor verification and account controls
+
+### 12.1 Know Your Customer (KYC)
+
+Luba should support investor identity verification before investors perform sensitive activities such as purchasing commodities, withdrawing funds or trading with other investors.
+
+Verification requirements should be configurable by investor category and applicable regulatory requirements.
+
+The KYC process should support identity-document uploads, verification status tracking, authorised review and approval, rejection with reasons, document expiry and renewal, and a complete review history.
+
+### 12.2 Investor account statuses
+
+Investor accounts should support the following statuses:
+
+- Pending verification.
+- Active.
+- Restricted.
+- Suspended.
+- Closed.
+
+Restrictions should be granular and activity-specific. For example, an investor may retain read-only access to their holdings while being blocked from purchases, withdrawals or trading.
+
+The system must record reasons for restrictions, allow authorised staff to apply and lift them, and maintain a history of who made each decision and when.
+
+## 13. Deferred features
+
+The following capabilities are intentionally deferred and are not initial-release commitments:
+
+- **Corporate and institutional investor accounts:** Initial release focuses on individual investors. The architecture should remain extensible for companies, schools, SACCOs, investment clubs and similar organisations.
+- **Referral programme:** Referral codes, commissions and rewards are not required at this stage.
+- **Commodity insurance:** To be considered in a later phase. Future cover may include warehouse stock, goods in transit, Luba-owned and third-party-owned stock, and investor holdings.
+
+## 14. Open matters and topics to revisit
+
+These matters have not yet been decided or fully specified:
+
+1. **Investor complaints and dispute management:** Whether to include a dedicated module at initial release, covering payment disputes, quality disputes, ownership/transaction disputes, delivery or collection problems, withdrawal delays, and account/KYC disputes. A proposed workflow would include reference numbers, assignment, status, evidence, resolution and communication history.
+2. **Detailed commercial terms:** Actual commission rates, marketplace fees, transaction fees, storage/handling rates and delivery charges.
+3. **Farmer settlement details:** Specific default timelines and any standard settlement policies beyond configurable agreement terms.
+4. **Buy-back operating parameters:** Detailed eligibility, pricing inputs, settlement deadlines, capacity controls and operational limits.
+5. **Payment integrations:** Provider selection, technical integrations and detailed reconciliation procedures.
+6. **Delivery operations:** Coverage, pricing, service levels and transporter agreements.
+7. **Governance configuration:** Exact roles, approval limits, thresholds and segregation-of-duties rules.
+8. **Regulatory and compliance requirements:** Applicable legal, tax, commodity-trading, investor-protection and financial-services obligations.
+9. **Reporting requirements:** Detailed operational, financial, inventory and investor reporting.
+10. **Implementation priorities:** To be agreed after the business model has been explored sufficiently.
+
+## 15. Guiding principles
+
+The following principles should guide future product and technical decisions:
 
 - Ownership must always be clear and traceable.
-- Physical stock and investor financial balances must reconcile.
+- Physical stock and investor holdings must reconcile.
 - Luba must not sell, allocate or promise stock it does not control.
-- Third-party-owned stock must never be treated as Luba-owned stock.
+- Third-party-owned stock must never be treated as Luba-owned.
 - Financial transactions must be traceable and auditable.
-- Changes to current prices or configuration must not rewrite historical transactions.
-- Important financial and stock adjustments must have appropriate approval controls.
-- Investors must be able to understand the actual status and value of their holdings.
-- Liquidity must not be guaranteed where Luba has not committed the funds or capacity.
-- New capabilities should be introduced in phases without unnecessarily limiting future expansion.
+- Changes to prices and configuration must not rewrite historical transactions.
+- Stock and financial adjustments require appropriate approvals.
+- Investors must be able to understand the status and value of their holdings.
+- Unrealised gains must not be presented as withdrawable cash.
+- Luba must not guarantee liquidity unless the necessary funds and capacity are committed.
+- Conditional buy-back arrangements must not create unfunded obligations.
+- Payment confirmation must precede ownership transfer where payment is required.
+- Capabilities should be introduced in phases without unnecessarily limiting future expansion.
 
 ---
 
-**Document status:** Working draft. Continue updating this document as additional decisions are made. Only explicitly agreed decisions should be treated as confirmed; recommendations and unresolved matters must remain clearly identified.
+**Document note:** This document captures decisions made in discussion to date. It is intentionally a working draft. Agreement on a business principle does not mean every operational rule, accounting treatment, regulatory requirement or technical implementation detail has been finalised.
