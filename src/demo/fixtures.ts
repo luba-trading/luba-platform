@@ -15,7 +15,17 @@ export const profile = {
   phone: '256772123456', kyc_status: 'approved', is_active: true,
 }
 
-export const roles = [{ user_id: ME, role: 'investor' }]
+// The demo account is also a hub manager so the hub screens can be reviewed;
+// every other request in the app behaves as the investor above.
+export const roles = [{ user_id: ME, role: 'investor' }, { user_id: ME, role: 'hub_manager' }]
+
+export const hubManagers = [{ hub_id: 'h1', user_id: ME }]
+
+export const commodities = [
+  { id: 'maize', code: 'MZE', name: 'Maize' },
+  { id: 'beans', code: 'BNS', name: 'Beans' },
+  { id: 'soya', code: 'SOY', name: 'Soya' },
+]
 
 export const hubs = [
   { id: 'h1', code: 'KLA', name: 'Kampala hub', district: 'Kampala', is_active: true },
@@ -139,3 +149,51 @@ export const statementStock = [
 export const statementSummary = {
   wallet_ugx: 187000, held_grams: 173000, held_cost_ugx: 376000, quarantined_grams: 2000,
 }
+
+/** Consignment stock the platform still owes a farmer for. One lot has no price yet. */
+export const hubPayables = [
+  {
+    lot_id: 'lot-1', lot_code: 'KLA-MZE-261205-01', farmer_id: 'f1', farmer_name: 'John Okello',
+    farmer_phone: '0772345678', commodity: 'Maize', held_grams: 120000,
+    price_per_kg: 1450, price_agreed_on: iso(-4).slice(0, 10), owed_ugx: 174000, delivered_at: iso(-6),
+  },
+  {
+    lot_id: 'lot-2', lot_code: 'KLA-BNS-261208-01', farmer_id: 'f2', farmer_name: 'Grace Auma',
+    farmer_phone: '0773456789', commodity: 'Beans', held_grams: 60000,
+    price_per_kg: null, price_agreed_on: null, owed_ugx: null, delivered_at: iso(-3),
+  },
+]
+
+export const hubStockSummary = [
+  { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'luba', state: 'available', grams: 300000 },
+  { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'farmer', state: 'available', grams: 120000 },
+  { hub_id: 'h1', commodity_id: 'maize', owner_kind: 'investor', state: 'available', grams: 45000 },
+  { hub_id: 'h1', commodity_id: 'beans', owner_kind: 'farmer', state: 'available', grams: 60000 },
+  { hub_id: 'h1', commodity_id: 'beans', owner_kind: 'investor', state: 'available', grams: 120000 },
+  { hub_id: 'h1', commodity_id: 'soya', owner_kind: 'investor', state: 'quarantined', grams: 2000 },
+]
+
+export const hubLots = [
+  {
+    id: 'lot-1', lot_code: 'KLA-MZE-261205-01', commodity_id: 'maize', arrangement: 'consignment',
+    farmer_name: 'John Okello', quality_grade: 'A', delivered_grams: 125000, accepted_grams: 120000,
+    quarantined_grams: 5000, rejected_grams: 0, rejection_reason: null,
+    farmer_price_per_kg_ugx: null, reference: 'DEL-118', received_by_name: 'Amina Nakato',
+    received_at: iso(-6), still_quarantined_grams: 5000,
+  },
+  {
+    id: 'lot-3', lot_code: 'KLA-MZE-261209-01', commodity_id: 'maize', arrangement: 'outright',
+    farmer_name: 'Peter Ssem', quality_grade: 'B', delivered_grams: 300000, accepted_grams: 300000,
+    quarantined_grams: 0, rejected_grams: 0, rejection_reason: null,
+    farmer_price_per_kg_ugx: 1200, reference: 'DEL-119', received_by_name: 'Amina Nakato',
+    received_at: iso(-2), still_quarantined_grams: 0,
+  },
+]
+
+export const hubCollections = [
+  {
+    id: 'c1', commodity_id: 'maize', grams: 10000, investor_name: 'Amina Nakato',
+    collector_name: 'Amina Nakato', collector_phone: '256772123456', preferred_date: null,
+    status: 'approved', lot_codes: 'KLA-MZE-261209-01', created_at: iso(-3),
+  },
+]

@@ -8,7 +8,8 @@ import { formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
-import type { Hub as HubRow, HubCollection, HubLot, StockSummaryRow } from '../../lib/types'
+import FarmerPriceDialog from './FarmerPriceDialog'
+import type { Hub as HubRow, HubCollection, HubLot, HubPayable, StockSummaryRow } from '../../lib/types'
 
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
@@ -32,16 +33,19 @@ async function loadHubs(isAdmin: boolean, userId: string) {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l, c] = await Promise.all([
+  const [s, l, c, p] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
+    // Consignment produce the platform owes a farmer for, per lot.
+    supabase.rpc('list_hub_consignment_payables', { _hub_id: hubId }),
   ])
   return {
-    error: (s.error ?? l.error ?? c.error)?.message ?? null,
+    error: (s.error ?? l.error ?? c.error ?? p.error)?.message ?? null,
     summary: (s.data ?? []) as StockSummaryRow[],
     lots: (l.data ?? []) as HubLot[],
     collections: (c.data ?? []) as HubCollection[],
+    payables: (p.data ?? []) as HubPayable[],
   }
 }
 
@@ -71,7 +75,9 @@ export default function Hub() {
   const [summary, setSummary] = useState<StockSummaryRow[]>([])
   const [lots, setLots] = useState<HubLot[]>([])
   const [collections, setCollections] = useState<HubCollection[]>([])
+  const [payables, setPayables] = useState<HubPayable[]>([])
   const [releasing, setReleasing] = useState<HubCollection | null>(null)
+  const [pricing, setPricing] = useState<HubPayable | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
@@ -95,6 +101,7 @@ export default function Hub() {
     setSummary(d.summary)
     setLots(d.lots)
     setCollections(d.collections)
+    setPayables(d.payables)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -197,6 +204,50 @@ export default function Hub() {
             </section>
           )}
 
+          {payables.length > 0 && (
+            <section>
+              <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Owed to farmers</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                Consignment produce that has not been paid for yet. A lot with no price cannot be settled —
+                agreeing one here is what makes it payable.
+              </Typography>
+              <Paper>
+                {payables.map((p, i) => (
+                  <Box key={p.lot_id}>
+                    {i > 0 && <Divider />}
+                    <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>{p.farmer_name}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {formatKg(p.held_grams)} {p.commodity} · {p.lot_code}
+                          {p.farmer_phone ? ` · ${p.farmer_phone}` : ''}
+                        </Typography>
+                        {p.price_per_kg === null ? (
+                          <Typography variant="body2" color="warning.main">
+                            No price agreed yet
+                          </Typography>
+                        ) : (
+                          <Typography variant="body2" color="text.secondary">
+                            {formatUGX(p.price_per_kg)}/kg
+                            {p.price_agreed_on ? ` · agreed ${dateOnly.format(new Date(p.price_agreed_on))}` : ''}
+                          </Typography>
+                        )}
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Typography sx={{ fontWeight: 600 }}>
+                          {p.owed_ugx === null ? '—' : formatUGX(p.owed_ugx)}
+                        </Typography>
+                        <Button size="small" onClick={() => setPricing(p)}>
+                          {p.price_per_kg === null ? 'Set price' : 'Change price'}
+                        </Button>
+                      </Box>
+                    </Stack>
+                  </Box>
+                ))}
+              </Paper>
+            </section>
+          )}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
             {lots.length === 0 && !loading ? (
@@ -243,6 +294,9 @@ export default function Hub() {
       )}
       {registeringFarmer && hub && (
         <RegisterFarmerDialog hub={hub} onClose={() => setRegisteringFarmer(false)} />
+      )}
+      {pricing && (
+        <FarmerPriceDialog payable={pricing} onClose={() => setPricing(null)} onDone={() => void reload()} />
       )}
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />

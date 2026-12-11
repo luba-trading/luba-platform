@@ -19,6 +19,8 @@ const TABLES: Record<string, Row[]> = {
   profiles: [f.profile],
   user_roles: f.roles,
   hubs: f.hubs,
+  hub_managers: f.hubManagers,
+  commodities: f.commodities,
   current_prices: f.prices,
   holding_balances: f.holdings,
   money_accounts: [{ id: 'acct-1', account_type: 'investor_wallet', owner_id: f.ME }],
@@ -118,6 +120,20 @@ function createDemoClient() {
           const limit = Number(args._limit ?? 50)
           return ok(f.receipts.slice(0, limit))
         }
+        case 'hub_stock_summary':
+          return ok(f.hubStockSummary)
+        case 'list_hub_lots':
+          return ok(f.hubLots)
+        case 'list_hub_collections':
+          return ok(f.hubCollections)
+        case 'list_hub_consignment_payables':
+          return ok(f.hubPayables)
+        case 'set_farmer_price':
+          return ok(1)
+        case 'register_farmer':
+        case 'receive_delivery':
+        case 'release_collection':
+          return fail(`The demo does not record ${name}() — run against a real project to do that.`)
         case 'get_statement_money':
           return ok(f.statementMoney)
         case 'get_statement_stock':

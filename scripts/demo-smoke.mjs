@@ -45,6 +45,11 @@ const expectations = [
     must: ['All receipts', 'UGX 187,000', 'Transactions'],
   },
   {
+    path: '/hub',
+    name: 'Hub',
+    must: ['Owed to farmers', 'John Okello', 'No price agreed yet', 'Set price', 'Consignment'],
+  },
+  {
     path: '/statement',
     name: 'Statement',
     must: ['Money in', 'Money out', 'Produce', 'Wallet balance at the end of the month', 'LB-261210-000004'],

@@ -346,3 +346,18 @@ export interface StatementSummary {
   held_cost_ugx: number
   quarantined_grams: number
 }
+
+/** One consignment lot at a hub, with what it owes the farmer. `owed_ugx` is null until a price is agreed. */
+export interface HubPayable {
+  lot_id: string
+  lot_code: string
+  farmer_id: string
+  farmer_name: string
+  farmer_phone: string | null
+  commodity: string
+  held_grams: number
+  price_per_kg: number | null
+  price_agreed_on: string | null
+  owed_ugx: number | null
+  delivered_at: string
+}
