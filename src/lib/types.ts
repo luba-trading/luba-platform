@@ -161,6 +161,7 @@ export interface Withdrawal {
   status: WithdrawalStatus
   needs_second_approval: boolean
   first_approved_by: string | null
+  second_approved_by: string | null
   decision_note: string | null
   payout_reference: string | null
   created_at: string

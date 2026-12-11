@@ -13,7 +13,7 @@ const RECENT_LIMIT = 20
 
 const SELECT =
   'id, amount_ugx, fee_ugx, method, momo_network, momo_number, bank_name, bank_account_name, bank_account_number, ' +
-  'status, needs_second_approval, first_approved_by, decision_note, payout_reference, created_at, decided_at, ' +
+  'status, needs_second_approval, first_approved_by, second_approved_by, decision_note, payout_reference, created_at, decided_at, ' +
   'investor:profiles!investor_id(full_name, email, phone), first_approver:profiles!first_approved_by(full_name, email, phone)'
 
 const closedChip: Partial<Record<WithdrawalStatus, { label: string; color: 'success' | 'error' | 'default' }>> = {
@@ -135,9 +135,18 @@ export default function Withdrawals() {
                 {i > 0 && <Divider />}
                 <Stack spacing={1.5} sx={{ p: 2 }}>
                   {header(w)}
+                  {(w.first_approved_by === me || w.second_approved_by === me) && (
+                    <Typography variant="body2" color="text.secondary">
+                      You approved this one, so another admin needs to record the payout.
+                    </Typography>
+                  )}
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                    <Button variant="contained" size="small" onClick={() => setActing({ w, action: 'paid' })}>Mark as paid</Button>
-                    <Button color="error" size="small" onClick={() => setActing({ w, action: 'failed' })}>Payout failed</Button>
+                    <Button variant="contained" size="small"
+                      disabled={w.first_approved_by === me || w.second_approved_by === me}
+                      onClick={() => setActing({ w, action: 'paid' })}>Mark as paid</Button>
+                    <Button color="error" size="small"
+                      disabled={w.first_approved_by === me || w.second_approved_by === me}
+                      onClick={() => setActing({ w, action: 'failed' })}>Payout failed</Button>
                   </Stack>
                 </Stack>
               </Box>

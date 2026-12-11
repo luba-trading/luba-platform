@@ -37,5 +37,6 @@ npx --yes supabase@2.114.0 db push
 | `20261211150000_hub_screens` | Receiving and quarantine decisions take a client request id (no double recording); read functions for the hub and quarantine screens |
 | `20261211180000_collections` | Physical collection: reserve on request, admin approval, release at the hub against a 6-digit code (locks after 5 wrong codes); `holding_balances.available_grams` |
 | `20261211220000_kyc_phone` | KYC asks for the investor's phone when the profile has none; copied to the profile on approval |
+| `20261211230000_withdrawal_payout_separation` | The admin who approved a withdrawal cannot also record its payout; a different admin must |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
