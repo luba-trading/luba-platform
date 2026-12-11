@@ -258,6 +258,8 @@ The following items are not part of the immediate agreed scope, but may be intro
 
 The architecture should remain extensible enough to accommodate them later.
 
+**Note (11 December 2026):** The KYC form keeps an option for companies to register, and approving a company's submission grants the corporate investor role. Wider corporate and institutional features (investment clubs, SACCOs, multi-user accounts) remain deferred.
+
 ### 11.2 Referral programme
 
 **Deferred:** No investor referral codes, referral commissions or rewards will be introduced at this stage.
