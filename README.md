@@ -39,15 +39,19 @@ npx --yes supabase@2.114.0 db push
 | `20261211220000_kyc_phone` | KYC asks for the investor's phone when the profile has none; copied to the profile on approval |
 | `20261211230000_withdrawal_payout_separation` | The admin who approved a withdrawal cannot also record its payout; a different admin must |
 | `20261211240000_payout_destinations` | Investors save payout destinations (Mobile Money or bank); a new one waits a configurable cooldown (default 24 h, max 5 saved); `request_withdrawal` now takes a saved destination id, and the free-text version is dropped |
-| `20261212090000_notifications` | Notifications outbox: KYC, deposit and withdrawal outcomes queue an SMS and an email in the same transaction; `claim_notifications` / `mark_notification_sent` / `mark_notification_failed` for the dispatcher, with retry backoff |
+| `20261211240100_notifications` | Notifications outbox: KYC, deposit and withdrawal outcomes queue an SMS and an email in the same transaction; `claim_notifications` / `mark_notification_sent` / `mark_notification_failed` for the dispatcher, with retry backoff; `notification_outbox_problems` view |
+| `20261211240200_price_window_check` | `check_price_publication()` alerts every admin once per slot when a price window closes with an active commodity unpriced |
+| `20261211240300_storage_charge_types` | Adds the `storage_charge` money entry / account type (own migration, like `withdrawal_account_type`) |
+| `20261211240400_storage_loss_cost_basis` | Cost basis for investor holdings (`lot_costs`, `lot_cost_movements`, `lot_cost_balances`), the daily storage loss job (`post_storage_loss`, `post_daily_storage_loss`), the monthly storage charge (`post_storage_charges`), exceptional-loss posting, and `get_investor_portfolio()` with realised / unrealised P&L |
+| `20261211240500_schedules` | pg_cron jobs: price alerts (5 min), storage loss (daily), storage charges (monthly), and the notification dispatcher (1 min, once Vault secrets exist) |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
 
 ## Edge Functions
 
-`supabase/functions/dispatch-notifications` sends queued notifications (service role only). Message text is in `_shared/templates.ts`. The SMS and email providers are not chosen yet, so `_shared/providers.ts` throws and messages stay queued and visible. Deploy with `npx --yes supabase@2.114.0 functions deploy dispatch-notifications`, then call it every minute from a schedule.
+`supabase/functions/dispatch-notifications` sends queued notifications (service role only). Message text is in `_shared/templates.ts`. Email is wired (Resend by default, or your own webhook — configure with secrets, no code change); SMS has no provider yet, so `_shared/providers.ts` throws for SMS and those rows stay queued and visible in `notification_outbox_problems`. Deploy with `npx --yes supabase@2.114.0 functions deploy dispatch-notifications`. **It is scheduled automatically** by migration `20261211240500_schedules` once the Vault secrets `luba_project_url` and `luba_service_role_key` exist; see [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-`supabase/functions/check-price-windows` alerts admins when a 09:00 or 21:00 price window has closed with an active commodity still unpriced (migration `20261212090100_price_window_check`). It only queues notifications, so call it every 5 minutes and let `dispatch-notifications` send them. Prices still have to be set by a person; nothing publishes them automatically.
+`supabase/functions/check-price-windows` alerts admins when a 09:00 or 21:00 price window has closed with an active commodity still unpriced (migration `20261211240200_price_window_check`). The same `20261211240500_schedules` migration runs the underlying SQL every five minutes. Prices still have to be set by a person; nothing publishes them automatically.
 
 ## Database tests
 

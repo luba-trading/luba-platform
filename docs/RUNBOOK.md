@@ -1,0 +1,185 @@
+# Luba Platform — Runbook
+
+Operational steps that are not obvious from the code. Written for whoever
+runs the platform, not for whoever built it. Update this file whenever a job,
+secret or manual step changes.
+
+---
+
+## 1. Deploying a change
+
+```powershell
+npx --yes supabase@2.114.0 db push                     # migrations
+npx --yes supabase@2.114.0 functions deploy dispatch-notifications
+npx --yes supabase@2.114.0 functions deploy check-price-windows
+```
+
+If the project has migrations recorded under older version numbers (it does —
+see [MIGRATION_NAMES.md](MIGRATION_NAMES.md)), repair the history before pushing:
+
+```powershell
+supabase migration list --remote      # check Local == Remote on every row
+supabase migration repair --status applied <version> --linked
+```
+
+Apply migrations to a branch database first; the SQL test suite runs on a
+throwaway PostgreSQL, which does not catch Supabase-specific behaviour.
+
+```powershell
+python supabase/tests/run.py        # all files
+python supabase/tests/run.py 07     # one file
+```
+
+---
+
+## 2. Secrets (Edge Functions)
+
+```powershell
+# Email — required. Resend is the default provider.
+npx --yes supabase@2.114.0 secrets set RESEND_API_KEY=re_... LUBA_EMAIL_FROM="Luba <no-reply@lubacommoditytrading.com>"
+
+# Email through your own webhook instead (leave EMAIL_PROVIDER unset for Resend)
+npx --yes supabase@2.114.0 secrets set EMAIL_PROVIDER=webhook EMAIL_WEBHOOK_URL=https://... EMAIL_WEBHOOK_TOKEN=...
+
+# SMS — only once an aggregator is chosen. Until then SMS rows stay queued.
+npx --yes supabase@2.114.0 secrets set SMS_PROVIDER=webhook SMS_WEBHOOK_URL=https://... SMS_WEBHOOK_TOKEN=...
+```
+
+The sender domain must be verified (SPF/DKIM) before mail lands in inboxes.
+The sign-in code is sent by Supabase Auth, not by this function: also set
+**Authentication → Emails** to the branded template and custom SMTP, or
+investors will get the default Supabase sender.
+
+---
+
+## 3. Scheduled work
+
+Migration `20261211144921_schedules.sql` creates four jobs (times are UTC;
+Kampala is UTC+3 all year):
+
+| Job | When | What it does |
+|---|---|---|
+| `luba-price-window-alert` | every 5 min | Queues an alert to admins when a 09:00 / 21:00 price window closes with an unpriced commodity |
+| `luba-storage-loss` | 21:10 UTC (00:10 Kampala) | Posts the day's normal storage loss per hub and commodity |
+| `luba-storage-charges` | 21:30 UTC | Bills storage charges for the month that just ended, once |
+| `luba-dispatch-notifications` | every minute | Calls the `dispatch-notifications` Edge Function over HTTP |
+
+The first three are pure SQL and need no secrets. The dispatcher needs two
+Vault secrets so the service-role key is not written into the migration:
+
+```sql
+select vault.create_secret('https://<project>.supabase.co', 'luba_project_url');
+select vault.create_secret('<service-role-key>', 'luba_service_role_key');
+select public.schedule_notification_dispatch();   -- creates the job
+```
+
+Check what is scheduled and whether it has been running:
+
+```sql
+select jobid, jobname, schedule, active from cron.job order by jobname;
+select jobname, status, return_message, start_time
+  from cron.job_run_details order by start_time desc limit 20;
+```
+
+The migration prints a notice during `db push` saying which jobs it created.
+
+---
+
+## 4. Daily checks (5 minutes)
+
+```sql
+-- Anything stuck or given up on
+select * from public.notification_outbox_problems;
+
+-- Loss posted for each hub and commodity yesterday?
+select hub_id, commodity_id, loss_date, bps, lost_grams, cost_released_ugx, status
+from public.storage_loss_postings
+order by loss_date desc, hub_id limit 20;
+
+-- Money in the clearing accounts should match the MoMo / bank statements
+select a.name, public._account_balance(a.id)
+from public.money_accounts a
+where a.account_type in ('momo_clearing', 'bank_clearing', 'suspense');
+```
+
+`notification_outbox_problems` is a view; a healthy platform returns no rows.
+A `failed` row keeps its error text in `last_error` (provider response, or
+"SMS provider not configured").
+
+---
+
+## 5. Storage loss: rules of engagement
+
+Rates live on `commodities` (per commodity, falling back to
+`platform_settings`):
+
+```sql
+-- 0.15% of weight per month for maize
+update public.commodities set storage_loss_bps_per_month = 15 where code = 'MAIZE';
+
+-- stop charging for storage (loss still applies)
+update public.platform_settings set storage_charges_enabled = false;
+
+-- UGX 200 per kg per month, charged monthly in arrears
+update public.commodities set storage_charge_ugx_per_kg_month = 200 where code = 'MAIZE';
+```
+
+- **Normal loss** is posted automatically, daily, pro rata across every owner
+  of the physical lot (Luba, farmer consignment and investors alike).
+- **Exceptional loss** (theft, fire, water, unexplained shortage) is never
+  automatic. An admin posts it with a reason:
+
+  ```sql
+  select public.post_exceptional_loss('<lot id>', 'investor', '<investor id>', 25000,
+    'Water damage, section B — investigated, Luba bears the loss');
+  ```
+
+  It writes a `storage_loss` movement with an `EXCEPTIONAL:` note, so the two
+  kinds of loss stay distinguishable in the ledger. Letting the normal rate
+  absorb an exceptional loss would hide a real event inside a 0.1% rounding.
+
+- Loss is **idempotent per hub, commodity and day**. `storage_loss_postings`
+  is the record of which days exist; re-running a day returns 0.
+- **Never correct a loss by deleting it.** `lot_movements` is append-only. To
+  undo a posted loss, post a reversing adjustment through
+  `post_exceptional_loss` (negative is not allowed, so use the admin
+  adjustment path once it exists) and record why in the audit log.
+- Each lot keeps at least 1 kg per owner, so a loss run can never zero a lot
+  out from rounding.
+- Manual backfill after downtime:
+
+  ```sql
+  select public.post_daily_storage_loss(date '2026-12-08');
+  ```
+
+---
+
+## 6. Cost basis and portfolio
+
+`lot_costs` records what each purchase cost; `lot_cost_movements` records cost
+leaving (sale, collection, loss). `lot_cost_balances` is the remainder, derived,
+never stored. Investors see `get_investor_portfolio()`, which reports
+`market_value_ugx`, `unrealised_pnl_ugx` and `realised_pnl_ugx` separately —
+unrealised gains are never withdrawable cash, and the UI must not present them
+as such.
+
+If a trade ever fails with "No cost basis for N g", it means grams moved
+without a costed purchase behind them: check whether stock entered that lot
+before this migration (there is no opening cost basis for holdings bought
+before it — see §7).
+
+---
+
+## 7. Known gaps after this change
+
+- **Holdings bought before this migration have no cost basis.** There is no
+  opening balance for cost, so their P&L will show as a loss and a sale can
+  fail with "No cost basis". Either backfill `lot_costs` from the historical
+  `trade_quotes` (a one-off script, using `grams * price_per_kg_ugx`) before
+  enabling P&L for existing investors, or accept that the portfolio only shows
+  P&L for stock bought after the cutover. Decide before launch.
+- PDF statements, reports and the dispatch-log screen are not built yet; use
+  the queries above in Supabase Studio until they are.
+- SMS sends nothing until an aggregator is chosen and the secrets are set.
+- Rate limits on sign-in are a Supabase Auth setting
+  (Authentication → Rate Limits), not repo code.

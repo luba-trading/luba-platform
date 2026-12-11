@@ -6,7 +6,7 @@
 // The database does the claiming, so two overlapping runs never send the same row twice.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { render, type Channel, type Payload } from '../_shared/templates.ts'
-import { sendEmail, sendSms } from '../_shared/providers.ts'
+import { configuredChannels, sendEmail, sendSms } from '../_shared/providers.ts'
 
 interface Row {
   id: string
@@ -31,6 +31,11 @@ Deno.serve(async (req) => {
   const { data, error } = await db.rpc('claim_notifications', { _limit: BATCH })
   if (error) return Response.json({ error: error.message }, { status: 500 })
 
+  // Always report which channels are live. A run that sends nothing but keeps
+  // claiming and failing rows is the failure mode to watch for; the channels
+  // block makes "no provider yet" obvious in the cron log.
+  const channels = configuredChannels()
+
   let sent = 0
   let failed = 0
   for (const row of (data ?? []) as Row[]) {
@@ -52,5 +57,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return Response.json({ claimed: (data ?? []).length, sent, failed })
+  return Response.json({ claimed: (data ?? []).length, sent, failed, channels })
 })

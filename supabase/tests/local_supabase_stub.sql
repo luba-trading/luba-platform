@@ -26,3 +26,36 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 grant select on all tables in schema storage to authenticated;
 grant select, insert on storage.objects to authenticated;
+
+-- Minimal pg_cron / pg_net stand-ins, so the scheduling migration can be
+-- applied in tests without either extension's background workers.
+create schema if not exists cron;
+create table cron.job (
+  jobid bigserial primary key, jobname text unique, schedule text, command text,
+  nodename text default 'localhost', nodeport int default 5432,
+  database text default current_database(), username text default 'postgres',
+  active boolean default true
+);
+create function cron.schedule(_name text, _schedule text, _command text) returns bigint
+language sql as $$
+  insert into cron.job (jobname, schedule, command) values (_name, _schedule, _command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+  returning jobid
+$$;
+create function cron.unschedule(_name text) returns boolean language plpgsql as $$
+begin
+  delete from cron.job where jobname = _name;
+  return found;
+end $$;
+
+create schema if not exists net;
+create function net.http_post(url text, headers jsonb default '{}'::jsonb,
+                              body jsonb default '{}'::jsonb,
+                              timeout_milliseconds int default 5000) returns bigint
+language sql as $$ select 1::bigint $$;
+
+-- Minimal Vault stand-in (Supabase ships the real one).
+create schema if not exists vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);
+create view vault.decrypted_secrets as
+  select id, name, secret as decrypted_secret from vault.secrets;
