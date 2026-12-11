@@ -57,6 +57,10 @@ The advance must be recorded separately from an outright purchase, linked to the
 
 **Agreed:** Storage and handling may be free or chargeable. Charges should be configurable by farmer, agreement, commodity or delivery arrangement. The system should eventually support fixed, weight-based, time-based and percentage-based charging methods.
 
+### 2.4 Farmer registration
+
+**Agreed:** For the initial release, hub managers register farmers. Farmers do not sign in to the platform; they are records that deliveries and consignments name. Whether farmers will later get their own login is not decided.
+
 ## 3. Commodity quality and acceptance
 
 **Agreed:** Quality assessment applies to both outright purchases and consignments.

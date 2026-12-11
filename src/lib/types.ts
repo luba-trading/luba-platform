@@ -187,7 +187,13 @@ export interface StockSummaryRow {
   grams: number
 }
 
-export interface Farmer { id: string; full_name: string | null; phone: string | null }
+export interface Farmer {
+  id: string
+  full_name: string
+  phone: string | null
+  village: string | null
+  district: string | null
+}
 
 export interface HubLot {
   id: string

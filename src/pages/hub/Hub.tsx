@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
+import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
 import type { Hub as HubRow, HubCollection, HubLot, StockSummaryRow } from '../../lib/types'
 
@@ -74,6 +75,7 @@ export default function Hub() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
+  const [registeringFarmer, setRegisteringFarmer] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -128,6 +130,9 @@ export default function Hub() {
               <Typography variant="h2" component="h1">{hub?.name}</Typography>
             )}
             <Box sx={{ flex: 1 }} />
+            <Button variant="outlined" onClick={() => setRegisteringFarmer(true)} disabled={!hubId}>
+              Register farmer
+            </Button>
             <Button variant="contained" onClick={() => setReceiving(true)} disabled={!hubId || commodities.length === 0}>
               Receive delivery
             </Button>
@@ -235,6 +240,9 @@ export default function Hub() {
       {releasing && (
         <ReleaseDialog collection={releasing} commodityName={name(releasing.commodity_id)}
           onClose={() => setReleasing(null)} onDone={() => void reload()} />
+      )}
+      {registeringFarmer && hub && (
+        <RegisterFarmerDialog hub={hub} onClose={() => setRegisteringFarmer(false)} />
       )}
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />

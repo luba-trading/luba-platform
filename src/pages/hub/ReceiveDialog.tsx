@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { formatKg, parseKgToGrams } from '../../lib/format'
+import RegisterFarmerDialog from './RegisterFarmerDialog'
 import type { Farmer, Hub, SupplyArrangement } from '../../lib/types'
 import type { CommodityOption } from './Hub'
 
@@ -28,12 +29,20 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lotCode, setLotCode] = useState<string | null>(null)
+  const [registering, setRegistering] = useState(false)
 
   useEffect(() => {
     let active = true
     void supabase.rpc('list_farmers').then(({ data }) => { if (active) setFarmers((data ?? []) as Farmer[]) })
     return () => { active = false }
   }, [])
+
+  // A farmer registered from here is added to the list and picked straight away.
+  const farmerRegistered = async (id: string) => {
+    const { data } = await supabase.rpc('list_farmers')
+    setFarmers((data ?? []) as Farmer[])
+    setFarmerId(id)
+  }
 
   const kg = (s: string) => (s.trim() === '' ? 0 : parseKgToGrams(s))
   const a = kg(accepted), q = kg(quarantined), r = kg(rejected)
@@ -86,9 +95,14 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
               helperText={farmers.length === 0 ? 'No farmers are registered yet.' : ' '}>
               {arrangement === 'outright' && <MenuItem value=""><em>Not recorded</em></MenuItem>}
               {farmers.map((f) => (
-                <MenuItem key={f.id} value={f.id}>{f.full_name || 'Unnamed farmer'}{f.phone ? ` · ${f.phone}` : ''}</MenuItem>
+                <MenuItem key={f.id} value={f.id}>
+                  {[f.full_name, f.phone, f.village].filter(Boolean).join(' · ')}
+                </MenuItem>
               ))}
             </TextField>
+            <Button size="small" onClick={() => setRegistering(true)} sx={{ alignSelf: 'flex-start', mt: -1.5 }}>
+              Farmer not listed? Register them
+            </Button>
 
             <Typography variant="body2" color="text.secondary">Weigh everything delivered and split it by inspection result (kg).</Typography>
             <Stack direction="row" spacing={1.5}>
@@ -125,6 +139,9 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
           </Button>
         )}
       </DialogActions>
+      {registering && (
+        <RegisterFarmerDialog hub={hub} onClose={() => setRegistering(false)} onRegistered={(id) => void farmerRegistered(id)} />
+      )}
     </Dialog>
   )
 }
