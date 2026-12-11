@@ -1,6 +1,6 @@
 import { BrowserRouter, Link as RouterLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Container, CssBaseline,
+  Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Container, CssBaseline,
   Paper, ThemeProvider, Toolbar, Typography, useMediaQuery,
 } from '@mui/material'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -9,6 +9,7 @@ import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWall
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import WarehouseOutlined from '@mui/icons-material/WarehouseOutlined'
 import { theme, brand } from '../theme'
+import { restrictionPhrase } from '../lib/accountStatus'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireRole } from '../auth/RequireRole'
@@ -28,6 +29,8 @@ import AdminTabs from '../pages/admin/AdminTabs'
 import AdminQuarantine from '../pages/admin/Quarantine'
 import AdminCollections from '../pages/admin/Collections'
 import AdminFarmerPayouts from '../pages/admin/FarmerPayouts'
+import AdminUsers from '../pages/admin/Users'
+import AdminReports from '../pages/admin/Reports'
 import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
 
@@ -42,6 +45,19 @@ const investorNav = [
 ]
 const hubNav = { to: '/hub', label: 'Hub', icon: <WarehouseOutlined /> }
 const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
+
+/** Tells an investor when their account is limited, without saying why (that is for staff). */
+function AccountNotice() {
+  const { profile } = useAuth()
+  if (!profile || profile.account_status === 'active') return null
+  const text =
+    profile.account_status === 'restricted'
+      ? `Some things are limited on your account: ${profile.restrictions.map((r) => restrictionPhrase[r]).join(', ')}. You can still see your holdings and wallet. Please contact Luba support.`
+      : profile.account_status === 'suspended'
+        ? 'Your account is suspended. Please contact Luba support.'
+        : 'Your account is closed.'
+  return <Alert severity={profile.account_status === 'restricted' ? 'warning' : 'error'} sx={{ mb: 2 }}>{text}</Alert>
+}
 
 function Shell({ children }: { children: ReactNode }) {
   const { signOut, profile, hasRole } = useAuth()
@@ -69,7 +85,10 @@ function Shell({ children }: { children: ReactNode }) {
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="md" sx={{ pt: 3 }}>{children}</Container>
+      <Container maxWidth="md" sx={{ pt: 3 }}>
+        <AccountNotice />
+        {children}
+      </Container>
 
       {mobile && (
         <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderRadius: 0, pb: 'env(safe-area-inset-bottom)' }}>
@@ -111,6 +130,8 @@ export default function App() {
             <Route path="/admin/quarantine" element={adminOnly(<AdminQuarantine />)} />
             <Route path="/admin/collections" element={adminOnly(<AdminCollections />)} />
             <Route path="/admin/farmers" element={adminOnly(<AdminFarmerPayouts />)} />
+            <Route path="/admin/users" element={adminOnly(<AdminUsers />)} />
+            <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

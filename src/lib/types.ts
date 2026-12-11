@@ -4,6 +4,10 @@ export type AppRole =
 
 export type KycStatus = 'not_submitted' | 'pending' | 'approved' | 'rejected'
 
+/** 'Pending verification' is the KYC status; these are the states after that. */
+export type AccountStatus = 'active' | 'restricted' | 'suspended' | 'closed'
+export type AccountRestriction = 'buying' | 'selling' | 'withdrawals' | 'collections'
+
 export interface Profile {
   id: string
   full_name: string | null
@@ -11,6 +15,8 @@ export interface Profile {
   phone: string | null
   kyc_status: KycStatus
   is_active: boolean
+  account_status: AccountStatus
+  restrictions: AccountRestriction[]
 }
 
 export interface Hub { id: string; code: string; name: string; district: string | null }
@@ -385,4 +391,64 @@ export interface FarmerPayout {
   payout_reference: string | null
   note: string | null
   cancel_reason: string | null
+}
+
+/** One row of the admin Users list (admin_list_users). */
+export interface AdminUser {
+  id: string
+  full_name: string | null
+  email: string | null
+  phone: string | null
+  kyc_status: KycStatus
+  account_status: AccountStatus
+  restrictions: AccountRestriction[]
+  roles: AppRole[]
+  wallet_ugx: number
+  created_at: string
+}
+
+/** One change in an account's status history (admin_account_status_history). */
+export interface AccountStatusEvent {
+  id: number
+  from_status: AccountStatus
+  to_status: AccountStatus
+  from_restrictions: AccountRestriction[]
+  to_restrictions: AccountRestriction[]
+  reason: string
+  changed_by_name: string | null
+  created_at: string
+}
+
+/** report_inventory(): grams at one hub for one commodity; the columns add up to total_grams. */
+export interface InventoryRow {
+  hub_id: string
+  commodity_id: string
+  luba_available: number
+  farmer_available: number
+  investor_available: number
+  investor_reserved: number
+  other_reserved: number
+  quarantined: number
+  in_transit: number
+  total_grams: number
+}
+
+/** report_revenue(): income for one day, by account it was posted to and what caused it. */
+export interface RevenueRow { day: string; source: string; entry_type: string; revenue_ugx: number; entries: number }
+
+/** report_trade_volume(): executed trades for one commodity and side. */
+export interface TradeVolumeRow { commodity_id: string; side: 'buy' | 'sell'; trades: number; grams: number; gross_ugx: number; fee_ugx: number }
+
+/** report_kyc_audit(): one KYC submission and the decision made on it. */
+export interface KycAuditRow {
+  submission_id: string
+  submitted_at: string
+  applicant_type: KycApplicantType
+  applicant_name: string
+  applicant_email: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  reviewed_at: string | null
+  reviewer_name: string | null
+  review_note: string | null
+  nira_verification_id: string | null
 }

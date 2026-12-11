@@ -11,6 +11,8 @@ const tabs = [
   { to: '/admin/kyc', label: 'Identity checks' },
   { to: '/admin/prices', label: 'Prices' },
   { to: '/admin/quarantine', label: 'Quarantine' },
+  { to: '/admin/users', label: 'Users' },
+  { to: '/admin/reports', label: 'Reports' },
 ] as const
 
 /** Sub-navigation shared by the admin pages, with counts of work waiting on admins. */

@@ -59,9 +59,9 @@
 - [~] Complete KYC decision history and resubmission lifecycle needs verification.
 - [ ] External NIRA/identity-provider verification, if required and approved.
 - [ ] Complete profile capture for all proposal fields, including next-of-kin details.
-- [ ] Investor statuses: pending verification, active, restricted, suspended and closed.
-- [ ] Activity-specific restrictions (e.g. read-only holdings while purchases/withdrawals/trading are blocked).
-- [ ] Audited restriction application/removal with actor, reason and timestamp.
+- [x] Investor statuses: pending verification (the KYC status), active, restricted, suspended and closed.
+- [x] Activity-specific restrictions (buying, selling, withdrawals, collections); a restricted investor keeps read access.
+- [x] Audited restriction application/removal with actor, reason and timestamp (`account_status_events`).
 - [V] Verify private document storage, access, retention and deletion policy.
 
 ### 2.3 Module 2 — Trading engine
@@ -165,9 +165,9 @@
 
 - [~] Operational queues, histories and transaction data exist in individual screens.
 - [ ] Investor PDF portfolio statement.
-- [ ] Platform-wide transaction and revenue summary.
-- [ ] Per-hub inventory and stock movement report.
-- [ ] KYC review/approval audit report.
+- [~] Platform-wide transaction and revenue summary (Admin → Reports → Revenue: income by day and cause, trade volume; CSV).
+- [~] Per-hub inventory and stock movement report (inventory by hub, owner and state is built; movement and throughput are not).
+- [x] KYC review/approval audit report (Admin → Reports → KYC audit trail; CSV).
 - [ ] Exportable transaction log for audit/regulatory review.
 - [ ] Bulk buyer offer history.
 - [ ] Notification dispatch report with filters.
@@ -350,9 +350,9 @@
 - [ ] Verification gates configurable by investor category and activity.
 - [ ] Document expiry and renewal.
 - [ ] Full review history and reasons.
-- [ ] Account statuses: pending verification, active, restricted, suspended, closed.
-- [ ] Granular activity-specific restrictions.
-- [ ] Authorised apply/lift controls with reason, actor and timestamp.
+- [x] Account statuses: pending verification, active, restricted, suspended, closed.
+- [x] Granular activity-specific restrictions.
+- [x] Authorised apply/lift controls with reason, actor and timestamp (Admin → Users).
 
 ## 4. Deferred features — not initial-release commitments
 

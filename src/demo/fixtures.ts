@@ -12,7 +12,7 @@ export const ME = 'u1'
 
 export const profile = {
   id: ME, full_name: 'Amina Nakato', email: 'amina@example.com',
-  phone: '256772123456', kyc_status: 'approved', is_active: true,
+  phone: '256772123456', kyc_status: 'approved', is_active: true, account_status: 'active', restrictions: [],
 }
 
 // The demo account is also a hub manager and an admin so the hub and admin

@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, email, phone, kyc_status, is_active').eq('id', userId).maybeSingle(),
+      supabase.from('profiles').select('id, full_name, email, phone, kyc_status, is_active, account_status, restrictions').eq('id', userId).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', userId),
     ])
     setProfile((p.data as Profile) ?? null)
