@@ -16,6 +16,26 @@ Copy-Item .env.example .env.local   # then fill in the project URL and publishab
 npm run dev
 ```
 
+### Looking at the app without a database
+
+```powershell
+npm run demo         # the app on fixture data — no keys, no database, no Supabase project
+npm run demo:check   # headless check that every investor screen renders real numbers
+```
+
+The first `demo:check` needs a browser: `npx playwright install chromium`.
+
+`npm run demo` serves the same pages with `src/lib/supabase.ts` swapped for a
+fixture-backed stub (`src/demo/`). The swap happens at resolve time in
+`vite.demo.config.ts`, so `npm run build` — which uses the normal config — cannot
+contain fixture data. Use it to review layout and wording, and to show someone a
+screen, without touching a real project.
+
+`npm run demo:check` drives those pages in headless Chromium and fails if a screen
+renders empty. It exists because the first version of the stub filtered rows the
+wrong way round: every page came up blank while the console stayed silent. If the
+check starts failing, fix the stub or the fixtures — do not relax the assertions.
+
 ## Database
 
 Every schema change is a migration in `supabase/migrations/`. Apply them with the pinned CLI:
@@ -45,6 +65,8 @@ npx --yes supabase@2.114.0 db push
 | `20261211240400_storage_loss_cost_basis` | Cost basis for investor holdings (`lot_costs`, `lot_cost_movements`, `lot_cost_balances`), the daily storage loss job (`post_storage_loss`, `post_daily_storage_loss`), the monthly storage charge (`post_storage_charges`), exceptional-loss posting, and `get_investor_portfolio()` with realised / unrealised P&L |
 | `20261211240500_schedules` | pg_cron jobs: price alerts (5 min), storage loss (daily), storage charges (monthly), and the notification dispatcher (1 min, once Vault secrets exist) |
 | `20261211240600_collection_trade_notifications` | Collection code, approval, release and lockout by SMS/email; trade confirmations with a derived receipt reference (`receipt_ref`, `LB-YYMMDD-NNNNNN`); `get_my_receipts()` |
+
+Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted.
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
 

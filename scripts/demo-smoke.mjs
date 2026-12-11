@@ -1,0 +1,106 @@
+/**
+ * Smoke test for the fixture stub behind `npm run demo`.
+ *
+ * The demo exists so the screens can be clicked through without a database. That
+ * only helps if the stub behaves like the real client — the first version of the
+ * query filter was inverted, so every page rendered empty while the console
+ * stayed clean. This script drives the real pages in a headless browser and
+ * asserts the numbers actually appear, so a silent stub regression fails loudly.
+ *
+ * Run with the demo server already up:
+ *
+ *   npm run demo            # in one terminal
+ *   npm run demo:check      # in another
+ */
+
+import { chromium } from 'playwright'
+
+const BASE = process.env.DEMO_URL ?? 'http://127.0.0.1:5173'
+
+const expectations = [
+  {
+    path: '/',
+    name: 'Home',
+    must: [
+      // Wallet balance, holdings, the collection code and the gain sentence.
+      'UGX 187,000',
+      'Maize',
+      'Cost, gain and storage',
+      'Collection code:',
+    ],
+  },
+  {
+    path: '/portfolio',
+    name: 'Portfolio',
+    must: ['Cost of what you hold', 'UGX 376,000', 'Gain if you sold today', '+UGX 36,650', 'Cost not recorded'],
+  },
+  {
+    path: '/receipts',
+    name: 'Receipts',
+    must: ['LB-261210-000004', 'Bought produce', 'Money in', 'Money out'],
+  },
+  {
+    path: '/wallet',
+    name: 'Wallet',
+    must: ['All receipts', 'UGX 187,000', 'Transactions'],
+  },
+]
+
+const problems = []
+
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 390, height: 900 } })
+
+const consoleErrors = []
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+page.on('pageerror', (e) => consoleErrors.push(String(e)))
+
+// Wait for content, never for a fixed delay: Vite transforms modules on first
+// request, so the first navigation of a run is much slower than the rest and a
+// hard-coded sleep would fail intermittently.
+async function waitForText(needles, timeout = 15000) {
+  const started = Date.now()
+  for (;;) {
+    const text = await page.innerText('body')
+    if (needles.every((n) => text.includes(n))) return text
+    if (Date.now() - started > timeout) return text
+    await page.waitForTimeout(250)
+  }
+}
+
+for (const { path, name, must } of expectations) {
+  await page.goto(`${BASE}${path}`, { waitUntil: 'load' })
+  const text = await waitForText(must)
+  for (const expected of must) {
+    if (!text.includes(expected)) problems.push(`${name} (${path}): missing "${expected}"`)
+  }
+}
+
+// The trade dialog must hand the investor a reference, not just a success note.
+await page.goto(`${BASE}/`, { waitUntil: 'load' })
+const sell = page.getByRole('button', { name: 'Sell' }).first()
+const hasSell = await sell.waitFor({ timeout: 15000 }).then(() => true, () => false)
+if (hasSell) {
+  await sell.click()
+  await page.getByLabel('Quantity (kg)').fill('5')
+  await page.getByRole('button', { name: 'Get price' }).click()
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: /Confirm/ }).click()
+  await page.waitForTimeout(1200)
+  const dialog = await page.innerText('[role="dialog"]')
+  if (!dialog.includes('Reference')) problems.push('Trade confirmation has no receipt reference')
+  if (!/LB-\d{6}-\d{6}/.test(dialog)) problems.push('Trade confirmation reference is not in the LB-YYMMDD-NNNNNN form')
+} else {
+  problems.push('No Sell button on Home — the demo fixtures did not load')
+}
+
+if (consoleErrors.length) problems.push(`Console errors: ${consoleErrors.slice(0, 3).join(' | ')}`)
+
+await browser.close()
+
+if (problems.length) {
+  console.error(`✗ demo smoke test failed (${problems.length})`)
+  for (const p of problems) console.error(`  - ${p}`)
+  process.exit(1)
+}
+console.log('✓ demo smoke test passed — home, portfolio, receipts, wallet and trade confirmation all render data')

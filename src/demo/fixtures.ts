@@ -1,0 +1,123 @@
+/**
+ * Fixture data for `npm run demo` — lets the real pages be clicked through in a
+ * browser with no Supabase project, no keys and no database.
+ *
+ * This is deliberately just enough to exercise the screens that were built
+ * against the cost-basis and receipts RPCs: one investor with two normal
+ * holdings (with cost), one holding bought before cost basis existed (no cost),
+ * a sale already banked, and a collection waiting at the hub.
+ */
+
+export const ME = 'u1'
+
+export const profile = {
+  id: ME, full_name: 'Amina Nakato', email: 'amina@example.com',
+  phone: '256772123456', kyc_status: 'approved', is_active: true,
+}
+
+export const roles = [{ user_id: ME, role: 'investor' }]
+
+export const hubs = [
+  { id: 'h1', code: 'KLA', name: 'Kampala hub', district: 'Kampala', is_active: true },
+  { id: 'h2', code: 'MBL', name: 'Mbale hub', district: 'Mbale', is_active: true },
+]
+
+export const prices = [
+  { commodity_id: 'maize', code: 'MZE', name: 'Maize', is_active: true, price_id: 9, buy_price_per_kg_ugx: 1950, sell_price_per_kg_ugx: 2050, published_at: iso(-2) },
+  { commodity_id: 'beans', code: 'BNS', name: 'Beans', is_active: true, price_id: 8, buy_price_per_kg_ugx: 2400, sell_price_per_kg_ugx: 2550, published_at: iso(-2) },
+  { commodity_id: 'soya', code: 'SOY', name: 'Soya', is_active: true, price_id: 7, buy_price_per_kg_ugx: 1600, sell_price_per_kg_ugx: 1800, published_at: iso(-2) },
+]
+
+export const stock = [
+  { hub_id: 'h1', commodity_id: 'maize', available_grams: 420000 },
+  { hub_id: 'h1', commodity_id: 'beans', available_grams: 180000 },
+]
+
+export const holdings = [
+  { investor_id: ME, commodity_id: 'maize', hub_id: 'h1', grams: 45000, available_grams: 45000 },
+  { investor_id: ME, commodity_id: 'beans', hub_id: 'h1', grams: 120000, available_grams: 120000 },
+  { investor_id: ME, commodity_id: 'soya', hub_id: 'h2', grams: 8000, available_grams: 8000 },
+]
+
+/** What `get_investor_portfolio()` returns. Soya was bought before cost basis existed. */
+export const portfolio = [
+  {
+    commodity_id: 'maize', commodity_name: 'Maize',
+    held_grams: 45000, cost_basis_ugx: 88000, market_value_ugx: 92250,
+    unrealised_pnl_ugx: 4250, realised_pnl_ugx: 36000,
+    storage_cost_ugx: 0, realised_sale_ugx: 420000, quarantined_grams: 0,
+  },
+  {
+    commodity_id: 'beans', commodity_name: 'Beans',
+    held_grams: 120000, cost_basis_ugx: 288000, market_value_ugx: 306000,
+    unrealised_pnl_ugx: 18000, realised_pnl_ugx: -4500,
+    storage_cost_ugx: 4500, realised_sale_ugx: 0, quarantined_grams: 0,
+  },
+  {
+    commodity_id: 'soya', commodity_name: 'Soya',
+    held_grams: 8000, cost_basis_ugx: 0, market_value_ugx: 14400,
+    unrealised_pnl_ugx: 14400, realised_pnl_ugx: 0,
+    storage_cost_ugx: 0, realised_sale_ugx: 0, quarantined_grams: 2000,
+  },
+]
+
+export const receipts = [
+  { receipt_ref: 'LB-261210-000004', entry_type: 'trade_sell', amount_ugx: 420000, memo: 'Sell 200 kg', posted_at: iso(-1, 15) },
+  { receipt_ref: 'LB-261210-000003', entry_type: 'trade_buy', amount_ugx: -288000, memo: 'Buy 120 kg', posted_at: iso(-1, 11) },
+  { receipt_ref: 'LB-261209-000002', entry_type: 'withdrawal', amount_ugx: -150000, memo: 'Mobile Money payout', posted_at: iso(-2, 9) },
+  { receipt_ref: 'LB-261209-000001', entry_type: 'deposit', amount_ugx: 500000, memo: 'Bank deposit · CRDB-88213', posted_at: iso(-2, 8) },
+  { receipt_ref: 'LB-261205-000002', entry_type: 'fee', amount_ugx: -2250, memo: 'Transaction fee', posted_at: iso(-6, 16) },
+  { receipt_ref: 'LB-261205-000001', entry_type: 'trade_buy', amount_ugx: -88000, memo: 'Buy 45 kg', posted_at: iso(-6, 12) },
+]
+
+export const walletBalance = 187000
+
+export const collectionRequests = [
+  {
+    id: 'c1', investor_id: ME, hub_id: 'h1', commodity_id: 'maize', grams: 10000,
+    collector_name: 'Amina Nakato', collector_phone: '256772123456', preferred_date: null,
+    collection_code: '482913', status: 'approved', note: null,
+    created_at: iso(-3), released_at: null,
+  },
+]
+
+export const journalLines = [
+  { id: 4, account_id: 'acct-1', debit: 0, credit: 420000, journal_entries: { entry_type: 'trade_sell', memo: 'Sell 200 kg', created_at: iso(-1, 15) } },
+  { id: 3, account_id: 'acct-1', debit: 288000, credit: 0, journal_entries: { entry_type: 'trade_buy', memo: 'Buy 120 kg', created_at: iso(-1, 11) } },
+  { id: 2, account_id: 'acct-1', debit: 150000, credit: 0, journal_entries: { entry_type: 'withdrawal', memo: 'Mobile Money payout', created_at: iso(-2, 9) } },
+  { id: 1, account_id: 'acct-1', debit: 0, credit: 500000, journal_entries: { entry_type: 'deposit', memo: 'Bank deposit', created_at: iso(-2, 8) } },
+]
+
+export const platformSettings = {
+  withdrawals_enabled: true, withdrawal_fee_ugx: 2000, withdrawal_min_ugx: 5000,
+  withdrawal_max_ugx: 5000000, payout_destination_cooldown_hours: 24, payout_destination_max: 2,
+}
+
+export const payoutDestinations = [
+  {
+    id: 'd1', method: 'mobile_money', momo_network: 'MTN', momo_number: '256772123456',
+    bank_name: null, bank_account_name: null, bank_account_number: null,
+    usable_from: iso(-30), created_at: iso(-40),
+  },
+]
+
+export const withdrawalRequests: unknown[] = []
+export const depositRequests: unknown[] = []
+
+/** Days ago (negative) at a Kampala wall-clock hour, as an ISO timestamp. */
+function iso(days: number, hour = 10): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  d.setHours(hour, 24, 0, 0)
+  return d.toISOString()
+}
+
+/** A fresh reference in the database's LB-YYMMDD-NNNNNN shape, for demo trades. */
+export function nextReceiptRef(): string {
+  const d = new Date()
+  const yy = String(d.getFullYear()).slice(2)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  const n = String(Number(receipts[0].receipt_ref.slice(-6)) + 1).padStart(6, '0')
+  return `LB-${yy}${mm}${dd}-${n}`
+}

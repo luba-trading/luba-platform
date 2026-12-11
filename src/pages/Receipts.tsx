@@ -1,0 +1,115 @@
+import { useMemo, useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
+import {
+  Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, TextField, Typography,
+} from '@mui/material'
+import { useReceipts } from '../lib/usePortfolio'
+import { formatUGX } from '../lib/format'
+import { brand } from '../theme'
+import type { JournalEntryType, Receipt } from '../lib/types'
+
+const entryLabel: Record<JournalEntryType, string> = {
+  deposit: 'Money added', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
+  fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
+}
+
+const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
+
+/** What the reference on each row is for, in the investor's words. */
+const hint = 'Every reference below is yours. Quote it in a call or a message and we can find the exact transaction.'
+
+export default function Receipts() {
+  const { rows, loading, error } = useReceipts()
+  const [query, setQuery] = useState('')
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((r) =>
+      r.receipt_ref.toLowerCase().includes(q) ||
+      (r.memo ?? '').toLowerCase().includes(q) ||
+      entryLabel[r.entry_type].toLowerCase().includes(q) ||
+      String(Math.abs(r.amount_ugx)).includes(q.replace(/[^0-9]/g, '')))
+  }, [rows, query])
+
+  const totalIn = rows.filter((r) => r.amount_ugx > 0).reduce((s, r) => s + r.amount_ugx, 0)
+  const totalOut = rows.filter((r) => r.amount_ugx < 0).reduce((s, r) => s - r.amount_ugx, 0)
+
+  return (
+    <Stack spacing={3}>
+      {loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+
+      <Box>
+        <Typography variant="h2" component="h1">Receipts</Typography>
+        <Typography color="text.secondary">{hint}</Typography>
+      </Box>
+
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+        <Paper sx={{ p: 2.5 }}>
+          <Typography color="text.secondary">Money in</Typography>
+          <Typography variant="h3" component="p" sx={{ color: brand.field }}>{formatUGX(totalIn)}</Typography>
+        </Paper>
+        <Paper sx={{ p: 2.5 }}>
+          <Typography color="text.secondary">Money out</Typography>
+          <Typography variant="h3" component="p">{formatUGX(totalOut)}</Typography>
+        </Paper>
+      </Box>
+
+      <TextField
+        label="Find a receipt" placeholder="Reference, amount or description" value={query}
+        onChange={(e) => setQuery(e.target.value)} size="small"
+        helperText={`${shown.length} of ${rows.length} receipts`}
+      />
+
+      {rows.length === 0 && !loading ? (
+        <Paper sx={{ p: 3 }}>
+          <Typography sx={{ mb: 2 }}>No money has moved on your account yet.</Typography>
+          <Button component={RouterLink} to="/wallet" variant="contained">Add money</Button>
+        </Paper>
+      ) : (
+        <Paper>
+          {shown.map((r, i) => <Row key={r.receipt_ref} receipt={r} first={i === 0} />)}
+          {shown.length === 0 && (
+            <Typography color="text.secondary" sx={{ p: 2 }}>No receipt matches “{query}”.</Typography>
+          )}
+        </Paper>
+      )}
+
+      <Typography variant="body2" color="text.secondary">
+        A reference is derived from the ledger entry itself, so it can never disagree with the books.
+        Money that is only on paper — a rise in the market price, a harvest still in the hub — never appears here.
+      </Typography>
+    </Stack>
+  )
+}
+
+function Row({ receipt: r, first }: { receipt: Receipt; first: boolean }) {
+  const positive = r.amount_ugx > 0
+  return (
+    <Box>
+      {!first && <Divider />}
+      <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'flex-start' }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <Typography sx={{ fontWeight: 600 }}>{entryLabel[r.entry_type]}</Typography>
+            <Chip
+              size="small" variant="outlined"
+              label={r.receipt_ref}
+              sx={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.02em' }}
+            />
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
+            {dateTime.format(new Date(r.posted_at))}
+            {r.memo ? ` · ${r.memo}` : ''}
+          </Typography>
+        </Box>
+        <Typography
+          sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: positive ? brand.field : 'text.primary' }}
+        >
+          {positive ? '+' : '−'}{formatUGX(Math.abs(r.amount_ugx))}
+        </Typography>
+      </Stack>
+    </Box>
+  )
+}

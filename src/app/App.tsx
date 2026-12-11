@@ -17,6 +17,8 @@ import Dashboard from '../pages/Dashboard'
 import Market from '../pages/Market'
 import Wallet from '../pages/Wallet'
 import Kyc from '../pages/Kyc'
+import Portfolio from '../pages/Portfolio'
+import Receipts from '../pages/Receipts'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
@@ -27,6 +29,10 @@ import AdminCollections from '../pages/admin/Collections'
 import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
 
+// The bar stays at three investor tabs so hub and admin roles can add theirs
+// without crowding a small phone. Portfolio and Receipts are reached from Home
+// and Wallet instead — they are places you go to look something up, not tabs you
+// live in.
 const investorNav = [
   { to: '/', label: 'Home', icon: <HomeOutlined /> },
   { to: '/market', label: 'Market', icon: <StorefrontOutlined /> },
@@ -91,6 +97,8 @@ export default function App() {
             <Route path="/" element={guarded(<Dashboard />)} />
             <Route path="/market" element={guarded(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
+            <Route path="/portfolio" element={guarded(<Portfolio />)} />
+            <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />

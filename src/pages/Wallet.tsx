@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useWallet } from '../lib/useWallet'
 import { brand } from '../theme'
+import { Link as RouterLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { formatUGX, withdrawalDestination } from '../lib/format'
@@ -170,7 +171,10 @@ export default function Wallet() {
       )}
 
       <section>
-        <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Transactions</Typography>
+        <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center' }}>
+          <Typography variant="h3" component="h2" sx={{ flex: 1 }}>Transactions</Typography>
+          <Button component={RouterLink} to="/receipts" size="small">All receipts</Button>
+        </Stack>
         {lines.length === 0 && !loading ? (
           <Paper sx={{ p: 3 }}><Typography color="text.secondary">No transactions yet.</Typography></Paper>
         ) : (

@@ -1,0 +1,162 @@
+/**
+ * A stand-in for the Supabase client, used only by `npm run demo`.
+ *
+ * It implements the handful of methods the app actually calls — `from(table)`
+ * with `.select/.eq/.is/.gt/.order/.limit/.maybeSingle`, and `.rpc(name)` — over
+ * the fixtures in fixtures.ts. Queries resolve asynchronously like the real
+ * client, so loading states and effects behave the same way they do in
+ * production. Anything not modelled here returns an empty result rather than
+ * pretending to succeed.
+ */
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import * as f from './fixtures'
+import type { TradeQuote } from '../lib/types'
+
+type Row = Record<string, unknown>
+
+const TABLES: Record<string, Row[]> = {
+  profiles: [f.profile],
+  user_roles: f.roles,
+  hubs: f.hubs,
+  current_prices: f.prices,
+  holding_balances: f.holdings,
+  money_accounts: [{ id: 'acct-1', account_type: 'investor_wallet', owner_id: f.ME }],
+  bank_deposit_requests: f.depositRequests as Row[],
+  journal_lines: f.journalLines as unknown as Row[],
+  withdrawal_requests: f.withdrawalRequests as Row[],
+  platform_settings: [f.platformSettings],
+  payout_destinations: f.payoutDestinations as unknown as Row[],
+  collection_requests: f.collectionRequests as unknown as Row[],
+  lot_cost_balances: [],
+}
+
+/** Deterministic, so a reload in the demo shows the same numbers. */
+let sequence = 100
+
+function quoteId() { sequence += 1; return `demo-quote-${sequence}` }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+class Query implements PromiseLike<{ data: unknown; error: null }> {
+  /** Each filter returns true for rows to keep, like PostgREST's own predicates. */
+  private filters: ((r: Row) => boolean)[] = []
+  private sort: { column: string; ascending: boolean } | null = null
+  private max: number | null = null
+  private single = false
+
+  private table: string
+
+  constructor(table: string) { this.table = table }
+
+  select(columns: string) { void columns; return this }
+  eq(column: string, value: unknown) { this.filters.push((r) => r[column] === value); return this }
+  is(column: string, value: unknown) { this.filters.push((r) => (r[column] ?? null) === value); return this }
+  gt(column: string, value: unknown) { this.filters.push((r) => Number(r[column]) > Number(value)); return this }
+  order(column: string, opts?: { ascending?: boolean }) {
+    this.sort = { column, ascending: opts?.ascending ?? true }
+    return this
+  }
+  limit(n: number) { this.max = n; return this }
+  maybeSingle() { this.single = true; return this }
+
+  private run(): { data: unknown; error: null } {
+    let rows = (TABLES[this.table] ?? []).slice()
+    for (const matches of this.filters) rows = rows.filter(matches)
+    if (this.sort) {
+      const { column, ascending } = this.sort
+      rows.sort((a, b) => {
+        const x = a[column] as never, y = b[column] as never
+        return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1)
+      })
+    }
+    if (this.max !== null) rows = rows.slice(0, this.max)
+    if (this.single) return { data: rows[0] ?? null, error: null }
+    return { data: rows, error: null }
+  }
+
+  then<A, B>(
+    ok?: ((v: { data: unknown; error: null }) => A | PromiseLike<A>) | null,
+    bad?: ((e: unknown) => B | PromiseLike<B>) | null,
+  ): PromiseLike<A | B> {
+    return sleep(60).then(() => this.run()).then(ok, bad)
+  }
+}
+
+const ok = async <T,>(data: T) => { await sleep(80); return { data, error: null } }
+const fail = async (message: string) => { await sleep(80); return { data: null, error: { message } } }
+
+function makeQuote(side: 'buy' | 'sell', commodityId: string, hubId: string, grams: number): TradeQuote {
+  const price = f.prices.find((p) => p.commodity_id === commodityId)
+  const perKg = side === 'buy' ? price?.sell_price_per_kg_ugx ?? 0 : price?.buy_price_per_kg_ugx ?? 0
+  const gross = Math.floor((grams * perKg) / 1000)
+  const fee = Math.round(gross * 0.005)
+  return {
+    id: quoteId(), side, commodity_id: commodityId, hub_id: hubId, grams,
+    price_per_kg_ugx: perKg, gross_ugx: gross, fee_ugx: fee,
+    net_ugx: side === 'buy' ? gross + fee : gross - fee,
+    expires_at: new Date(Date.now() + 90_000).toISOString(),
+  }
+}
+
+function createDemoClient() {
+  const authListeners: ((event: string, session: unknown) => void)[] = []
+  const session = { user: { id: f.ME, email: f.profile.email } }
+
+  return {
+    from: (table: string) => new Query(table),
+
+    rpc: (name: string, args: Record<string, unknown> = {}) => {
+      switch (name) {
+        case 'get_available_stock':
+          return ok(f.stock)
+        case 'get_my_wallet_balance':
+          return ok(f.walletBalance)
+        case 'get_investor_portfolio':
+          return ok(f.portfolio)
+        case 'get_my_receipts': {
+          const limit = Number(args._limit ?? 50)
+          return ok(f.receipts.slice(0, limit))
+        }
+        case 'cancel_collection':
+          return ok(null)
+        case 'cancel_withdrawal':
+          return ok(null)
+        case 'remove_payout_destination':
+          return ok(null)
+        case 'create_trade_quote':
+          return ok(makeQuote(
+            args._side as 'buy' | 'sell', String(args._commodity_id),
+            String(args._hub_id), Number(args._grams),
+          ))
+        case 'execute_trade_quote':
+          // The real function is idempotent per quote; the demo just succeeds and
+          // returns an entry id, exactly like the real one.
+          return ok('demo-entry')
+        case 'receipt_ref':
+          // Next reference in the same LB-YYMMDD-NNNNNN shape the database derives.
+          return ok(f.nextReceiptRef())
+        case 'request_collection':
+          return ok(null)
+        default:
+          return fail(`The demo does not model ${name}(). Run against a real project to use it.`)
+      }
+    },
+
+    auth: {
+      getSession: async () => { await sleep(40); return { data: { session }, error: null } },
+      onAuthStateChange: (cb: (event: string, session: unknown) => void) => {
+        authListeners.push(cb)
+        return { data: { subscription: { unsubscribe: () => { authListeners.length = 0 } } } }
+      },
+      signOut: async () => { await sleep(40); return { error: null } },
+    },
+  }
+}
+
+/**
+ * Drop-in replacement for `src/lib/supabase.ts` under `npm run demo`: the Vite
+ * demo config aliases that module to this file, so no production build ever
+ * contains the fixtures or this stub.
+ */
+export const supabase = createDemoClient() as unknown as SupabaseClient

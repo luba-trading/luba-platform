@@ -281,3 +281,42 @@ export interface HubCollection {
   lot_codes: string | null
   created_at: string
 }
+
+/**
+ * One commodity as `get_investor_portfolio()` reports it: what is held, what it
+ * cost, what it is worth at the latest sell price, and the profit that is only
+ * on paper (unrealised) versus already banked (realised).
+ *
+ * Realised P&L is net sale proceeds, minus the cost of the grams sold, minus the
+ * cost of stock written off as storage loss, minus storage charges paid.
+ */
+export interface PortfolioRow {
+  commodity_id: string
+  commodity_name: string
+  held_grams: number
+  cost_basis_ugx: number
+  market_value_ugx: number
+  unrealised_pnl_ugx: number
+  realised_pnl_ugx: number
+  storage_cost_ugx: number
+  realised_sale_ugx: number
+  quarantined_grams: number
+}
+
+/** One money movement on the investor's wallet, with the reference they can quote on the phone. */
+export interface Receipt {
+  receipt_ref: string
+  entry_type: JournalEntryType
+  amount_ugx: number
+  memo: string | null
+  posted_at: string
+}
+
+/** A single purchase still held, from `lot_cost_balances`. */
+export interface HeldPurchase {
+  lot_cost_id: number
+  lot_id: string
+  commodity_id: string
+  grams_remaining: number
+  cost_remaining_ugx: number
+}

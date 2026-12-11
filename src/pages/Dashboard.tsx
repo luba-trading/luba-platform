@@ -7,6 +7,7 @@ import { formatKg, formatUGX, valueOf } from '../lib/format'
 import { brand } from '../theme'
 import { supabase } from '../lib/supabase'
 import { useCollections } from '../lib/useCollections'
+import { usePortfolio } from '../lib/usePortfolio'
 import TradeDialog from './TradeDialog'
 import CollectDialog from './CollectDialog'
 import type { CollectionStatus, HoldingBalance } from '../lib/types'
@@ -31,6 +32,7 @@ export default function Dashboard() {
   const [selling, setSelling] = useState<HoldingBalance | null>(null)
   const [collecting, setCollecting] = useState<HoldingBalance | null>(null)
   const { collections, error: collectionsError, reload: reloadCollections } = useCollections()
+  const { rows: portfolio } = usePortfolio()
   const [cancelError, setCancelError] = useState<string | null>(null)
   // Collected and cancelled ones are history; the rest need the investor's attention.
   const openCollections = collections.filter((c) => c.status !== 'collected' && c.status !== 'cancelled')
@@ -44,6 +46,12 @@ export default function Dashboard() {
     void reload()
     void reloadCollections()
   }
+
+  // Portfolio totals come from the same RPC the Portfolio screen uses, so Home
+  // can never quote a different number from the page it links to.
+  const unrealised = portfolio.reduce((s, r) => s + r.unrealised_pnl_ugx, 0)
+  const costBasis = portfolio.reduce((s, r) => s + r.cost_basis_ugx, 0)
+  const uncosted = portfolio.some((r) => r.held_grams > 0 && r.cost_basis_ugx === 0)
 
   const priceOf = (commodityId: string) => prices.find((p) => p.commodity_id === commodityId)
   const hubName = (id: string) => hubs.find((h) => h.id === id)?.name ?? 'Hub'
@@ -74,8 +82,18 @@ export default function Dashboard() {
           <Button component={RouterLink} to="/wallet" size="small" sx={{ mt: 1, ml: -1 }}>Add money</Button>
         </Paper>
         <Paper sx={{ p: 2.5 }}>
-          <Typography color="text.secondary">Holdings value at today’s sell price</Typography>
+          <Typography color="text.secondary">Your produce, at today’s sell price</Typography>
           <Typography variant="h2" component="p">{formatUGX(portfolioValue)}</Typography>
+          {costBasis > 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {unrealised >= 0 ? 'Up ' : 'Down '}
+              {formatUGX(Math.abs(unrealised))} on what you paid
+              {uncosted ? ' · some stock has no recorded cost' : ''}
+            </Typography>
+          )}
+          <Button component={RouterLink} to="/portfolio" size="small" sx={{ mt: 1, ml: -1 }}>
+            Cost, gain and storage
+          </Button>
         </Paper>
       </Box>
 
