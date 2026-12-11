@@ -56,6 +56,8 @@ npx --yes supabase@2.114.0 db push
 | `20261211120000_stock_lots` | Stock lots and one ownership ledger (Luba / farmer consignment / investor; available / reserved / quarantined / in transit); delivery intake with quality split; admin quarantine decisions; trades allocate lots oldest first |
 | `20261211150000_hub_screens` | Receiving and quarantine decisions take a client request id (no double recording); read functions for the hub and quarantine screens |
 | `20261211180000_collections` | Physical collection: reserve on request, admin approval, release at the hub against a 6-digit code (locks after 5 wrong codes); `holding_balances.available_grams` |
+| `20261211200000_review_bank_deposit_self_guard` | An admin cannot review their own bank deposit |
+| `20261211210000_farmers` | Farmers are rows in `farmers`, not auth profiles (nullable `user_id` for a future login); owner validated by trigger; unique phones; `register_farmer` / `update_farmer` |
 | `20261211220000_kyc_phone` | KYC asks for the investor's phone when the profile has none; copied to the profile on approval |
 | `20261211230000_withdrawal_payout_separation` | The admin who approved a withdrawal cannot also record its payout; a different admin must |
 | `20261211240000_payout_destinations` | Investors save payout destinations (Mobile Money or bank); a new one waits a configurable cooldown (default 24 h, max 5 saved); `request_withdrawal` now takes a saved destination id, and the free-text version is dropped |
@@ -86,13 +88,13 @@ Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`.
 
 ## Edge Functions
 
-`supabase/functions/dispatch-notifications` sends queued notifications (service role only). Message text is in `_shared/templates.ts`. Email is wired (Resend by default, or your own webhook — configure with secrets, no code change); SMS has no provider yet, so `_shared/providers.ts` throws for SMS and those rows stay queued and visible in `notification_outbox_problems`. Deploy with `npx --yes supabase@2.114.0 functions deploy dispatch-notifications`. **It is scheduled automatically** by migration `20261211240500_schedules` once the Vault secrets `luba_project_url` and `luba_service_role_key` exist; see [docs/RUNBOOK.md](docs/RUNBOOK.md).
+`supabase/functions/dispatch-notifications` sends queued notifications (service role only). Message text is in `_shared/templates.ts`. Email is wired (Resend by default, or your own webhook — configure with secrets, no code change); SMS goes through a generic webhook when `SMS_PROVIDER=webhook` and `SMS_WEBHOOK_URL` are set (an aggregator still has to be chosen and its adapter put behind that URL); with no provider configured `sendSms` throws and those rows stay queued and visible in `notification_outbox_problems`. Nothing has been verified against a live provider. Deploy with `npx --yes supabase@2.114.0 functions deploy dispatch-notifications`. **It is scheduled automatically** by migration `20261211240500_schedules` once the Vault secrets `luba_project_url` and `luba_service_role_key` exist; see [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 `supabase/functions/check-price-windows` alerts admins when a 09:00 or 21:00 price window has closed with an active commodity still unpriced (migration `20261211240200_price_window_check`). The same `20261211240500_schedules` migration runs the underlying SQL every five minutes. Prices still have to be set by a person; nothing publishes them automatically.
 
 ## Database tests
 
-`supabase/tests/` holds SQL tests for the rules the money and stock ledgers depend on: balanced and append-only ledgers, idempotent deposits and withdrawals, approval and payout separation, saved payout destinations with their cooldown, and trades that never create or lose money or stock. They run against a throwaway local PostgreSQL, so no Supabase project or Docker is needed:
+`supabase/tests/` holds SQL tests for the rules the money and stock ledgers depend on: balanced and append-only ledgers, idempotent deposits and withdrawals, approval and payout separation, saved payout destinations with their cooldown, trades that never create or lose money or stock, storage loss and cost basis, notifications and their scheduling, monthly statements, farmer payables, prices and payouts, account status and restrictions, admin reports, and the protections around roles (a grant needs a second admin; the last admin cannot be removed). They run against a throwaway local PostgreSQL, so no Supabase project or Docker is needed:
 
 ```powershell
 pip install pgserver

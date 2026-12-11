@@ -170,16 +170,28 @@ before it — see §7).
 
 ---
 
-## 7. Known gaps after this change
+## 7. Known gaps
 
-- **Holdings bought before this migration have no cost basis.** There is no
-  opening balance for cost, so their P&L will show as a loss and a sale can
-  fail with "No cost basis". Either backfill `lot_costs` from the historical
-  `trade_quotes` (a one-off script, using `grams * price_per_kg_ugx`) before
-  enabling P&L for existing investors, or accept that the portfolio only shows
-  P&L for stock bought after the cutover. Decide before launch.
-- PDF statements, reports and the dispatch-log screen are not built yet; use
-  the queries above in Supabase Studio until they are.
-- SMS sends nothing until an aggregator is chosen and the secrets are set.
+- **Holdings from before cost basis existed.** `platform_settings.cost_release_policy`
+  decides what happens when grams leave a holding with no recorded cost: `strict`
+  (the default) refuses the sale, collection or loss; `provisional` lets it
+  through at zero cost and reports it, which makes a sale look like pure profit.
+  Find those holdings with `get_uncosted_holdings()` and `get_cost_basis_status()`,
+  and record what they actually cost with `set_opening_cost()` (admin only,
+  audited, and it must say where the figure came from). What they cost, and
+  which policy to run at launch, is still a decision for the business.
+- **No generated PDF statement.** The Statement screen is a printable page: use
+  the browser's Save as PDF. Admin → Reports covers Inventory, Revenue and the
+  KYC audit trail. Per-hub stock movement and throughput reports, a dispatch-log
+  screen and an auditor portal are not built; use the queries above in Supabase
+  Studio for the dispatch log in the meantime.
+- **Nothing has been delivered by a live provider.** Email needs `RESEND_API_KEY`
+  and `LUBA_EMAIL_FROM` (or the webhook equivalents). SMS sends nothing until an
+  aggregator is chosen and `SMS_PROVIDER` and its secrets are set. Investors are
+  not told when a price is published; only admins are alerted when a window is
+  missed.
+- **No Mobile Money integration.** `confirm_momo_deposit` exists for a callback
+  to call, but there is no aggregator and no callback function. Deposits are bank
+  transfers with proof, and payouts are recorded by hand after the money is sent.
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.

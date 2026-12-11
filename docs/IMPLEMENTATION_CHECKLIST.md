@@ -2,6 +2,7 @@
 
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
+**Revised:** 11 December 2026 against `2673abf`. Notification delivery, statements, reports and the lines listed in the verification notes were brought up to date; other lines were not re-audited.  
 **Review baseline:** 11 December 2026  
 **Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
 
@@ -26,7 +27,7 @@
 | Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
 | Hub and stock operations | [~] Delivery, lot ownership, quarantine and collection foundations exist |
 | Pricing | [~] Price windows, history and emergency override exist; multi-channel pricing remains |
-| Notifications | [~] Outbox/templates/dispatcher exist; SMS/email providers and scheduling are not configured |
+| Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen and no live delivery is verified |
 | Reports and analytics | [~] Operational histories exist; dedicated reports and analytics are largely outstanding |
 | Marketplace and buy-back | [ ] Complete workflows not implemented |
 | Farmer procurement and settlement | [~] Farmer register/delivery intake exist; settlement, credit and consignment lifecycle remain |
@@ -73,7 +74,7 @@
 - [x] Money and stock movements use database transaction functions.
 - [x] Trade fee represented; confirm configured amount against proposal's UGX 1,000.
 - [x] Trade records and transaction-history foundations.
-- [~] Digital receipt/downloadable trade confirmation needs verification.
+- [~] Digital receipt: the Receipts screen lists each movement with a reference derived from its journal entry, the trade confirmation shows it, and it is sent by SMS/email once a provider is set; there is no downloadable file.
 - [~] Out-of-stock and availability controls exist; verify all market views and edge cases.
 - [ ] Investor-to-investor secondary marketplace.
 - [ ] Counteroffers and seller acceptance/rejection.
@@ -95,7 +96,7 @@
 - [ ] Historical valuations and performance over time.
 - [x] Daily storage weight-loss process at agreed/configured rate — `post_daily_storage_loss()`, scheduled by `20261211240500`. **Rate itself is still an open decision** (§5).
 - [x] Transparent storage-loss and storage-charge allocation on statements — `get_statement_money` / `get_statement_stock` kinds, Portfolio "storage charged" line.
-- [ ] Downloadable PDF portfolio statement.
+- [~] PDF portfolio statement: the monthly Statement screen has print styles (Save or print, then Save as PDF in the browser); no PDF is generated or stored.
 - [~] Collection request/release exists; full storage choice and loss experience remain incomplete.
 - [ ] Investor view of backing lots, warehouse, source and traceability.
 - [ ] Multi-commodity historical portfolio valuation snapshots.
@@ -133,7 +134,7 @@
 - [x] Commodity active/unavailable controls.
 - [x] Missed-price-window detection and admin alert events.
 - [~] Price publication remains a human action; automated price publication is absent.
-- [~] Investor price-change notifications can be queued; delivery is not configured.
+- [ ] Investor price-change notifications: only an admin alert (`price_missing`) exists; no template or trigger tells investors when a price is published.
 - [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
 - [ ] Grade-, warehouse/location-, quantity-tier- and agreement-specific pricing.
 - [ ] Negotiated offers with margin calculation, approval, expiry and acceptance.
@@ -164,7 +165,7 @@
 ### 2.8 Module 7 — Reports and analytics
 
 - [~] Operational queues, histories and transaction data exist in individual screens.
-- [ ] Investor PDF portfolio statement.
+- [~] Investor PDF portfolio statement: printable monthly Statement screen; no generated PDF.
 - [~] Platform-wide transaction and revenue summary (Admin → Reports → Revenue: income by day and cause, trade volume; CSV).
 - [~] Per-hub inventory and stock movement report (inventory by hub, owner and state is built; movement and throughput are not).
 - [x] KYC review/approval audit report (Admin → Reports → KYC audit trail; CSV).
@@ -284,13 +285,13 @@
 ### 3.7 Investor portfolios
 
 - [~] Holdings, available/reserved quantities and current-price foundations.
-- [ ] Total invested and cost basis.
-- [ ] Current market value with historical valuations.
-- [ ] Realised and unrealised P&L.
-- [ ] Storage charges, losses and transaction fees in statements.
+- [x] Total invested and cost basis (Portfolio screen, `get_investor_portfolio()`).
+- [~] Current market value is shown; historical valuations are not stored.
+- [x] Realised and unrealised P&L, kept separate from withdrawable cash.
+- [x] Storage charges, losses and transaction fees in statements (`get_statement_money`, `get_statement_stock`).
 - [ ] Performance over time.
 - [ ] Investor visibility of backing lots and warehouses.
-- [ ] Downloadable statements.
+- [~] Downloadable statements: printable only (see the PDF statement line above).
 
 ### 3.8 Investor buy-back and secondary marketplace
 
@@ -389,8 +390,8 @@ The proposal's timeline is a proposed sequence, not evidence that milestones are
 - [~] Weeks 6–8 trading: direct buy/sell and SQL tests exist; marketplace and full receipt requirements remain.
 - [~] Weeks 9–11 hub: deliveries, lots, quarantine and collections exist; farmer cashout, transfers and full stock controls remain.
 - [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist; MTN/Airtel live integrations and reconciliation remain.
-- [~] Weeks 15–17 portfolio/pricing/notifications: price windows and alert queue exist; storage-loss automation, full portfolio and provider delivery remain.
-- [ ] Weeks 18–20 reports/QA: PDF statements, full reports, security testing and load testing are not evidenced as complete.
+- [~] Weeks 15–17 portfolio/pricing/notifications: price windows, the alert queue, scheduled storage loss, cost basis and portfolio exist; an SMS aggregator, live delivery and investor price-change alerts remain.
+- [~] Weeks 18–20 reports/QA: admin Inventory, Revenue and KYC audit reports and a printable monthly statement exist; a generated PDF, per-hub movement and throughput reports, a notification dispatch report, an auditor portal, security testing and load testing remain.
 - [ ] Weeks 21–24 UAT/go-live: signed UAT, staff training, production deployment and live investor/trade acceptance evidence are not present in the reviewed repository.
 
 ## 7. Verification and release gates
@@ -411,12 +412,12 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 ### Repository verification notes
 
 - GitHub Actions CI runs database tests and frontend lint/typecheck/build; the inspected run completed successfully. CI passing is not staging deployment, UAT or production readiness.
-- SQL tests cover ledger, withdrawal, payout-destination, trading, notification-outbox and price-window behaviours.
-- Notification outbox, templates and dispatcher exist, but `supabase/functions/_shared/providers.ts` deliberately throws until SMS/email providers are selected and configured.
+- SQL tests (21 files, 488 checks at `2673abf`) cover the ledger, withdrawals, payout destinations, trading, notifications (outbox, collections and trades, farmers), price windows, storage loss and cost basis, schedules, platform settings, monthly statements, farmer payee, prices and payouts, uncosted holdings, account status, admin reports, role maker-checker and the last-admin guard.
+- Email is wired (Resend or webhook) and SMS is sent through a generic webhook when `SMS_PROVIDER=webhook` is set. With no provider configured the senders throw, so rows stay queued and visible in `notification_outbox_problems`. No live delivery has been verified.
 - The price-window checker queues alerts; an authorised person still publishes prices.
 - Verify README migration references against actual migration filenames when updating documentation.
 - Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.
-- `ANALYSIS.md` is a prior point-in-time analysis and contains stale statements about notifications and Edge Functions. Refresh it from current code before major release decisions.
+- `ANALYSIS.md` was refreshed against `2673abf` on 11 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
 
 ## 8. Maintenance rules
 
@@ -431,4 +432,4 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 
 ---
 
-**Document status:** Initial master checklist created from the proposal, working business decisions and repository review. It is not a final scope freeze or production sign-off.
+**Document status:** Master checklist created from the proposal, working business decisions and repository review, and revised on 11 December 2026 (see the line under the title). It is not a final scope freeze or production sign-off.
