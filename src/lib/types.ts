@@ -173,3 +173,51 @@ export interface AdminWithdrawal extends Withdrawal {
   investor: Person
   first_approver: Person
 }
+
+export type SupplyArrangement = 'outright' | 'consignment'
+export type StockOwnerKind = 'luba' | 'farmer' | 'investor'
+export type StockState = 'available' | 'reserved' | 'quarantined' | 'in_transit'
+
+export interface StockSummaryRow {
+  hub_id: string
+  commodity_id: string
+  owner_kind: StockOwnerKind
+  state: StockState
+  grams: number
+}
+
+export interface Farmer { id: string; full_name: string | null; phone: string | null }
+
+export interface HubLot {
+  id: string
+  lot_code: string
+  commodity_id: string
+  arrangement: SupplyArrangement
+  farmer_name: string | null
+  quality_grade: string | null
+  delivered_grams: number
+  accepted_grams: number
+  quarantined_grams: number
+  rejected_grams: number
+  rejection_reason: string | null
+  farmer_price_per_kg_ugx: number | null
+  reference: string | null
+  received_by_name: string | null
+  received_at: string
+  still_quarantined_grams: number
+}
+
+export interface QuarantinedLot {
+  id: string
+  lot_code: string
+  hub_id: string
+  commodity_id: string
+  arrangement: SupplyArrangement
+  farmer_name: string | null
+  quality_grade: string | null
+  reference: string | null
+  received_by: string | null
+  received_by_name: string | null
+  received_at: string
+  quarantined_grams: number
+}

@@ -7,6 +7,7 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
+import WarehouseOutlined from '@mui/icons-material/WarehouseOutlined'
 import { theme, brand } from '../theme'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
@@ -21,6 +22,8 @@ import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
 import AdminPrices from '../pages/admin/Prices'
 import AdminTabs from '../pages/admin/AdminTabs'
+import AdminQuarantine from '../pages/admin/Quarantine'
+import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
 
 const investorNav = [
@@ -28,12 +31,17 @@ const investorNav = [
   { to: '/market', label: 'Market', icon: <StorefrontOutlined /> },
   { to: '/wallet', label: 'Wallet', icon: <AccountBalanceWalletOutlined /> },
 ]
+const hubNav = { to: '/hub', label: 'Hub', icon: <WarehouseOutlined /> }
 const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
 
 function Shell({ children }: { children: ReactNode }) {
   const { signOut, profile, hasRole } = useAuth()
   const { pathname } = useLocation()
-  const nav = hasRole('platform_admin') ? [...investorNav, adminNav] : investorNav
+  const nav = [
+    ...investorNav,
+    ...(hasRole('hub_manager') || hasRole('platform_admin') ? [hubNav] : []),
+    ...(hasRole('platform_admin') ? [adminNav] : []),
+  ]
   const isActive = (to: string) => (to === adminNav.to ? pathname.startsWith('/admin') : pathname === to)
   const mobile = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -88,6 +96,8 @@ export default function App() {
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
             <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />
             <Route path="/admin/prices" element={adminOnly(<AdminPrices />)} />
+            <Route path="/admin/quarantine" element={adminOnly(<AdminQuarantine />)} />
+            <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

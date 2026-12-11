@@ -34,5 +34,6 @@ npx --yes supabase@2.114.0 db push
 | `20261211090000_withdrawal_account_type` | Adds the `withdrawal_payable` account type (own migration so 0007 can use it) |
 | `20261211090100_prices_and_withdrawals` | 09:00 / 21:00 price schedule with emergency overrides; withdrawal requests, approvals and payouts |
 | `20261211120000_stock_lots` | Stock lots and one ownership ledger (Luba / farmer consignment / investor; available / reserved / quarantined / in transit); delivery intake with quality split; admin quarantine decisions; trades allocate lots oldest first |
+| `20261211150000_hub_screens` | Receiving and quarantine decisions take a client request id (no double recording); read functions for the hub and quarantine screens |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.

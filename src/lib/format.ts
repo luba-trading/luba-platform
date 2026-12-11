@@ -25,3 +25,11 @@ export const withdrawalDestination = (w: {
 }) => w.method === 'mobile_money'
   ? `${w.momo_network === 'AIRTEL' ? 'Airtel' : 'MTN'} Mobile Money · ${formatMsisdn(w.momo_number)}`
   : `${w.bank_name} · ${w.bank_account_name} · ${w.bank_account_number}`
+
+/** "12.5" → 12500 grams; null if empty, negative or more than 3 decimals. */
+export const parseKgToGrams = (s: string): number | null => {
+  const t = s.replace(/[,\s]/g, '')
+  if (!/^\d+(\.\d{1,3})?$/.test(t)) return null
+  const g = Math.round(Number(t) * 1000)
+  return Number.isSafeInteger(g) ? g : null
+}

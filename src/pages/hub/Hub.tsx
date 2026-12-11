@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Alert, Box, Button, Chip, Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
+} from '@mui/material'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../auth/AuthProvider'
+import { formatKg, formatUGX } from '../../lib/format'
+import ReceiveDialog from './ReceiveDialog'
+import type { Hub as HubRow, HubLot, StockSummaryRow } from '../../lib/types'
+
+const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
+
+export interface CommodityOption { id: string; code: string; name: string }
+
+/** Hubs this person can work at: every active hub for admins, their assigned hubs for hub managers. */
+async function loadHubs(isAdmin: boolean, userId: string) {
+  const [h, c, a] = await Promise.all([
+    supabase.from('hubs').select('id, code, name, district').eq('is_active', true).order('name'),
+    supabase.from('commodities').select('id, code, name').order('name'),
+    isAdmin ? Promise.resolve({ data: null, error: null })
+      : supabase.from('hub_managers').select('hub_id').eq('user_id', userId),
+  ])
+  const assigned = a.data ? new Set(a.data.map((r) => r.hub_id as string)) : null
+  return {
+    error: (h.error ?? c.error ?? a.error)?.message ?? null,
+    hubs: ((h.data ?? []) as HubRow[]).filter((x) => !assigned || assigned.has(x.id)),
+    commodities: (c.data ?? []) as CommodityOption[],
+  }
+}
+
+async function loadHub(hubId: string) {
+  const [s, l] = await Promise.all([
+    supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
+    supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
+  ])
+  return {
+    error: (s.error ?? l.error)?.message ?? null,
+    summary: (s.data ?? []) as StockSummaryRow[],
+    lots: (l.data ?? []) as HubLot[],
+  }
+}
+
+/** Per commodity: what Luba can sell, consignment, investor-held, quarantined, anything else, total. */
+function summarise(rows: StockSummaryRow[]) {
+  const by = new Map<string, { forSale: number; consignment: number; investors: number; quarantined: number; other: number; total: number }>()
+  for (const r of rows) {
+    const t = by.get(r.commodity_id) ?? { forSale: 0, consignment: 0, investors: 0, quarantined: 0, other: 0, total: 0 }
+    t.total += r.grams
+    if (r.state === 'quarantined') t.quarantined += r.grams
+    else if (r.owner_kind === 'investor') t.investors += r.grams
+    else if (r.owner_kind === 'farmer') t.consignment += r.grams
+    else if (r.state === 'available') t.forSale += r.grams
+    else t.other += r.grams
+    by.set(r.commodity_id, t)
+  }
+  return by
+}
+
+export default function Hub() {
+  const { session, hasRole } = useAuth()
+  const isAdmin = hasRole('platform_admin')
+  const userId = session?.user.id ?? ''
+  const [hubs, setHubs] = useState<HubRow[]>([])
+  const [commodities, setCommodities] = useState<CommodityOption[]>([])
+  const [hubId, setHubId] = useState('')
+  const [summary, setSummary] = useState<StockSummaryRow[]>([])
+  const [lots, setLots] = useState<HubLot[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [receiving, setReceiving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void loadHubs(isAdmin, userId).then((d) => {
+      if (!active) return
+      setError(d.error)
+      setHubs(d.hubs)
+      setCommodities(d.commodities)
+      setHubId((cur) => cur || d.hubs[0]?.id || '')
+      if (d.hubs.length === 0) setLoading(false)
+    })
+    return () => { active = false }
+  }, [isAdmin, userId])
+
+  const apply = (d: Awaited<ReturnType<typeof loadHub>>) => {
+    setError(d.error)
+    setSummary(d.summary)
+    setLots(d.lots)
+    setLoading(false)
+  }
+  const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
+
+  useEffect(() => {
+    if (!hubId) return
+    let active = true
+    void loadHub(hubId).then((d) => { if (active) apply(d) })
+    return () => { active = false }
+  }, [hubId])
+
+  const totals = useMemo(() => summarise(summary), [summary])
+  const name = (id: string) => commodities.find((c) => c.id === id)?.name ?? 'Commodity'
+  const hub = hubs.find((h) => h.id === hubId)
+
+  return (
+    <Stack spacing={3}>
+      {loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+
+      {!loading && hubs.length === 0 ? (
+        <Paper sx={{ p: 3 }}>
+          <Typography color="text.secondary">You are not assigned to a hub yet. Ask a platform admin to add you.</Typography>
+        </Paper>
+      ) : (
+        <>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
+            {hubs.length > 1 ? (
+              <TextField select label="Hub" value={hubId} onChange={(e) => setHubId(e.target.value)} sx={{ minWidth: 220 }}>
+                {hubs.map((h) => <MenuItem key={h.id} value={h.id}>{h.name}</MenuItem>)}
+              </TextField>
+            ) : (
+              <Typography variant="h2" component="h1">{hub?.name}</Typography>
+            )}
+            <Box sx={{ flex: 1 }} />
+            <Button variant="contained" onClick={() => setReceiving(true)} disabled={!hubId || commodities.length === 0}>
+              Receive delivery
+            </Button>
+          </Stack>
+
+          <section>
+            <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Stock at this hub</Typography>
+            {totals.size === 0 && !loading ? (
+              <Paper sx={{ p: 3 }}><Typography color="text.secondary">No stock recorded here yet.</Typography></Paper>
+            ) : (
+              <Paper>
+                {[...totals.entries()].map(([commodityId, t], i) => (
+                  <Box key={commodityId}>
+                    {i > 0 && <Divider />}
+                    <Box sx={{ p: 2 }}>
+                      <Stack direction="row" sx={{ alignItems: 'baseline', mb: 1 }}>
+                        <Typography sx={{ fontWeight: 600, flex: 1 }}>{name(commodityId)}</Typography>
+                        <Typography sx={{ fontWeight: 600 }}>{formatKg(t.total)}</Typography>
+                      </Stack>
+                      <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' } }}>
+                        <Figure label="Luba, for sale" grams={t.forSale} />
+                        <Figure label="Held by investors" grams={t.investors} />
+                        <Figure label="Consignment" grams={t.consignment} />
+                        <Figure label="Quarantined" grams={t.quarantined} warn={t.quarantined > 0} />
+                        {t.other > 0 && <Figure label="Reserved or in transit" grams={t.other} />}
+                      </Box>
+                    </Box>
+                  </Box>
+                ))}
+              </Paper>
+            )}
+          </section>
+
+          <section>
+            <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
+            {lots.length === 0 && !loading ? (
+              <Paper sx={{ p: 3 }}><Typography color="text.secondary">No deliveries recorded here yet.</Typography></Paper>
+            ) : (
+              <Paper>
+                {lots.map((l, i) => (
+                  <Box key={l.id}>
+                    {i > 0 && <Divider />}
+                    <Box sx={{ p: 2 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+                        <Typography sx={{ fontWeight: 600, flex: 1 }}>{name(l.commodity_id)} · {formatKg(l.delivered_grams)}</Typography>
+                        {l.arrangement === 'consignment' && <Chip size="small" label="Consignment" />}
+                        {l.still_quarantined_grams > 0 && <Chip size="small" color="warning" label={`${formatKg(l.still_quarantined_grams)} quarantined`} />}
+                      </Stack>
+                      <Typography variant="body2" color="text.secondary">
+                        {l.lot_code} · {dateTime.format(new Date(l.received_at))}
+                        {l.received_by_name ? ` · ${l.received_by_name}` : ''}
+                      </Typography>
+                      <Typography variant="body2">
+                        Accepted {formatKg(l.accepted_grams)}
+                        {l.quarantined_grams > 0 ? ` · quarantined ${formatKg(l.quarantined_grams)}` : ''}
+                        {l.rejected_grams > 0 ? ` · rejected ${formatKg(l.rejected_grams)} (${l.rejection_reason})` : ''}
+                      </Typography>
+                      {(l.farmer_name || l.quality_grade || l.farmer_price_per_kg_ugx || l.reference) && (
+                        <Typography variant="body2" color="text.secondary">
+                          {[l.farmer_name && `Farmer: ${l.farmer_name}`, l.quality_grade && `Grade ${l.quality_grade}`,
+                            l.farmer_price_per_kg_ugx && `${formatUGX(l.farmer_price_per_kg_ugx)}/kg`, l.reference && `Ref ${l.reference}`]
+                            .filter(Boolean).join(' · ')}
+                        </Typography>
+                      )}
+                    </Box>
+                  </Box>
+                ))}
+              </Paper>
+            )}
+          </section>
+        </>
+      )}
+
+      {receiving && hub && (
+        <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />
+      )}
+    </Stack>
+  )
+}
+
+function Figure({ label, grams, warn }: { label: string; grams: number; warn?: boolean }) {
+  return (
+    <Box>
+      <Typography variant="body2" color="text.secondary">{label}</Typography>
+      <Typography color={warn ? 'warning.main' : undefined}>{formatKg(grams)}</Typography>
+    </Box>
+  )
+}

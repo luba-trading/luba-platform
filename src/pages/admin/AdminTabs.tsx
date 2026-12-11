@@ -8,6 +8,7 @@ const tabs = [
   { to: '/admin/withdrawals', label: 'Withdrawals' },
   { to: '/admin/kyc', label: 'Identity checks' },
   { to: '/admin/prices', label: 'Prices' },
+  { to: '/admin/quarantine', label: 'Quarantine' },
 ] as const
 
 /** Sub-navigation shared by the admin pages, with counts of work waiting on admins. */
@@ -21,8 +22,9 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
     void Promise.all([
       supabase.from('kyc_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
-    ]).then(([k, w]) => {
-      if (active) setCounts({ '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0 })
+      supabase.rpc('list_quarantined_lots'),
+    ]).then(([k, w, q]) => {
+      if (active) setCounts({ '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0, '/admin/quarantine': q.data?.length ?? 0 })
     })
     return () => { active = false }
   }, [pathname])

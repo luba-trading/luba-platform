@@ -9,7 +9,7 @@ import type { AppRole } from '../lib/types'
  * The real enforcement is RLS and the SECURITY DEFINER functions in the database.
  * Use inside RequireAuth.
  */
-export function RequireRole({ role, children }: { role: AppRole; children: ReactNode }) {
+export function RequireRole({ role, children }: { role: AppRole | AppRole[]; children: ReactNode }) {
   const { profileReady, hasRole } = useAuth()
 
   if (!profileReady) {
@@ -19,6 +19,6 @@ export function RequireRole({ role, children }: { role: AppRole; children: React
       </Box>
     )
   }
-  if (!hasRole(role)) return <Navigate to="/" replace />
+  if (!(Array.isArray(role) ? role : [role]).some(hasRole)) return <Navigate to="/" replace />
   return <>{children}</>
 }
