@@ -7,6 +7,8 @@ export interface Rendered { subject?: string; body: string }
 
 const ugx = (v: unknown) => `UGX ${Number(v).toLocaleString('en-US')}`
 const reason = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+// Grams are the unit the ledger uses; messages lead with kilograms.
+const kg = (v: unknown) => `${(Number(v) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })} kg`
 
 interface Copy { subject: string; sms: string; email: string }
 
@@ -50,6 +52,36 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
       email: `The ${p.slot} price window has closed and these commodities have no price: ${names.join(', ')}.\n\nPublish them from Admin > Prices. Changes outside the window must be marked as an emergency with a reason.`,
     }
   },
+  collection_approved: (p) => ({
+    subject: 'Your collection is approved — code inside',
+    sms: `Luba: collect ${kg(p.grams)} of ${p.commodity}. Code ${p.code}. Bring your ID to the hub.`,
+    email: `Your collection has been approved.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nCollection code: ${p.code}${p.preferred_date ? `\nPreferred date: ${p.preferred_date}` : ''}\n\nShow this code and your ID at the hub. Give the code only to the hub staff releasing your produce. If it is entered wrongly five times the request locks and you will need to contact support.`,
+  }),
+  collection_rejected: (p) => ({
+    subject: 'Your collection request was declined',
+    sms: `Luba: your collection of ${kg(p.grams)} ${p.commodity} was declined${reason(p.reason) ? `: ${reason(p.reason)}` : ''}. Your stock is still yours.`,
+    email: `Your collection request for ${kg(p.grams)} of ${p.commodity} was declined.${reason(p.reason) ? `\n\nReason: ${reason(p.reason)}` : ''}\n\nThe stock remains in your holdings and can be collected on a new request.`,
+  }),
+  collection_released: (p) => ({
+    subject: 'Your produce has been collected',
+    sms: `Luba: ${kg(p.grams)} of ${p.commodity} has been released to you.`,
+    email: `Your collection is complete: ${kg(p.grams)} of ${p.commodity} has been released at the hub. These kilograms are no longer part of your holdings.`,
+  }),
+  collection_locked: (p) => ({
+    subject: 'Your collection code was entered wrongly',
+    sms: `Luba: your collection of ${kg(p.grams)} ${p.commodity} is locked after 5 wrong codes. Contact support.`,
+    email: `Your collection of ${kg(p.grams)} of ${p.commodity} has been locked because the release code was entered incorrectly five times.\n\nYour stock is safe and unchanged. Contact support to unlock the collection; staff will check the request before releasing anything.`,
+  }),
+  trade_buy: (p) => ({
+    subject: `You bought ${kg(p.grams)} of ${p.commodity}`,
+    sms: `Luba: bought ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Paid ${ugx(p.net_ugx)}. Ref ${p.receipt_ref}.`,
+    email: `Your purchase is complete.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nValue: ${ugx(p.gross_ugx)}\nTransaction fee: ${ugx(p.fee_ugx)}\nTotal taken from your wallet: ${ugx(p.net_ugx)}\n\nReceipt: ${p.receipt_ref}\n\nThe produce is stored in your name at the hub and appears in your holdings.`,
+  }),
+  trade_sell: (p) => ({
+    subject: `You sold ${kg(p.grams)} of ${p.commodity}`,
+    sms: `Luba: sold ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Credited ${ugx(p.net_ugx)}. Ref ${p.receipt_ref}.`,
+    email: `Your sale is complete.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nValue: ${ugx(p.gross_ugx)}\nTransaction fee: ${ugx(p.fee_ugx)}\nCredited to your wallet: ${ugx(p.net_ugx)}\n\nReceipt: ${p.receipt_ref}`,
+  }),
   withdrawal_failed: (p) => ({
     subject: 'Your withdrawal could not be completed',
     sms: `Luba: your withdrawal of ${ugx(p.amount_ugx)} could not be completed. The money is back in your wallet.`,

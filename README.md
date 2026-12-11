@@ -44,6 +44,7 @@ npx --yes supabase@2.114.0 db push
 | `20261211240300_storage_charge_types` | Adds the `storage_charge` money entry / account type (own migration, like `withdrawal_account_type`) |
 | `20261211240400_storage_loss_cost_basis` | Cost basis for investor holdings (`lot_costs`, `lot_cost_movements`, `lot_cost_balances`), the daily storage loss job (`post_storage_loss`, `post_daily_storage_loss`), the monthly storage charge (`post_storage_charges`), exceptional-loss posting, and `get_investor_portfolio()` with realised / unrealised P&L |
 | `20261211240500_schedules` | pg_cron jobs: price alerts (5 min), storage loss (daily), storage charges (monthly), and the notification dispatcher (1 min, once Vault secrets exist) |
+| `20261211240600_collection_trade_notifications` | Collection code, approval, release and lockout by SMS/email; trade confirmations with a derived receipt reference (`receipt_ref`, `LB-YYMMDD-NNNNNN`); `get_my_receipts()` |
 
 Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`. Ledger, lot, price-history and audit tables are append-only.
 
