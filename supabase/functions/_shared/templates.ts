@@ -52,6 +52,11 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
       email: `The ${p.slot} price window has closed and these commodities have no price: ${names.join(', ')}.\n\nPublish them from Admin > Prices. Changes outside the window must be marked as an emergency with a reason.`,
     }
   },
+  price_published: (p) => ({
+    subject: `${p.commodity} price updated`,
+    sms: `Luba: ${p.commodity} price now ${ugx(p.buy_price_per_kg_ugx)}/kg (buy) ${ugx(p.sell_price_per_kg_ugx)}/kg (sell).`,
+    email: `A new ${p.commodity} price has been published.\n\nBuy price: ${ugx(p.buy_price_per_kg_ugx)} per kg\nSell price: ${ugx(p.sell_price_per_kg_ugx)} per kg\nPublished: ${p.published_at ?? ''}\n\nOpen the Market page to see current prices.`,
+  }),
   collection_approved: (p) => ({
     subject: 'Your collection is approved — code inside',
     sms: `Luba: collect ${kg(p.grams)} of ${p.commodity}. Code ${p.code}. Bring your ID to the hub.`,
