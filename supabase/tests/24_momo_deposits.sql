@@ -39,12 +39,17 @@ select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 900
 select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 50000, 'MTN', '12345')$$,
   '%not a Ugandan Mobile Money number%', 'a nonsense number is refused');
 
-select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 50000, 'AIRTEL', '0772123456')$$,
-  '%does not look like a AIRTEL number%', 'an MTN number cannot be paid from as Airtel');
+select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 50000, 'VODAFONE', '0772123456')$$,
+  '%Choose MTN or Airtel%', 'only the two networks that exist here are accepted');
 
--- Wrong network the other way: 075 is Airtel, not MTN.
-select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 50000, 'MTN', '0752123456')$$,
-  '%does not look like a MTN number%', 'an Airtel number cannot be paid from as MTN');
+-- Every Ugandan mobile number starts 2567, so the network cannot be told from the
+-- prefix. An earlier check tried, and refused every Airtel number.
+select tests.act_as(4);
+select public.initiate_momo_deposit(gen_random_uuid(), 50000, 'AIRTEL', '0752123456') as dair \gset
+select tests.eq((select momo_number from public.momo_deposit_intents where id = :'dair'::uuid),
+  '256752123456', 'an Airtel number can start a deposit as Airtel');
+select public.cancel_momo_deposit(:'dair'::uuid);
+select tests.act_as(2);
 
 -- ---------------------------------------------------------------------
 -- 2. The callback arrives and matches
@@ -74,7 +79,6 @@ select tests.eq((select tests.balance(2))::bigint, 50000::bigint, 'and does not 
 -- ---------------------------------------------------------------------
 select tests.act_as(2);
 select public.initiate_momo_deposit(gen_random_uuid(), 30000, 'MTN', '0772123456') as d2 \gset
-\echo DEBUG d1=:d1 d2=:d2
 select tests.act_super();
 select public.reconcile_momo_deposit('MTN', 'MP240002', 30000, '256772123456', null, null);
 select tests.eq((select status::text from public.momo_deposit_intents where id = :'d2'::uuid),
@@ -150,6 +154,11 @@ select tests.raises(format($$select public.resolve_unmatched_deposit(%L::uuid, t
     (select id from public.unmatched_momo_deposits where provider_reference = 'MP240005')),
   '%Say where this money came from%', 'placing money requires a written reason');
 
+-- An admin cannot place money into their own wallet.
+select tests.raises(format($$select public.resolve_unmatched_deposit(%L::uuid, tests.uid(1), 'for me')$$,
+    (select id from public.unmatched_momo_deposits where provider_reference = 'MP240005')),
+  '%own wallet%', 'an admin cannot place unmatched money into their own wallet');
+
 -- Credit it to the investor it turned out to belong to.
 select public.resolve_unmatched_deposit(
   (select id from public.unmatched_momo_deposits where provider_reference = 'MP240005'),
@@ -177,14 +186,19 @@ select public.resolve_unmatched_deposit(
   (select id from public.unmatched_momo_deposits where provider_reference = 'MP240004'),
   null, 'Nobody claimed it; refunding through the aggregator') as u2 \gset
 select tests.act_super();
--- The money still sits at the aggregator, so it is a debit to clearing and a credit
--- to suspense until the refund goes out — the platform's own books stay honest about
--- whose money it is holding.
+-- The cash is at the aggregator but was never in the ledger, so parking it records
+-- it: a debit to clearing (what the aggregator holds) and a credit to suspense
+-- (money held for someone else until the refund goes out).
 select tests.eq((select l.debit from public.journal_lines l
   where l.entry_id = (select journal_entry_id from public.unmatched_momo_deposits
                        where provider_reference = 'MP240004')
+    and l.account_id = public._system_account('momo_clearing'::public.money_account_type))::bigint,
+  10000::bigint, 'unclaimed money is debited to clearing, so clearing matches the aggregator');
+select tests.eq((select l.credit from public.journal_lines l
+  where l.entry_id = (select journal_entry_id from public.unmatched_momo_deposits
+                       where provider_reference = 'MP240004')
     and l.account_id = public._system_account('suspense'::public.money_account_type))::bigint,
-  10000::bigint, 'unclaimed money lands in suspense, so the books still balance');
+  10000::bigint, 'and credited to suspense, so the books show it is held for someone else');
 select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240004'),
   'Quoted reference LB00000099999 does not match a deposit waiting for payment',
   'the original reason is kept as history');
@@ -209,9 +223,33 @@ select tests.eq((select status::text from public.momo_deposit_intents where id =
 select public.reconcile_momo_deposit('MTN', 'MP240009', 11000, '256772123456', null,
   (select reference from public.momo_deposit_intents where id = :'d6'::uuid));
 select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240009'),
-  'Quoted reference ' || (select reference from public.momo_deposit_intents where id = :'d6'::uuid)
-    || ' does not match a deposit waiting for payment',
-  'a late payment goes to the queue instead of being lost');
+  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d6'::uuid)
+    || ' expired on ' || (select to_char(expires_at at time zone 'Africa/Kampala', 'DD Mon YYYY')
+                            from public.momo_deposit_intents where id = :'d6'::uuid),
+  'a late payment goes to the queue, and says the deposit had expired');
+
+-- Expiry is the clock, not the sweeper: a deposit past its time is refused even when
+-- the job that marks it expired has not run yet.
+select tests.act_as(2);
+select public.initiate_momo_deposit(gen_random_uuid(), 9000, 'MTN', '0772123456') as d7 \gset
+select tests.act_super();
+update public.momo_deposit_intents set expires_at = now() - interval '2 hours' where id = :'d7'::uuid;
+select coalesce(public.reconcile_momo_deposit('MTN', 'MP240010', 9000, '256772123456', null,
+    (select reference from public.momo_deposit_intents where id = :'d7'::uuid))::text, 'none') as late7 \gset
+select tests.ok(:'late7' = 'none', 'a deposit past its time is not credited before the sweeper runs');
+select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240010'),
+  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d7'::uuid)
+    || ' expired on ' || (select to_char(expires_at at time zone 'Africa/Kampala', 'DD Mon YYYY')
+                            from public.momo_deposit_intents where id = :'d7'::uuid),
+  'and the queue says why');
+
+-- A second payment quoting a deposit that is already paid is not credited twice.
+select coalesce(public.reconcile_momo_deposit('MTN', 'MP240011', 50000, '256772123456', null,
+    (select reference from public.momo_deposit_intents where id = :'d1'::uuid))::text, 'none') as dup1 \gset
+select tests.ok(:'dup1' = 'none', 'a second payment quoting a paid deposit is not credited');
+select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240011'),
+  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d1'::uuid) || ' was already paid',
+  'and the queue says it was already paid');
 
 -- ---------------------------------------------------------------------
 -- 7. Who sees what, and the switch
@@ -225,6 +263,8 @@ select tests.raises($$select * from public.list_unmatched_deposits()$$,
   '%Not allowed%', 'and cannot see the unmatched queue, which holds other people''s numbers');
 
 select tests.act_as(1);
+select tests.raises($$select public.update_platform_settings('{"momo_deposit_min_ugx": 6000000}'::jsonb, 'typo')$$,
+  '%momo_deposit_min_le_max%', 'the smallest deposit cannot be set above the largest');
 select public.update_platform_settings('{"deposits_enabled": false}'::jsonb, 'pausing deposits');
 select tests.act_as(2);
 select tests.raises($$select public.initiate_momo_deposit(gen_random_uuid(), 20000, 'MTN', '0772123456')$$,

@@ -6,7 +6,7 @@ import {
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import { useStatement, monthKey } from '../lib/useStatement'
 import { useAuth } from '../auth/AuthProvider'
-import { formatKg, formatUGX } from '../lib/format'
+import { dateOnly, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
 import type { JournalEntryType, StatementMoneyRow, StatementStockRow } from '../lib/types'
 

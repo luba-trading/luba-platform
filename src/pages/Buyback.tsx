@@ -10,7 +10,7 @@ import { dateOnly, dateTime, formatKg, formatUGX, kgToGrams, valueOf } from '../
 import { brand } from '../theme'
 import type { BuybackArrangementPref, MyBuyback } from '../lib/types'
 
-const when = (iso: string | null, whole = false) => (iso ? (whole ? dateOnly : dateTime).format(new Date(iso)) : '—')
+const when = (iso: string | null, whole = false) => (iso ? (whole ? dateOnly : dateTime)(iso) : '—')
 
 /** What a holding the investor could sell back looks like, as the market screen sees it. */
 interface Holding { hubId: string; hubName: string; commodityId: string; commodityName: string; grams: number }
