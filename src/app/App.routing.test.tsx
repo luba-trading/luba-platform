@@ -13,7 +13,7 @@ vi.mock('../auth/AuthProvider', () => ({
   }),
 }))
 vi.mock('../auth/idle', () => ({
-  useIdleSignOut: vi.fn(), takeIdleSignOutFlag: () => false, markActive: vi.fn(), clearActivity: vi.fn(), IDLE_MINUTES: 15,
+  useIdleSignOut: vi.fn(), takeIdleSignOutFlag: () => false, peekIdleSignOutFlag: () => false, markActive: vi.fn(), clearActivity: vi.fn(), IDLE_MINUTES: 15,
 }))
 vi.mock('../pages/Dashboard', () => ({ default: () => <p>DASHBOARD</p> }))
 vi.mock('../pages/Market', () => ({ default: () => <p>MARKET</p> }))

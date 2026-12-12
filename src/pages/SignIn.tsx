@@ -42,6 +42,11 @@ export default function SignIn() {
   const verify = async () => {
     setBusy(true)
     setError(null)
+    // Stamp activity before verifying, not after. The new session exists the moment
+    // verifyOtp emits SIGNED_IN, which is before it returns, and the inactivity check
+    // starts then. A leftover time from an earlier session would otherwise read as
+    // hours of idleness and sign this one out straight away.
+    markActive()
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim().toLowerCase(),
       token: code.trim(),

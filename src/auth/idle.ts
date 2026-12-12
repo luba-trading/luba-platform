@@ -18,6 +18,11 @@ export function clearActivity() {
   try { localStorage.removeItem(LAST_ACTIVE_KEY) } catch { /* storage unavailable */ }
 }
 
+/** True while an inactivity sign-out is waiting to be explained on the sign-in screen. Does not consume it. */
+export function peekIdleSignOutFlag(): boolean {
+  try { return sessionStorage.getItem(SIGNED_OUT_FLAG) === '1' } catch { return false }
+}
+
 /** True once, on the sign-in screen, after an inactivity sign-out. */
 export function takeIdleSignOutFlag(): boolean {
   try {

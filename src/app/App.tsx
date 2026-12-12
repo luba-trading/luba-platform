@@ -16,6 +16,7 @@ import { theme, brand } from '../theme'
 import { restrictionPhrase } from '../lib/accountStatus'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
+import { peekIdleSignOutFlag } from '../auth/idle'
 import { RequireRole } from '../auth/RequireRole'
 import SignIn from '../pages/SignIn'
 import Dashboard from '../pages/Dashboard'
@@ -146,7 +147,10 @@ function RootRoute() {
   if (loading) {
     return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>
   }
-  return session ? guarded(<Dashboard />) : <LandingPage />
+  if (session) return guarded(<Dashboard />)
+  // Signed out for inactivity: say so on the sign-in screen, as every page did before
+  // there was a landing page. Anyone else signed out sees the landing page.
+  return peekIdleSignOutFlag() ? <Navigate to="/sign-in" replace /> : <LandingPage />
 }
 
 export default function App() {
