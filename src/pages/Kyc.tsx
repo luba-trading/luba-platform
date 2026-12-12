@@ -131,16 +131,24 @@ export default function Kyc() {
   const needsPhone = !profile?.phone
   const phoneValue = normalisePhone(phone)
 
-  const ready =
-    fullName.trim().length >= 3 &&
-    (!needsPhone || phoneValue !== null) &&
-    dob !== '' && dob <= latestAdultBirthDate() &&
-    idNumberValid &&
-    address.trim().length >= 5 &&
-    kinName.trim().length >= 3 &&
-    PHONE_RE.test(kinPhoneValue) &&
-    !!files[idDocType] &&
-    (!corporate || (orgName.trim() !== '' && orgReg.trim() !== '' && !!files.certificate_of_incorporation))
+  // Everything still blocking the button, in the order the page asks for it, so the
+  // investor is told what to fix instead of facing a button that will not respond.
+  const tooYoung = dob !== '' && dob > latestAdultBirthDate()
+  const missing = [
+    fullName.trim().length < 3 && (corporate ? 'Representative’s full legal name' : 'Full legal name'),
+    dob === '' && (corporate ? 'Representative’s date of birth' : 'Date of birth'),
+    tooYoung && 'A date of birth that makes you 18 or older',
+    needsPhone && phoneValue === null && 'Your phone number',
+    address.trim().length < 5 && 'Physical address',
+    corporate && orgName.trim() === '' && 'Organisation name',
+    corporate && orgReg.trim() === '' && 'Registration number',
+    corporate && !files.certificate_of_incorporation && 'Certificate of incorporation (upload)',
+    !idNumberValid && (idKind === 'nin' ? 'NIN (14 letters and numbers)' : 'Passport number (6 to 12 letters and numbers)'),
+    !files[idDocType] && (idKind === 'nin' ? 'National ID, front (upload)' : 'Passport photo page (upload)'),
+    kinName.trim().length < 3 && 'Next of kin’s name',
+    !PHONE_RE.test(kinPhoneValue) && 'Next of kin’s phone number',
+  ].filter((m): m is string => typeof m === 'string')
+  const ready = missing.length === 0
 
   const submit = async () => {
     if (!userId) return
@@ -244,9 +252,17 @@ export default function Kyc() {
             <FormControlLabel value="corporate" control={<Radio />} label="Company or organisation" disabled={busy} />
           </RadioGroup>
 
-          <TextField label="Full legal name" value={fullName} onChange={(e) => setFullName(e.target.value)}
-            helperText="Exactly as it appears on your ID." disabled={busy} />
-          <TextField label="Date of birth" type="date" value={dob} onChange={(e) => setDob(e.target.value)}
+          {corporate && (
+            <Typography variant="body2" color="text.secondary">
+              For a company, the details in this section are for the person applying on its
+              behalf. The organisation’s own details come next.
+            </Typography>
+          )}
+
+          <TextField label={corporate ? 'Representative’s full legal name' : 'Full legal name'}
+            value={fullName} onChange={(e) => setFullName(e.target.value)}
+            helperText={corporate ? 'Exactly as it appears on their ID.' : 'Exactly as it appears on your ID.'} disabled={busy} />
+          <TextField label={corporate ? 'Representative’s date of birth' : 'Date of birth'} type="date" value={dob} onChange={(e) => setDob(e.target.value)}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: latestAdultBirthDate() } }}
             error={dob !== '' && dob > latestAdultBirthDate()}
             helperText={dob !== '' && dob > latestAdultBirthDate() ? 'You must be 18 or older to invest.' : ' '}
@@ -335,6 +351,11 @@ export default function Kyc() {
         <Button variant="contained" size="large" disabled={busy || !ready} onClick={() => void submit()}>
           {busy ? 'Submitting…' : 'Submit for review'}
         </Button>
+        {!busy && !ready && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }} role="status">
+            Still needed: {missing.join(', ')}.
+          </Typography>
+        )}
       </Box>
     </Stack>
   )
