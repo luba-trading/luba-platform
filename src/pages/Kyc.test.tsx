@@ -27,17 +27,20 @@ function slotInput(label: RegExp) {
   if (!input) throw new Error(`no upload slot for ${label}`)
   return input as HTMLInputElement
 }
+/** Sets a field's value in one step. Typing it key by key is what made these tests slow. */
+const fill = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' })
 
-async function fillRepresentative(user: ReturnType<typeof userEvent.setup>, corporate: boolean) {
-  await user.type(screen.getByLabelText(corporate ? 'Representative’s full legal name' : 'Full legal name'), 'Aelle Okello')
-  fireEvent.change(screen.getByLabelText(corporate ? 'Representative’s date of birth' : 'Date of birth'), { target: { value: '1990-05-10' } })
-  await user.type(screen.getByLabelText('Your phone number'), '0772123456')
-  await user.type(screen.getByLabelText('Physical address'), 'Plot 4, Mbale')
-  await user.type(screen.getByLabelText('NIN'), 'CM12345678ABCD')
+function fillRepresentative(corporate: boolean) {
+  fill(corporate ? 'Representative’s full legal name' : 'Full legal name', 'Aelle Okello')
+  fill(corporate ? 'Representative’s date of birth' : 'Date of birth', '1990-05-10')
+  fill('Your phone number', '0772123456')
+  fill('Physical address', 'Plot 4, Mbale')
+  fill('NIN', 'CM12345678ABCD')
   fireEvent.change(slotInput(/^National ID, front/), { target: { files: [pdf('id-front.pdf')] } })
-  await user.type(screen.getAllByLabelText('Full name').at(-1)!, 'Next Kin')
-  await user.type(screen.getByLabelText('Phone number'), '0711000000')
+  fireEvent.change(screen.getAllByLabelText('Full name').at(-1)!, { target: { value: 'Next Kin' } })
+  fill('Phone number', '0711000000')
 }
 
 function setup() {
@@ -84,7 +87,7 @@ describe('KYC form: telling the applicant what is missing', () => {
     await user.click(screen.getByLabelText('Company or organisation'))
     expect(stillNeeded()).toContain('Organisation name')
 
-    await user.type(screen.getByLabelText('Organisation name'), 'Gero Smoove Ltd')
+    fill('Organisation name', 'Gero Smoove Ltd')
     expect(stillNeeded()).not.toContain('Organisation name')
     expect(stillNeeded()).toContain('Registration number')
 
@@ -106,11 +109,11 @@ describe('KYC form: telling the applicant what is missing', () => {
   it('enables the button, and removes the list, once a company application is complete', async () => {
     const user = setup()
     await user.click(screen.getByLabelText('Company or organisation'))
-    await fillRepresentative(user, true)
+    fillRepresentative(true)
     expect(submitButton()).toBeDisabled() // organisation details still missing
 
-    await user.type(screen.getByLabelText('Organisation name'), 'Gero Smoove Ltd')
-    await user.type(screen.getByLabelText('Registration number'), '80020012345678')
+    fill('Organisation name', 'Gero Smoove Ltd')
+    fill('Registration number', '80020012345678')
     fireEvent.change(slotInput(/^Certificate of incorporation/), { target: { files: [pdf('cert.pdf')] } })
 
     expect(submitButton()).toBeEnabled()
@@ -122,9 +125,9 @@ describe('KYC form: submitting a company', () => {
   it('uploads the certificate and sends the organisation and representative details', async () => {
     const user = setup()
     await user.click(screen.getByLabelText('Company or organisation'))
-    await fillRepresentative(user, true)
-    await user.type(screen.getByLabelText('Organisation name'), 'Gero Smoove Ltd')
-    await user.type(screen.getByLabelText('Registration number'), '80020012345678')
+    fillRepresentative(true)
+    fill('Organisation name', 'Gero Smoove Ltd')
+    fill('Registration number', '80020012345678')
     fireEvent.change(slotInput(/^Certificate of incorporation/), { target: { files: [pdf('cert.pdf')] } })
 
     await user.click(submitButton())
@@ -151,7 +154,7 @@ describe('KYC form: submitting a company', () => {
   it('shows the server’s reason when the submission is refused', async () => {
     sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'You already have a submission waiting for review' } })
     const user = setup()
-    await fillRepresentative(user, false)
+    fillRepresentative(false)
 
     await user.click(submitButton())
 

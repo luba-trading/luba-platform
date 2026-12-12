@@ -1,6 +1,6 @@
 import { BrowserRouter, Link as RouterLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Container, CssBaseline,
+  Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, CircularProgress, Container, CssBaseline,
   Paper, ThemeProvider, Toolbar, Typography, useMediaQuery,
 } from '@mui/material'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -39,6 +39,7 @@ import AdminUsers from '../pages/admin/Users'
 import AdminReports from '../pages/admin/Reports'
 import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
+import LandingPage from '../pages/LandingPage'
 
 // The bar stays at three investor tabs so hub and admin roles can add theirs
 // without crowding a small phone. Portfolio and Receipts are reached from Home
@@ -120,6 +121,18 @@ const guarded = (page: ReactNode) => <RequireAuth><Shell>{page}</Shell></Require
 const adminOnly = (page: ReactNode) =>
   guarded(<RequireRole role="platform_admin"><AdminTabs>{page}</AdminTabs></RequireRole>)
 
+/**
+ * The root URL is public for signed-out visitors and remains the dashboard
+ * entry point for existing signed-in users. This preserves old bookmarks.
+ */
+function RootRoute() {
+  const { session, loading } = useAuth()
+  if (loading) {
+    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>
+  }
+  return session ? guarded(<Dashboard />) : <LandingPage />
+}
+
 export default function App() {
   return (
     <ThemeProvider theme={theme}>
@@ -127,8 +140,15 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<RootRoute />} />
             <Route path="/sign-in" element={<SignIn />} />
-            <Route path="/" element={guarded(<Dashboard />)} />
+            <Route path="/login" element={<Navigate to="/sign-in" replace />} />
+            <Route path="/register" element={<SignIn />} />
+            <Route path="/app" element={<Navigate to="/" replace />} />
+            <Route path="/about" element={<LandingPage />} />
+            <Route path="/how-it-works" element={<LandingPage />} />
+            <Route path="/commodities" element={<LandingPage />} />
+            <Route path="/contact" element={<LandingPage />} />
             <Route path="/market" element={guarded(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />

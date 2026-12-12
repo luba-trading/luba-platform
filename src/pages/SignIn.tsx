@@ -10,6 +10,7 @@ export default function SignIn() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const isRegister = location.pathname === '/register'
 
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -54,7 +55,7 @@ export default function SignIn() {
         <Stack spacing={2.5}>
           <div>
             <Typography variant="h1">Luba</Typography>
-            <Typography color="text.secondary">Buy, store and sell real farm produce.</Typography>
+            <Typography color="text.secondary">{isRegister ? 'Create your Luba account to access the marketplace.' : 'Buy, store and sell real farm produce.'}</Typography>
           </div>
 
           {idleSignedOut && !error && (
@@ -75,7 +76,7 @@ export default function SignIn() {
                 autoFocus
               />
               <Button variant="contained" size="large" disabled={busy || !email.includes('@')} onClick={sendCode}>
-                Send sign-in code
+                {isRegister ? 'Create account' : 'Send sign-in code'}
               </Button>
             </>
           ) : (

@@ -10,5 +10,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Form tests render MUI and run nine files in parallel; a slow laptop needs room.
+    testTimeout: 20_000,
   },
 })
