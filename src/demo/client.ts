@@ -122,6 +122,10 @@ function createDemoClient() {
 
     rpc: (name: string, args: Record<string, unknown> = {}) => {
       switch (name) {
+        // Demo figures only.
+        case 'public_price_board':
+          return { data: [['Maize', 2050, 1950, 2000], ['Beans', 2550, 2400, 2600], ['Groundnuts', 5200, 4900, 5100], ['Rice', 3800, 3600, 3800], ['Coffee', 12500, 11900, 12200]]
+            .map(([name, buy, sell, prev]) => ({ code: name, name, buy_price_per_kg_ugx: buy, sell_price_per_kg_ugx: sell, previous_buy_price_per_kg_ugx: prev, published_at: new Date().toISOString() })), error: null }
         case 'get_available_stock':
           return ok(f.stock)
         case 'get_my_wallet_balance':

@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import LandingPage from './LandingPage'
+
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    rpc: () => Promise.resolve({
+      data: [{ code: 'MZE', name: 'Maize', buy_price_per_kg_ugx: 2050, sell_price_per_kg_ugx: 1950, previous_buy_price_per_kg_ugx: 2000, published_at: '2026-12-12T06:00:00Z' }],
+    }),
+  },
+}))
 
 function setup(path = '/') {
   return render(<MemoryRouter initialEntries={[path]}><LandingPage /></MemoryRouter>)
@@ -28,6 +36,12 @@ describe('LandingPage', () => {
     for (const id of ['about', 'how-it-works', 'commodities', 'contact']) {
       expect(container.querySelector(`#${id}`), `#${id}`).not.toBeNull()
     }
+  })
+
+  it('shows published prices and no figures for unpriced commodities', async () => {
+    setup()
+    expect(await screen.findByRole('row', { name: /Maize 2,050 1,950 Up 50/ })).toBeTruthy()
+    expect(screen.getByRole('row', { name: /^Coffee – – –$/ })).toBeTruthy()
   })
 
   it('has exactly one h1', () => {

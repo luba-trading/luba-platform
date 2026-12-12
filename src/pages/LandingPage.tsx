@@ -11,6 +11,7 @@ import {
   Typography, useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
+import PriceBoard from './PriceBoard'
 
 const green = '#123D2D'
 const greenMid = '#246447'
@@ -55,6 +56,8 @@ const commodities = [
   { name: 'Beans', image: '/images/beans.jpg' },
   { name: 'Groundnuts', image: '/images/groundnuts.jpg' },
   { name: 'Rice', image: '/images/rice.jpg' },
+  // Unsplash License; Michael Starkie, taken in Kampala.
+  { name: 'Coffee', image: 'https://images.unsplash.com/photo-1741012253421-365cf4c78083?auto=format&fit=crop&w=800&h=600&q=80' },
 ]
 
 function Header() {
@@ -174,6 +177,8 @@ export default function LandingPage() {
         <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 7, bgcolor: gold }} />
       </Box>
 
+      <PriceBoard names={commodities.map((c) => c.name)} />
+
       <Box sx={{ bgcolor: cream, py: { xs: 7, md: 10 } }}>
         <Container maxWidth="lg" id="about">
           <Box sx={{ maxWidth: 720, mb: 5 }}>
@@ -229,7 +234,7 @@ export default function LandingPage() {
           </Typography>
           <Grid container spacing={{ xs: 2, md: 3 }}>
             {commodities.map((c) => (
-              <Grid key={c.name} size={{ xs: 6, md: 3 }}>
+              <Grid key={c.name} size={{ xs: 6, md: 'grow' }}>
                 <Paper sx={{ overflow: 'hidden', borderRadius: 3 }}>
                   <Box component="img" src={c.image} alt="" loading="lazy"
                     sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
