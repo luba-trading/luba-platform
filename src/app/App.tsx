@@ -32,6 +32,7 @@ import Referrals from '../pages/Referrals'
 import AdminReferrals from '../pages/admin/Referrals'
 import BulkOffers from '../pages/BulkOffers'
 import AdminBulkOffers from '../pages/admin/BulkOffers'
+import AdminTransfers from '../pages/admin/Transfers'
 import AuditorPortal from '../pages/auditor/AuditorPortal'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
@@ -189,6 +190,7 @@ export default function App() {
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
             <Route path="/admin/website" element={adminOnly(<AdminWebsite />)} />
             <Route path="/admin/referrals" element={adminOnly(<AdminReferrals />)} />
+            <Route path="/admin/transfers" element={adminOnly(<AdminTransfers />)} />
             <Route path="/admin/bulk-offers" element={adminOnly(<AdminBulkOffers />)} />
             <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />

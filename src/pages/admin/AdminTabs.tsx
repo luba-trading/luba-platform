@@ -9,6 +9,7 @@ const tabs = [
   { to: '/admin/buyback', label: 'Buy-backs' },
   { to: '/admin/collections', label: 'Collections' },
   { to: '/admin/farmers', label: 'Farmers' },
+  { to: '/admin/transfers', label: 'Transfers' },
   { to: '/admin/referrals', label: 'Referrals' },
   { to: '/admin/bulk-offers', label: 'Bulk offers' },
   { to: '/admin/kyc', label: 'Identity checks' },
@@ -36,7 +37,8 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
       supabase.rpc('list_role_change_requests', { _pending_only: true }),
       supabase.rpc('list_buyback_queue'),
       supabase.from('bulk_purchase_offers').select('id', { count: 'exact', head: true }).in('status', ['pending', 'under_review']),
-    ]).then(([k, w, q, c, rr, bb, bo]) => {
+      supabase.from('hub_transfers').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
+    ]).then(([k, w, q, c, rr, bb, bo, tr]) => {
       if (active) setCounts({
         '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0,
         '/admin/quarantine': q.data?.length ?? 0, '/admin/collections': c.count ?? 0,
@@ -44,6 +46,7 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
         // Only open requests: a quoted one is waiting on the investor, not on an admin.
         '/admin/buyback': (bb.data as { status?: string }[] | null)?.filter((r) => r.status === 'open').length ?? 0,
         '/admin/bulk-offers': bo.count ?? 0,
+        '/admin/transfers': tr.count ?? 0,
       })
     })
     return () => { active = false }

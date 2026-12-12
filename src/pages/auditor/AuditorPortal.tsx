@@ -12,7 +12,7 @@ export default function AuditorPortal() {
       <Box>
         <Typography variant="h3" component="h1">Auditor portal</Typography>
         <Typography variant="body2" color="text.secondary">
-          Read-only access to platform reports, transaction logs, KYC audit trail, and notification dispatch records.
+          Read-only access to platform reports, transaction and stock movement logs, farmer settlements, KYC audit trail, notification dispatch records, and executive summaries.
         </Typography>
       </Box>
       <Alert severity="info">
