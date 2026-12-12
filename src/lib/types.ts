@@ -288,6 +288,50 @@ export interface HubCollection {
   created_at: string
 }
 
+export type HubTransferStatus =
+  | 'requested'
+  | 'approved'
+  | 'in_transit'
+  | 'partially_received'
+  | 'received'
+  | 'cancelled'
+
+export interface HubTransfer {
+  id: string
+  client_request_id: string
+  source_hub_id: string
+  source_hub_code: string
+  source_hub_name: string
+  destination_hub_id: string
+  destination_hub_code: string
+  destination_hub_name: string
+  commodity_id: string
+  commodity_code: string
+  commodity_name: string
+  owner_kind: StockOwnerKind
+  owner_id: string | null
+  requested_grams: number
+  dispatched_grams: number
+  received_grams: number
+  discrepancy_grams: number
+  status: HubTransferStatus
+  reference: string | null
+  note: string | null
+  receipt_note: string | null
+  receipt_condition: string | null
+  requested_by: string
+  requested_at: string
+  approved_by: string | null
+  approved_at: string | null
+  dispatched_by: string | null
+  dispatched_at: string | null
+  received_by: string | null
+  received_at: string | null
+  cancelled_by: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+}
+
 /**
  * One commodity as `get_investor_portfolio()` reports it: what is held, what it
  * cost, what it is worth at the latest sell price, and the profit that is only
@@ -494,6 +538,57 @@ export interface BulkOfferReportRow {
   notes: string | null
   admin_note: string | null
   decided_at: string | null
+}
+
+export interface StockMovementReportRow {
+  day: string
+  hub_id: string
+  commodity_id: string
+  movement_type: string
+  owner_kind: string
+  state: string
+  movements: number
+  grams_in: number
+  grams_out: number
+}
+
+export interface FarmerSettlementReportRow {
+  farmer_id: string
+  farmer_name: string
+  farmer_phone: string | null
+  lots_received: number
+  outright_lots: number
+  consignment_lots: number
+  delivered_grams: number
+  accepted_grams: number
+  rejected_grams: number
+  quarantined_grams: number
+  payouts_paid_ugx: number
+  payouts_paid_count: number
+  payouts_pending_ugx: number
+  last_delivery_at: string | null
+}
+
+export interface ExecutiveSummaryRow {
+  period_from: string
+  period_to: string
+  total_investors: number
+  new_investors: number
+  kyc_pending: number
+  kyc_approved: number
+  deposits_approved_count: number
+  deposits_approved_ugx: number
+  withdrawals_paid_count: number
+  withdrawals_paid_ugx: number
+  trades_count: number
+  trade_buy_grams: number
+  trade_sell_grams: number
+  trade_gross_ugx: number
+  trade_fees_ugx: number
+  revenue_ugx: number
+  inventory_grams: number
+  active_commodities: number
+  active_hubs: number
 }
 
 /**

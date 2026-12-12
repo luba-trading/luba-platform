@@ -143,6 +143,16 @@ function createDemoClient() {
           return ok(f.hubStockSummary)
         case 'list_hub_lots':
           return ok(f.hubLots)
+        case 'list_hub_transfers':
+          return ok([])
+        case 'request_hub_transfer':
+        case 'approve_hub_transfer':
+        case 'dispatch_hub_transfer':
+          return ok(null)
+        case 'receive_hub_transfer':
+        case 'close_hub_transfer_discrepancy':
+        case 'cancel_hub_transfer':
+          return ok(null)
         case 'list_hub_collections':
           return ok(f.hubCollections)
         case 'list_hub_consignment_payables':
@@ -250,7 +260,6 @@ function createDemoClient() {
         // --- bulk buyer offers (demo stubs) ---
         case 'get_my_bulk_offers':
         case 'admin_list_bulk_offers':
-        case 'report_bulk_offers':
           return ok([])
         case 'submit_bulk_offer':
         case 'cancel_bulk_offer':
@@ -259,7 +268,12 @@ function createDemoClient() {
         // --- auditor / reports exports (demo stubs) ---
         case 'report_transaction_log':
         case 'report_notification_dispatch':
+        case 'report_stock_movements':
+        case 'report_farmer_settlements':
+        case 'report_bulk_offers':
           return ok([])
+        case 'report_executive_summary':
+          return ok([{ period_from: '2026-01-01', period_to: '2026-01-31', total_investors: 0, new_investors: 0, kyc_pending: 0, kyc_approved: 0, deposits_approved_count: 0, deposits_approved_ugx: 0, withdrawals_paid_count: 0, withdrawals_paid_ugx: 0, trades_count: 0, trade_buy_grams: 0, trade_sell_grams: 0, trade_gross_ugx: 0, trade_fees_ugx: 0, revenue_ugx: 0, inventory_grams: 0, active_commodities: 0, active_hubs: 0 }])
         default:
           return fail(`The demo does not model ${name}(). Run against a real project to use it.`)
       }

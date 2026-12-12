@@ -6,9 +6,9 @@ import {
 import { supabase } from '../../lib/supabase'
 import { downloadCsv } from '../../lib/csv'
 import { dateTime, formatKg, formatUGX } from '../../lib/format'
-import type { BulkOfferReportRow, InventoryRow, KycAuditRow, NotificationDispatchRow, RevenueRow, TradeVolumeRow, TransactionLogRow } from '../../lib/types'
+import type { BulkOfferReportRow, ExecutiveSummaryRow, FarmerSettlementReportRow, InventoryRow, KycAuditRow, NotificationDispatchRow, RevenueRow, StockMovementReportRow, TradeVolumeRow, TransactionLogRow } from '../../lib/types'
 
-type Report = 'inventory' | 'revenue' | 'kyc' | 'transactions' | 'notifications' | 'bulk_offers'
+type Report = 'inventory' | 'revenue' | 'movements' | 'farmers' | 'summary' | 'kyc' | 'transactions' | 'notifications' | 'bulk_offers'
 
 
 /** A calendar day in Kampala as YYYY-MM-DD, `daysAgo` days back. */
@@ -35,6 +35,9 @@ export default function Reports() {
       <Tabs value={report} onChange={(_, v: Report) => setReport(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         <Tab value="inventory" label="Inventory" />
         <Tab value="revenue" label="Revenue" />
+        <Tab value="movements" label="Stock movements" />
+        <Tab value="farmers" label="Farmer settlements" />
+        <Tab value="summary" label="Executive summary" />
         <Tab value="kyc" label="KYC audit trail" />
         <Tab value="transactions" label="Transaction log" />
         <Tab value="notifications" label="Notifications" />
@@ -42,6 +45,9 @@ export default function Reports() {
       </Tabs>
       {report === 'inventory' && <Inventory />}
       {report === 'revenue' && <Revenue />}
+      {report === 'movements' && <StockMovements />}
+      {report === 'farmers' && <FarmerSettlements />}
+      {report === 'summary' && <ExecutiveSummary />}
       {report === 'kyc' && <KycTrail />}
       {report === 'transactions' && <TransactionLog />}
       {report === 'notifications' && <NotificationDispatch />}
@@ -552,6 +558,264 @@ function BulkOfferReport() {
             </TableBody>
           </Table>
         </TableContainer>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function StockMovements() {
+  const { from, to, valid, picker } = useRange()
+  const [rows, setRows] = useState<StockMovementReportRow[]>([])
+  const [names, setNames] = useState(new Map<string, string>())
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void Promise.all([
+      supabase.rpc('report_stock_movements', { _from: from, _to: to }),
+      supabase.from('hubs').select('id, name'),
+      supabase.from('commodities').select('id, name'),
+    ]).then(([r, h, c]) => {
+      if (!active) return
+      setError((r.error ?? h.error ?? c.error)?.message ?? null)
+      setRows((r.data ?? []) as StockMovementReportRow[])
+      setNames(new Map([...(h.data ?? []), ...(c.data ?? [])].map((x) => [x.id as string, x.name as string])))
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const totals = useMemo(() => rows.reduce((t, r) => ({
+    in: t.in + Number(r.grams_in), out: t.out + Number(r.grams_out), moves: t.moves + Number(r.movements),
+  }), { in: 0, out: 0, moves: 0 }), [rows])
+
+  const exportCsv = () => downloadCsv(`luba-stock-movements-${from}-to-${to}.csv`, [
+    ['Day', 'Hub', 'Commodity', 'Movement', 'Owner', 'State', 'Movements', 'Kg in', 'Kg out'],
+    ...rows.map((r) => [r.day, names.get(r.hub_id), names.get(r.commodity_id), r.movement_type, r.owner_kind, r.state, r.movements, r.grams_in / 1000, r.grams_out / 1000]),
+  ])
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={rows.length === 0}>Download CSV</Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        Stock movement ledger grouped by day, hub, commodity, movement type, owner and state. Use this for hub throughput and movement review.
+      </Typography>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {valid && !loading && !error && rows.length === 0 && (
+        <Paper sx={{ p: 3 }}><Typography color="text.secondary">No stock movements in this period.</Typography></Paper>
+      )}
+      {rows.length > 0 && (
+        <>
+          <Paper sx={{ p: 2 }}>
+            <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Box><Typography variant="body2" color="text.secondary">Movements</Typography><Typography variant="h6">{totals.moves}</Typography></Box>
+              <Box><Typography variant="body2" color="text.secondary">Quantity in</Typography><Typography variant="h6">{formatKg(totals.in)}</Typography></Box>
+              <Box><Typography variant="body2" color="text.secondary">Quantity out</Typography><Typography variant="h6">{formatKg(totals.out)}</Typography></Box>
+            </Stack>
+          </Paper>
+          <TableContainer component={Paper} sx={{ maxHeight: 560 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <Cells>Day</Cells><Cells>Hub</Cells><Cells>Commodity</Cells><Cells>Movement</Cells>
+                  <Cells>Owner</Cells><Cells>State</Cells><Cells right>Count</Cells><Cells right>Kg in</Cells><Cells right>Kg out</Cells>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((r, i) => (
+                  <TableRow key={`${r.day}-${r.hub_id}-${r.commodity_id}-${r.movement_type}-${r.owner_kind}-${r.state}-${i}`}>
+                    <Cells>{r.day}</Cells>
+                    <Cells>{names.get(r.hub_id) ?? r.hub_id}</Cells>
+                    <Cells>{names.get(r.commodity_id) ?? r.commodity_id}</Cells>
+                    <Cells>{causeLabel(r.movement_type)}</Cells>
+                    <Cells>{r.owner_kind}</Cells>
+                    <Cells>{r.state}</Cells>
+                    <Cells right>{r.movements}</Cells>
+                    <Cells right>{r.grams_in ? formatKg(r.grams_in) : ''}</Cells>
+                    <Cells right>{r.grams_out ? formatKg(r.grams_out) : ''}</Cells>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function FarmerSettlements() {
+  const { from, to, valid, picker } = useRange()
+  const [rows, setRows] = useState<FarmerSettlementReportRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void supabase.rpc('report_farmer_settlements', { _from: from, _to: to }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setRows((data ?? []) as FarmerSettlementReportRow[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const totals = useMemo(() => rows.reduce((t, r) => ({
+    delivered: t.delivered + Number(r.delivered_grams),
+    accepted: t.accepted + Number(r.accepted_grams),
+    paid: t.paid + Number(r.payouts_paid_ugx),
+    pending: t.pending + Number(r.payouts_pending_ugx),
+  }), { delivered: 0, accepted: 0, paid: 0, pending: 0 }), [rows])
+
+  const exportCsv = () => downloadCsv(`luba-farmer-settlements-${from}-to-${to}.csv`, [
+    ['Farmer', 'Phone', 'Lots', 'Outright', 'Consignment', 'Delivered (kg)', 'Accepted (kg)', 'Rejected (kg)', 'Quarantined (kg)', 'Paid out (UGX)', 'Paid payouts', 'Pending payouts (UGX)', 'Last delivery'],
+    ...rows.map((r) => [r.farmer_name, r.farmer_phone, r.lots_received, r.outright_lots, r.consignment_lots, r.delivered_grams / 1000, r.accepted_grams / 1000, r.rejected_grams / 1000, r.quarantined_grams / 1000, r.payouts_paid_ugx, r.payouts_paid_count, r.payouts_pending_ugx, r.last_delivery_at]),
+  ])
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={rows.length === 0}>Download CSV</Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        Farmer deliveries and payout status for the selected period. "Pending payouts" shows amounts currently requested/approved but not yet paid.
+      </Typography>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {valid && !loading && !error && rows.length === 0 && (
+        <Paper sx={{ p: 3 }}><Typography color="text.secondary">No farmer deliveries or payouts in this period.</Typography></Paper>
+      )}
+      {rows.length > 0 && (
+        <>
+          <Paper sx={{ p: 2 }}>
+            <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Box><Typography variant="body2" color="text.secondary">Delivered</Typography><Typography variant="h6">{formatKg(totals.delivered)}</Typography></Box>
+              <Box><Typography variant="body2" color="text.secondary">Accepted</Typography><Typography variant="h6">{formatKg(totals.accepted)}</Typography></Box>
+              <Box><Typography variant="body2" color="text.secondary">Paid out</Typography><Typography variant="h6">{formatUGX(totals.paid)}</Typography></Box>
+              <Box><Typography variant="body2" color="text.secondary">Pending payouts</Typography><Typography variant="h6">{formatUGX(totals.pending)}</Typography></Box>
+            </Stack>
+          </Paper>
+          <TableContainer component={Paper} sx={{ maxHeight: 560 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <Cells>Farmer</Cells><Cells right>Lots</Cells><Cells right>Outright</Cells><Cells right>Consignment</Cells>
+                  <Cells right>Delivered</Cells><Cells right>Accepted</Cells><Cells right>Rejected</Cells><Cells right>Quarantined</Cells>
+                  <Cells right>Paid out</Cells><Cells right>Pending</Cells><Cells>Last delivery</Cells>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.farmer_id}>
+                    <TableCell>
+                      <Typography variant="body2">{r.farmer_name}</Typography>
+                      <Typography variant="caption" color="text.secondary">{r.farmer_phone ?? ''}</Typography>
+                    </TableCell>
+                    <Cells right>{r.lots_received}</Cells>
+                    <Cells right>{r.outright_lots}</Cells>
+                    <Cells right>{r.consignment_lots}</Cells>
+                    <Cells right>{formatKg(r.delivered_grams)}</Cells>
+                    <Cells right>{formatKg(r.accepted_grams)}</Cells>
+                    <Cells right>{formatKg(r.rejected_grams)}</Cells>
+                    <Cells right>{formatKg(r.quarantined_grams)}</Cells>
+                    <Cells right>{formatUGX(r.payouts_paid_ugx)}</Cells>
+                    <Cells right>{r.payouts_pending_ugx ? formatUGX(r.payouts_pending_ugx) : '—'}</Cells>
+                    <Cells>{r.last_delivery_at ? dateTime(r.last_delivery_at) : '—'}</Cells>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function ExecutiveSummary() {
+  const { from, to, valid, picker } = useRange()
+  const [row, setRow] = useState<ExecutiveSummaryRow | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void supabase.rpc('report_executive_summary', { _from: from, _to: to }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setRow(((data ?? []) as ExecutiveSummaryRow[])[0] ?? null)
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const exportCsv = () => {
+    if (!row) return
+    downloadCsv(`luba-executive-summary-${from}-to-${to}.csv`, [
+      ['Metric', 'Value'],
+      ['Period from', row.period_from], ['Period to', row.period_to],
+      ['Total investors', row.total_investors], ['New investors (period)', row.new_investors],
+      ['KYC pending (now)', row.kyc_pending], ['KYC approved (period)', row.kyc_approved],
+      ['Deposits approved (count)', row.deposits_approved_count], ['Deposits approved (UGX)', row.deposits_approved_ugx],
+      ['Withdrawals paid (count)', row.withdrawals_paid_count], ['Withdrawals paid (UGX)', row.withdrawals_paid_ugx],
+      ['Trades executed', row.trades_count], ['Buy volume (kg)', row.trade_buy_grams / 1000],
+      ['Sell volume (kg)', row.trade_sell_grams / 1000], ['Trade gross (UGX)', row.trade_gross_ugx],
+      ['Trade fees (UGX)', row.trade_fees_ugx], ['Total revenue (UGX)', row.revenue_ugx],
+      ['Inventory on hand (kg)', row.inventory_grams / 1000], ['Active commodities', row.active_commodities], ['Active hubs', row.active_hubs],
+    ])
+  }
+
+  const cards = row ? [
+    { label: 'Total investors', value: String(row.total_investors), note: `${row.new_investors} new in period` },
+    { label: 'KYC', value: String(row.kyc_approved), note: `${row.kyc_pending} pending now` },
+    { label: 'Deposits approved', value: formatUGX(row.deposits_approved_ugx), note: `${row.deposits_approved_count} deposits` },
+    { label: 'Withdrawals paid', value: formatUGX(row.withdrawals_paid_ugx), note: `${row.withdrawals_paid_count} payouts` },
+    { label: 'Trades executed', value: String(row.trades_count), note: `${formatKg(row.trade_buy_grams)} bought / ${formatKg(row.trade_sell_grams)} sold` },
+    { label: 'Trade value / fees', value: formatUGX(row.trade_gross_ugx), note: `${formatUGX(row.trade_fees_ugx)} fees` },
+    { label: 'Total revenue', value: formatUGX(row.revenue_ugx), note: 'Fees + storage charges (net of reversals)' },
+    { label: 'Inventory on hand', value: formatKg(row.inventory_grams), note: `${row.active_hubs} hubs, ${row.active_commodities} active commodities` },
+  ] : []
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={!row}>Download CSV</Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        Executive/funder summary for the selected period. Figures are read-only and derived from ledgers and platform records.
+      </Typography>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {row && (
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 1fr' } }}>
+          {cards.map((c) => (
+            <Paper key={c.label} sx={{ p: 2 }}>
+              <Typography variant="body2" color="text.secondary">{c.label}</Typography>
+              <Typography variant="h5" component="p" sx={{ mt: 0.5 }}>{c.value}</Typography>
+              <Typography variant="caption" color="text.secondary">{c.note}</Typography>
+            </Paper>
+          ))}
+        </Box>
       )}
     </Stack>
   )

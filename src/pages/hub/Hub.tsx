@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Alert, Box, Button, Chip, Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
@@ -10,7 +10,7 @@ import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
 import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
-import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow } from '../../lib/types'
+import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind } from '../../lib/types'
 
 
 export interface CommodityOption { id: string; code: string; name: string }
@@ -32,7 +32,7 @@ async function loadHubs(isAdmin: boolean, userId: string) {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l, c, p, t, po] = await Promise.all([
+  const [s, l, c, p, t, po, tr] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
@@ -41,8 +41,9 @@ async function loadHub(hubId: string) {
     // What each farmer is owed in total, and what is already on its way.
     supabase.rpc('get_farmer_payables'),
     supabase.rpc('list_farmer_payouts'),
+    supabase.rpc('list_hub_transfers', { _hub_id: hubId, _limit: 50 }),
   ])
-  const err = [s, l, c, p, t, po].find((r) => r.error)?.error?.message ?? null
+  const err = [s, l, c, p, t, po, tr].find((r) => r.error)?.error?.message ?? null
   return {
     error: err,
     summary: (s.data ?? []) as StockSummaryRow[],
@@ -51,6 +52,7 @@ async function loadHub(hubId: string) {
     payables: (p.data ?? []) as HubPayable[],
     farmers: (t.data ?? []) as FarmerTotal[],
     payouts: (po.data ?? []) as FarmerPayout[],
+    transfers: (tr.data ?? []) as HubTransfer[],
   }
 }
 
@@ -83,6 +85,7 @@ export default function Hub() {
   const [payables, setPayables] = useState<HubPayable[]>([])
   const [farmers, setFarmers] = useState<FarmerTotal[]>([])
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
+  const [transfers, setTransfers] = useState<HubTransfer[]>([])
   const [paying, setPaying] = useState<FarmerTotal | null>(null)
   const [releasing, setReleasing] = useState<HubCollection | null>(null)
   const [pricing, setPricing] = useState<HubPayable | null>(null)
@@ -90,6 +93,9 @@ export default function Hub() {
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
   const [registeringFarmer, setRegisteringFarmer] = useState(false)
+  const [transferDialog, setTransferDialog] = useState(false)
+  const [transferBusy, setTransferBusy] = useState<string | null>(null)
+  const [transferError, setTransferError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -112,6 +118,7 @@ export default function Hub() {
     setPayables(d.payables)
     setFarmers(d.farmers)
     setPayouts(d.payouts)
+    setTransfers(d.transfers)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -126,6 +133,15 @@ export default function Hub() {
   const hub = hubs.find((h) => h.id === hubId)
   const hubName = hub?.name
   const totals = useMemo(() => summarise(summary), [summary])
+
+  const runTransferAction = async (label: string, fn: () => PromiseLike<{ error: { message: string } | null }>) => {
+    setTransferError(null)
+    setTransferBusy(label)
+    const { error: e } = await fn()
+    setTransferBusy(null)
+    if (e) { setTransferError(e.message); return }
+    await reload()
+  }
 
   // Farmers at this hub who are owed something. get_farmer_payables() covers every
   // hub an admin can see, so it is narrowed to this one; a hub manager only ever
@@ -162,6 +178,9 @@ export default function Hub() {
             <Box sx={{ flex: 1 }} />
             <Button variant="outlined" onClick={() => setRegisteringFarmer(true)} disabled={!hubId}>
               Register farmer
+            </Button>
+            <Button variant="outlined" onClick={() => setTransferDialog(true)} disabled={!hubId || commodities.length === 0}>
+              Request transfer
             </Button>
             <Button variant="contained" onClick={() => setReceiving(true)} disabled={!hubId || commodities.length === 0}>
               Receive delivery
@@ -358,6 +377,113 @@ export default function Hub() {
           )}
 
           <section>
+            <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Transfers</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Move stock between hubs. Stock is unavailable for sale while in transit. Receiving creates a new lot at the destination hub.
+            </Typography>
+            {transferError && <Alert severity="error" sx={{ mb: 1.5 }} onClose={() => setTransferError(null)}>{transferError}</Alert>}
+            {transfers.length === 0 && !loading ? (
+              <Paper sx={{ p: 3 }}><Typography color="text.secondary">No transfers for this hub yet.</Typography></Paper>
+            ) : transfers.length > 0 ? (
+              <Paper>
+                {transfers.map((t, i) => {
+                  const outgoing = t.source_hub_id === hubId
+                  const incoming = t.destination_hub_id === hubId
+                  const busy = transferBusy === t.id
+                  const remaining = t.dispatched_grams - t.received_grams - t.discrepancy_grams
+                  return (
+                    <Box key={t.id}>
+                      {i > 0 && <Divider />}
+                      <Stack spacing={1} sx={{ p: 2 }}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+                          <Typography sx={{ fontWeight: 600, flex: 1 }}>
+                            {formatKg(t.requested_grams)} {t.commodity_name}
+                          </Typography>
+                          <Chip size="small" label={t.status.replace(/_/g, ' ')} color={
+                            t.status === 'received' ? 'success'
+                              : t.status === 'in_transit' || t.status === 'partially_received' ? 'warning'
+                              : t.status === 'cancelled' ? 'default'
+                              : 'info'
+                          } />
+                          {outgoing && <Chip size="small" variant="outlined" label={`To ${t.destination_hub_name}`} />}
+                          {incoming && <Chip size="small" variant="outlined" label={`From ${t.source_hub_name}`} />}
+                        </Stack>
+                        <Typography variant="body2" color="text.secondary">
+                          {t.source_hub_name} → {t.destination_hub_name} · {t.owner_kind} stock · {dateTime(t.requested_at)}
+                          {t.reference ? ` · Ref ${t.reference}` : ''}
+                        </Typography>
+                        {t.dispatched_grams > 0 && (
+                          <Typography variant="body2" color="text.secondary">
+                            Dispatched {formatKg(t.dispatched_grams)}
+                            {t.received_grams > 0 ? ` · received ${formatKg(t.received_grams)}` : ''}
+                            {t.discrepancy_grams > 0 ? ` · discrepancy ${formatKg(t.discrepancy_grams)}` : ''}
+                            {remaining > 0 ? ` · ${formatKg(remaining)} still in transit` : ''}
+                          </Typography>
+                        )}
+                        {t.note && <Typography variant="body2" color="text.secondary">Note: {t.note}</Typography>}
+                        {t.receipt_note && <Typography variant="body2" color="text.secondary">Receipt note: {t.receipt_note}</Typography>}
+                        {t.cancel_reason && <Typography variant="body2" color="text.secondary">Cancel reason: {t.cancel_reason}</Typography>}
+                        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+                          {isAdmin && t.status === 'requested' && (
+                            <Button size="small" variant="contained" disabled={busy || transferBusy !== null}
+                              onClick={() => void runTransferAction(t.id, () => supabase.rpc('approve_hub_transfer', { _transfer_id: t.id }))}>
+                              Approve
+                            </Button>
+                          )}
+                          {outgoing && t.status === 'approved' && (
+                            <Button size="small" variant="contained" disabled={busy || transferBusy !== null}
+                              onClick={() => void runTransferAction(t.id, () => supabase.rpc('dispatch_hub_transfer', { _transfer_id: t.id }))}>
+                              Dispatch
+                            </Button>
+                          )}
+                          {incoming && (t.status === 'in_transit' || t.status === 'partially_received') && (
+                            <Button size="small" variant="contained" disabled={busy || transferBusy !== null}
+                              onClick={() => {
+                                const kg = window.prompt(`Kilograms received (remaining ${remaining / 1000} kg):`, String(remaining / 1000))
+                                if (kg == null) return
+                                const grams = Math.round(Number(kg) * 1000)
+                                if (!Number.isFinite(grams) || grams <= 0) { setTransferError('Enter a valid quantity in kg.'); return }
+                                const note = window.prompt('Receipt note (optional):', '') ?? ''
+                                void runTransferAction(t.id, () => supabase.rpc('receive_hub_transfer', {
+                                  _transfer_id: t.id,
+                                  _received_grams: grams,
+                                  _receipt_condition: null,
+                                  _receipt_note: note || null,
+                                }))
+                              }}>
+                              Receive
+                            </Button>
+                          )}
+                          {(outgoing || isAdmin) && (t.status === 'requested' || t.status === 'approved') && (
+                            <Button size="small" color="inherit" disabled={busy || transferBusy !== null}
+                              onClick={() => {
+                                const reason = window.prompt('Cancel reason (optional):', '') ?? ''
+                                void runTransferAction(t.id, () => supabase.rpc('cancel_hub_transfer', { _transfer_id: t.id, _reason: reason || null }))
+                              }}>
+                              Cancel
+                            </Button>
+                          )}
+                          {isAdmin && (t.status === 'in_transit' || t.status === 'partially_received') && remaining > 0 && (
+                            <Button size="small" color="warning" disabled={busy || transferBusy !== null}
+                              onClick={() => {
+                                const note = window.prompt(`Close ${remaining / 1000} kg as a discrepancy. Reason (required):`, '')
+                                if (note == null) return
+                                if (!note.trim()) { setTransferError('A discrepancy reason is required.'); return }
+                                void runTransferAction(t.id, () => supabase.rpc('close_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note.trim() }))
+                              }}>
+                              Close discrepancy
+                            </Button>
+                          )}
+                        </Stack>
+                      </Stack>
+                    </Box>
+                  )
+                })}
+              </Paper>
+            ) : null}
+          </section>
+
+          <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
             {lots.length === 0 && !loading ? (
               <Paper sx={{ p: 3 }}><Typography color="text.secondary">No deliveries recorded here yet.</Typography></Paper>
@@ -413,6 +539,14 @@ export default function Hub() {
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />
       )}
+      {transferDialog && hub && (
+        <RequestTransferDialog
+          hub={hub}
+          commodities={commodities}
+          onClose={() => setTransferDialog(false)}
+          onDone={() => { setTransferDialog(false); void reload() }}
+        />
+      )}
     </Stack>
   )
 }
@@ -423,5 +557,124 @@ function Figure({ label, grams, warn }: { label: string; grams: number; warn?: b
       <Typography variant="body2" color="text.secondary">{label}</Typography>
       <Typography color={warn ? 'warning.main' : undefined}>{formatKg(grams)}</Typography>
     </Box>
+  )
+}
+
+function RequestTransferDialog({
+  hub,
+  commodities,
+  onClose,
+  onDone,
+}: {
+  hub: HubRow
+  commodities: CommodityOption[]
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [destinations, setDestinations] = useState<HubRow[]>([])
+  const [destinationHubId, setDestinationHubId] = useState('')
+  const [commodityCode, setCommodityCode] = useState(commodities[0]?.code ?? '')
+  const [quantityKg, setQuantityKg] = useState('')
+  const [reference, setReference] = useState('')
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void supabase.from('hubs').select('id, code, name, district').eq('is_active', true).order('name').then(({ data }) => {
+      if (!active) return
+      const ds = ((data ?? []) as HubRow[]).filter((h) => h.id !== hub.id)
+      setDestinations(ds)
+      setDestinationHubId((cur) => cur || ds[0]?.id || '')
+    })
+    return () => { active = false }
+  }, [hub.id])
+
+  const submit = async () => {
+    setError(null)
+    const kg = Number(quantityKg)
+    if (!destinationHubId) { setError('Choose a destination hub.'); return }
+    if (!commodityCode) { setError('Choose a commodity.'); return }
+    if (!Number.isFinite(kg) || kg <= 0) { setError('Enter a quantity greater than zero.'); return }
+    setSaving(true)
+    const { error: e } = await supabase.rpc('request_hub_transfer', {
+      _client_request_id: crypto.randomUUID(),
+      _source_hub_id: hub.id,
+      _destination_hub_id: destinationHubId,
+      _commodity_code: commodityCode,
+      _owner_kind: 'luba' as StockOwnerKind,
+      _owner_id: null,
+      _quantity_kg: kg,
+      _reference: reference.trim() || null,
+      _note: note.trim() || null,
+    })
+    setSaving(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Request transfer from {hub.name}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField
+            select
+            label="Destination hub"
+            value={destinationHubId}
+            onChange={(e) => setDestinationHubId(e.target.value)}
+            fullWidth
+          >
+            {destinations.map((h) => (
+              <MenuItem key={h.id} value={h.id}>{h.name}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Commodity"
+            value={commodityCode}
+            onChange={(e) => setCommodityCode(e.target.value)}
+            fullWidth
+          >
+            {commodities.map((c) => (
+              <MenuItem key={c.id} value={c.code}>{c.name}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Quantity (kg)"
+            type="number"
+            value={quantityKg}
+            onChange={(e) => setQuantityKg(e.target.value)}
+            slotProps={{ htmlInput: { min: 0, step: '0.001' } }}
+            fullWidth
+          />
+          <TextField
+            label="Reference (optional)"
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            fullWidth
+          />
+          <TextField
+            label="Note (optional)"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            fullWidth
+            multiline
+            minRows={2}
+          />
+          <Typography variant="body2" color="text.secondary">
+            This requests a transfer of Luba-owned available stock. An admin must approve it before dispatch.
+          </Typography>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={saving}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={saving}>
+          {saving ? 'Requesting…' : 'Request transfer'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }
