@@ -24,8 +24,9 @@ const audiences = [
     detail: 'Explore produce sourcing',
     href: '#how-it-works',
     icon: <AgricultureOutlined sx={{ fontSize: 30 }} />,
-    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=85',
-    imageAlt: 'Agricultural fields ready for harvest',
+    image: '/images/farmer-harvest.jpg',
+    imageAlt: 'A smiling farmer holding a harvest of beans in a maize field',
+    imagePosition: 'center 30%',
   },
   {
     title: 'Investors',
@@ -33,8 +34,9 @@ const audiences = [
     detail: 'Explore the marketplace',
     href: '/register',
     icon: <ShowChartOutlined sx={{ fontSize: 30 }} />,
-    image: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1000&q=85',
-    imageAlt: 'Professional reviewing information on a laptop',
+    image: '/images/investor-phone.jpg',
+    imageAlt: 'A smiling farmer among ripe maize',
+    imagePosition: 'center',
   },
   {
     title: 'Bulk buyers',
@@ -42,9 +44,17 @@ const audiences = [
     detail: 'Make an enquiry',
     href: '/contact',
     icon: <StorefrontOutlined sx={{ fontSize: 30 }} />,
-    image: 'https://images.unsplash.com/photo-1592982537447-6f2a6a0f5c9b?auto=format&fit=crop&w=1000&q=85',
-    imageAlt: 'Agricultural produce prepared for market',
+    image: '/images/bulk-beans.jpg',
+    imageAlt: 'A scoop of beans over open sacks of produce',
+    imagePosition: 'center',
   },
+]
+
+const commodities = [
+  { name: 'Maize', image: '/images/maize.jpg' },
+  { name: 'Beans', image: '/images/beans.jpg' },
+  { name: 'Groundnuts', image: '/images/groundnuts.jpg' },
+  { name: 'Rice', image: '/images/rice.jpg' },
 ]
 
 function Header() {
@@ -105,7 +115,7 @@ function AudienceCard({ item }: { item: typeof audiences[number] }) {
   return (
     <Paper sx={{ height: '100%', overflow: 'hidden', border: '1px solid #E8E8DF', borderRadius: 3, display: 'flex', flexDirection: 'column' }}>
       <Box component="img" src={item.image} alt={item.imageAlt} loading="lazy"
-        sx={{ width: '100%', height: 190, objectFit: 'cover', display: 'block' }} />
+        sx={{ width: '100%', height: 230, objectFit: 'cover', objectPosition: item.imagePosition, display: 'block' }} />
       <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', flex: 1 }}>
         <Box sx={{ color: greenMid, mb: 1 }}>{item.icon}</Box>
         <Typography variant="h5" sx={{ color: green, fontWeight: 700, mb: 1 }}>{item.title}</Typography>
@@ -183,10 +193,10 @@ export default function LandingPage() {
 
       <Container maxWidth="lg" sx={{ py: { xs: 7, md: 10 } }} id="how-it-works">
         <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: 'center' }}>
-          <Grid size={{ xs: 12, md: 6 }} id="commodities">
-            <Box component="img" src="https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1200&q=85"
-              alt="Harvested grain being handled" loading="lazy"
-              sx={{ width: '100%', height: { xs: 260, md: 430 }, objectFit: 'cover', borderRadius: 4 }} />
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Box component="img" src="/images/farmer-maize.jpg"
+              alt="A smiling farmer in a straw hat beside fresh maize" loading="lazy"
+              sx={{ width: '100%', maxWidth: 440, mx: 'auto', display: 'block', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'center top', borderRadius: 4 }} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <Typography sx={{ color: greenMid, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 11, mb: 1.5 }}>How Luba works</Typography>
@@ -211,6 +221,25 @@ export default function LandingPage() {
           </Grid>
         </Grid>
       </Container>
+
+      <Box id="commodities" sx={{ bgcolor: cream, py: { xs: 7, md: 9 } }}>
+        <Container maxWidth="lg">
+          <Typography component="h2" sx={{ color: green, fontFamily: '"Playfair Display", Georgia, serif', fontSize: { xs: '2rem', md: '2.7rem' }, fontWeight: 700, lineHeight: 1.2, mb: 4 }}>
+            Commodities we focus on
+          </Typography>
+          <Grid container spacing={{ xs: 2, md: 3 }}>
+            {commodities.map((c) => (
+              <Grid key={c.name} size={{ xs: 6, md: 3 }}>
+                <Paper sx={{ overflow: 'hidden', borderRadius: 3 }}>
+                  <Box component="img" src={c.image} alt="" loading="lazy"
+                    sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
+                  <Typography component="h3" sx={{ color: green, fontWeight: 700, px: 2, py: 1.5 }}>{c.name}</Typography>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
 
       <Box id="contact" sx={{ bgcolor: green, color: '#fff', py: { xs: 7, md: 9 }, scrollMarginTop: 24 }}>
         <Container maxWidth="lg">
