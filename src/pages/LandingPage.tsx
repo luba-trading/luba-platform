@@ -12,6 +12,7 @@ import {
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import PriceBoard from './PriceBoard'
+import { commodityImage, useSiteContent, websiteImageUrl } from '../lib/siteContent'
 
 const green = '#123D2D'
 const greenMid = '#246447'
@@ -49,15 +50,6 @@ const audiences = [
     imageAlt: 'A scoop of beans over open sacks of produce',
     imagePosition: 'center',
   },
-]
-
-const commodities = [
-  { name: 'Maize', image: '/images/maize.jpg' },
-  { name: 'Beans', image: '/images/beans.jpg' },
-  { name: 'Groundnuts', image: '/images/groundnuts.jpg' },
-  { name: 'Rice', image: '/images/rice.jpg' },
-  // Unsplash License; Michael Starkie, taken in Kampala.
-  { name: 'Coffee', image: 'https://images.unsplash.com/photo-1741012253421-365cf4c78083?auto=format&fit=crop&w=800&h=600&q=80' },
 ]
 
 function Header() {
@@ -131,6 +123,14 @@ function AudienceCard({ item }: { item: typeof audiences[number] }) {
 
 export default function LandingPage() {
   const { pathname } = useLocation()
+  const { text, commodities } = useSiteContent()
+  const phone = text('contact_phone')
+  const email = text('contact_email')
+  const whatsapp = text('contact_whatsapp').replace(/\D/g, '')
+  const address = text('contact_address')
+  const announcement = text('announcement')
+  const heroImage = text('hero_image_path') ? websiteImageUrl(text('hero_image_path'))
+    : 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=90'
   useEffect(() => {
     const sectionByPath: Record<string, string> = {
       '/about': 'about',
@@ -145,22 +145,25 @@ export default function LandingPage() {
   return (
     <Box sx={{ bgcolor: '#fff', color: '#203128', overflow: 'hidden' }}>
       <Header />
+      {announcement && (
+        <Box role="status" sx={{ bgcolor: gold, color: green, textAlign: 'center', fontWeight: 700, py: 1.25, px: 2 }}>{announcement}</Box>
+      )}
 
       <Box sx={{
         position: 'relative', minHeight: { xs: 590, md: 650 }, display: 'flex', alignItems: 'center',
-        backgroundImage: `linear-gradient(90deg, rgba(9,35,25,.91) 0%, rgba(9,35,25,.76) 48%, rgba(9,35,25,.2) 100%), url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=90")`,
+        backgroundImage: `linear-gradient(90deg, rgba(9,35,25,.91) 0%, rgba(9,35,25,.76) 48%, rgba(9,35,25,.2) 100%), url("${heroImage}")`,
         backgroundSize: 'cover', backgroundPosition: 'center',
       }}>
         <Container maxWidth="lg" sx={{ position: 'relative', py: { xs: 9, md: 13 } }}>
           <Box sx={{ maxWidth: 720 }}>
             <Typography sx={{ color: '#E8C77D', fontWeight: 700, letterSpacing: '.18em', textTransform: 'uppercase', fontSize: 12, mb: 2 }}>
-              A connected agricultural marketplace
+              {text('hero_eyebrow')}
             </Typography>
             <Typography component="h1" sx={{ color: '#fff', fontFamily: '"Playfair Display", Georgia, serif', fontWeight: 700, fontSize: { xs: '2.8rem', sm: '3.8rem', md: '4.6rem' }, lineHeight: 1.08, letterSpacing: '-.035em', mb: 2.5 }}>
-              Connecting agriculture to opportunity.
+              {text('hero_title')}
             </Typography>
             <Typography sx={{ color: 'rgba(255,255,255,.86)', fontSize: { xs: '1rem', md: '1.15rem' }, lineHeight: 1.85, maxWidth: 600, mb: 4 }}>
-              Luba brings farmers, investors and bulk buyers together around real agricultural commodities — creating clearer connections between produce, markets and opportunity.
+              {text('hero_text')}
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
               <Button component={RouterLink} to="/register" variant="contained" size="large" endIcon={<ArrowForward />}
@@ -184,10 +187,10 @@ export default function LandingPage() {
           <Box sx={{ maxWidth: 720, mb: 5 }}>
             <Typography sx={{ color: greenMid, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 11, mb: 1.5 }}>One marketplace. Three communities.</Typography>
             <Typography component="h2" sx={{ color: green, fontFamily: '"Playfair Display", Georgia, serif', fontSize: { xs: '2rem', md: '2.8rem' }, fontWeight: 700, lineHeight: 1.2, mb: 1.5 }}>
-              Built around the people who move agriculture forward.
+              {text('about_title')}
             </Typography>
             <Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>
-              Whether you grow, invest in or buy agricultural commodities, Luba is designed to connect your role to a wider marketplace.
+              {text('about_text')}
             </Typography>
           </Box>
           <Grid container spacing={3}>
@@ -199,17 +202,17 @@ export default function LandingPage() {
       <Container maxWidth="lg" sx={{ py: { xs: 7, md: 10 } }} id="how-it-works">
         <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Box component="img" src="/images/farmer-maize.jpg"
+            <Box component="img" src={text('how_image_path') ? websiteImageUrl(text('how_image_path')) : '/images/farmer-maize.jpg'}
               alt="A smiling farmer in a straw hat beside fresh maize" loading="lazy"
               sx={{ width: '100%', maxWidth: 440, mx: 'auto', display: 'block', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'center top', borderRadius: 4 }} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <Typography sx={{ color: greenMid, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 11, mb: 1.5 }}>How Luba works</Typography>
             <Typography component="h2" sx={{ color: green, fontFamily: '"Playfair Display", Georgia, serif', fontSize: { xs: '2rem', md: '2.7rem' }, fontWeight: 700, lineHeight: 1.2, mb: 2 }}>
-              From agricultural produce to a connected marketplace.
+              {text('how_title')}
             </Typography>
             <Typography color="text.secondary" sx={{ lineHeight: 1.8, mb: 3 }}>
-              Luba is being built to bring commodity sourcing, storage, pricing and trade into a more connected experience. Participants can engage with the marketplace according to their role and the services available to them.
+              {text('how_text')}
             </Typography>
             {[
               'Source agricultural commodities from farmers and suppliers.',
@@ -236,7 +239,7 @@ export default function LandingPage() {
             {commodities.map((c) => (
               <Grid key={c.name} size={{ xs: 6, md: 'grow' }}>
                 <Paper sx={{ overflow: 'hidden', borderRadius: 3 }}>
-                  <Box component="img" src={c.image} alt="" loading="lazy"
+                  <Box component="img" src={commodityImage(c)} alt="" loading="lazy"
                     sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
                   <Typography component="h3" sx={{ color: green, fontWeight: 700, px: 2, py: 1.5 }}>{c.name}</Typography>
                 </Paper>
@@ -252,11 +255,19 @@ export default function LandingPage() {
             <Grid size={{ xs: 12, md: 8 }}>
               <Typography sx={{ color: '#E8C77D', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 11, mb: 1.5 }}>Your next step starts here</Typography>
               <Typography component="h2" sx={{ fontFamily: '"Playfair Display", Georgia, serif', fontWeight: 700, fontSize: { xs: '2rem', md: '2.8rem' }, lineHeight: 1.2, mb: 1.5 }}>
-                Be part of a more connected agricultural market.
+                {text('cta_title')}
               </Typography>
               <Typography sx={{ color: 'rgba(255,255,255,.78)', lineHeight: 1.8 }}>
-                Create an account to explore the Luba platform, or contact our team to discuss supplying or sourcing commodities.
+                {text('cta_text')}
               </Typography>
+              {(phone || email || whatsapp || address) && (
+                <Stack spacing={0.75} sx={{ mt: 3, '& a': { color: '#E8C77D' } }}>
+                  {phone && <Typography>Phone: <a href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a></Typography>}
+                  {whatsapp && <Typography>WhatsApp: <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">{text('contact_whatsapp')}</a></Typography>}
+                  {email && <Typography>Email: <a href={`mailto:${email}`}>{email}</a></Typography>}
+                  {address && <Typography>{address}</Typography>}
+                </Stack>
+              )}
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
               <Stack spacing={1.5}>

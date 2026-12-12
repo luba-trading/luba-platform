@@ -22,6 +22,7 @@ const TABLES: Record<string, Row[]> = {
   hub_managers: f.hubManagers,
   commodities: f.commodities,
   current_prices: f.prices,
+  site_content: [{ content: {} }],
   holding_balances: f.holdings,
   money_accounts: [{ id: 'acct-1', account_type: 'investor_wallet', owner_id: f.ME }],
   bank_deposit_requests: f.depositRequests as Row[],
@@ -122,6 +123,8 @@ function createDemoClient() {
 
     rpc: (name: string, args: Record<string, unknown> = {}) => {
       switch (name) {
+        case 'public_site_content':
+          return { data: { content: {}, commodities: [] }, error: null }
         // Demo figures only.
         case 'public_price_board':
           return { data: [['Maize', 2050, 1950, 2000], ['Beans', 2550, 2400, 2600], ['Groundnuts', 5200, 4900, 5100], ['Rice', 3800, 3600, 3800], ['Coffee', 12500, 11900, 12200]]

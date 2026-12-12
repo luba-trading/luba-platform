@@ -62,6 +62,7 @@ describe('AdminTabs', () => {
       '/admin/quarantine',
       '/admin/users',
       '/admin/reports',
+      '/admin/website',
     ]) {
       expect(hrefs, `${expected} is missing from the admin tab bar`).toContain(expected)
     }

@@ -37,6 +37,7 @@ import AdminRoleRequests from '../pages/admin/RoleRequests'
 import AdminBuyback from '../pages/admin/Buyback'
 import AdminUsers from '../pages/admin/Users'
 import AdminReports from '../pages/admin/Reports'
+import AdminWebsite from '../pages/admin/Website'
 import Hub from '../pages/hub/Hub'
 import type { ReactNode } from 'react'
 import LandingPage from '../pages/LandingPage'
@@ -169,6 +170,7 @@ export default function App() {
             <Route path="/admin/users" element={adminOnly(<AdminUsers />)} />
             <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
+            <Route path="/admin/website" element={adminOnly(<AdminWebsite />)} />
             <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
