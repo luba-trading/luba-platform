@@ -5,7 +5,7 @@ import { brand } from '../theme'
 import { Link as RouterLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
-import { formatUGX, withdrawalDestination } from '../lib/format'
+import { dateTime, formatUGX, withdrawalDestination } from '../lib/format'
 import DepositDialog from './DepositDialog'
 import WithdrawDialog from './WithdrawDialog'
 import AddDestinationDialog from './AddDestinationDialog'
@@ -30,7 +30,6 @@ const withdrawalChip: Partial<Record<WithdrawalStatus, { label: string; color: '
   failed: { label: 'Payout failed', color: 'error' },
 }
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function Wallet() {
   const { balance, lines, requests, withdrawals, settings, destinations, loading, error, reload } = useWallet()
@@ -102,7 +101,7 @@ export default function Wallet() {
                     <Typography noWrap>{withdrawalDestination(d)}</Typography>
                     {new Date(d.usable_from) > new Date() && (
                       <Typography variant="body2" color="text.secondary">
-                        Can be used from {dateTime.format(new Date(d.usable_from))}
+                        Can be used from {dateTime(d.usable_from)}
                       </Typography>
                     )}
                   </Box>
@@ -128,7 +127,7 @@ export default function Wallet() {
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 600 }}>{formatUGX(w.amount_ugx)}</Typography>
                       <Typography variant="body2" color="text.secondary" noWrap>
-                        {withdrawalDestination(w)} · {dateTime.format(new Date(w.created_at))}
+                        {withdrawalDestination(w)} · {dateTime(w.created_at)}
                       </Typography>
                       {(w.status === 'rejected' || w.status === 'failed') && w.decision_note && (
                         <Typography variant="body2" color="error">{w.decision_note} The money is back in your wallet.</Typography>
@@ -157,7 +156,7 @@ export default function Wallet() {
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 600 }}>{formatUGX(r.amount_ugx)}</Typography>
                     <Typography variant="body2" color="text.secondary" noWrap>
-                      Ref {r.bank_reference} · {dateTime.format(new Date(r.created_at))}
+                      Ref {r.bank_reference} · {dateTime(r.created_at)}
                     </Typography>
                     {r.status === 'rejected' && r.review_note && (
                       <Typography variant="body2" color="error">{r.review_note}</Typography>
@@ -190,7 +189,7 @@ export default function Wallet() {
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 600 }}>{entry ? entryLabel[entry.entry_type] : 'Transaction'}</Typography>
                       <Typography variant="body2" color="text.secondary" noWrap>
-                        {entry ? dateTime.format(new Date(entry.created_at)) : ''}
+                        {entry ? dateTime(entry.created_at) : ''}
                         {entry?.memo ? ` · ${entry.memo}` : ''}
                       </Typography>
                     </Box>

@@ -5,8 +5,8 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import type { AdminUser, AppRole, RoleChangeRequest } from '../../lib/types'
+import { dateTime } from '../../lib/format'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 const roleLabel: Record<AppRole, string> = {
   investor: 'Investor',
@@ -100,7 +100,7 @@ export default function RoleRequests() {
                       {r.action === 'grant' ? 'Give' : 'Remove'} {roleLabel[r.role]} · {who(r)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Asked by {r.requested_by_name || 'an admin'} on {dateTime.format(new Date(r.requested_at))}
+                      Asked by {r.requested_by_name || 'an admin'} on {dateTime(r.requested_at)}
                     </Typography>
                     <Typography variant="body2">“{r.reason}”</Typography>
                   </Box>
@@ -142,7 +142,7 @@ export default function RoleRequests() {
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         {r.decided_by_name ? `Decided by ${r.decided_by_name}` : 'No decision recorded'}
-                        {r.decided_at ? ` on ${dateTime.format(new Date(r.decided_at))}` : ''}
+                        {r.decided_at ? ` on ${dateTime(r.decided_at)}` : ''}
                         {r.decision_note ? ` · ${r.decision_note}` : ''}
                       </Typography>
                     </Box>

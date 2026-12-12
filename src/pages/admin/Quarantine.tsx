@@ -5,10 +5,9 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
-import { formatKg, parseKgToGrams } from '../../lib/format'
+import { dateTime, formatKg, parseKgToGrams } from '../../lib/format'
 import type { QuarantinedLot } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 async function loadQueue() {
   const [q, h, c] = await Promise.all([
@@ -67,7 +66,7 @@ export default function Quarantine() {
                         {formatKg(l.quarantined_grams)} {names.get(l.commodity_id)} · {names.get(l.hub_id)}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {l.lot_code} · received {dateTime.format(new Date(l.received_at))}
+                        {l.lot_code} · received {dateTime(l.received_at)}
                         {l.received_by_name ? ` by ${l.received_by_name}` : ''}
                       </Typography>
                       {(l.farmer_name || l.quality_grade || l.reference || l.arrangement === 'consignment') && (

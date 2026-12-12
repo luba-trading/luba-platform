@@ -5,7 +5,7 @@ import {
 } from '@mui/material'
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined'
 import { useReceipts } from '../lib/usePortfolio'
-import { formatUGX } from '../lib/format'
+import { dateTime, formatUGX } from '../lib/format'
 import { brand } from '../theme'
 import type { JournalEntryType, Receipt } from '../lib/types'
 
@@ -15,7 +15,6 @@ const entryLabel: Record<JournalEntryType, string> = {
   storage_charge: 'Storage charge',
 }
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 /** What the reference on each row is for, in the investor's words. */
 const hint = 'Every reference below is yours. Quote it in a call or a message and we can find the exact transaction.'
@@ -132,7 +131,7 @@ function Row({ receipt: r, first, onCopy }: {
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            {dateTime.format(new Date(r.posted_at))}
+            {dateTime(r.posted_at)}
             {r.memo ? ` · ${r.memo}` : ''}
           </Typography>
         </Box>

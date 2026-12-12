@@ -4,11 +4,10 @@ import {
   Divider, LinearProgress, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
-import { formatUGX } from '../../lib/format'
+import { dateTime, formatUGX } from '../../lib/format'
 import ProofDialog from './ProofDialog'
 import type { AdminDepositRequest } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 const RECENT_LIMIT = 20
 
 const SELECT =
@@ -84,7 +83,7 @@ export default function Deposits() {
                       {[r.investor?.email, r.investor?.phone].filter(Boolean).join(' · ')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Ref {r.bank_reference} · submitted {dateTime.format(new Date(r.created_at))}
+                      Ref {r.bank_reference} · submitted {dateTime(r.created_at)}
                     </Typography>
                   </Box>
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
@@ -115,7 +114,7 @@ export default function Deposits() {
                     <Typography sx={{ fontWeight: 600 }}>{formatUGX(r.amount_ugx)} · {who(r)}</Typography>
                     <Typography variant="body2" color="text.secondary" noWrap>
                       Ref {r.bank_reference}
-                      {r.reviewed_at ? ` · ${dateTime.format(new Date(r.reviewed_at))}` : ''}
+                      {r.reviewed_at ? ` · ${dateTime(r.reviewed_at)}` : ''}
                     </Typography>
                     {r.review_note && <Typography variant="body2" color="text.secondary">{r.review_note}</Typography>}
                   </Box>

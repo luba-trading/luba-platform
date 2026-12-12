@@ -2,8 +2,8 @@
 
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
-**Revised:** 11 December 2026 against `2673abf`. Notification delivery, statements, reports and the lines listed in the verification notes were brought up to date; other lines were not re-audited.  
-**Review baseline:** 11 December 2026  
+**Revised:** 12 December 2026 against `ea0be0d` (re-audited lines below). Notification delivery, statements, reports and the lines listed in the verification notes were brought up to date; other lines were not re-audited.  
+**Review baseline:** 12 December 2026  
 **Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
 
 > Working tracker only. Statuses reflect evidence visible in the repository at the review baseline. A screen, schema object or stub alone does not prove an end-to-end workflow. External integrations, deployment, business decisions and UAT remain unverified until tested.
@@ -339,11 +339,20 @@
 - [x] UGX wallet and ledger foundations.
 - [x] Withdrawal to registered bank or Mobile Money destination with controls.
 - [~] Mobile Money/bank methods represented; provider execution and reconciliation incomplete.
+- [x] Investor deposits: a recorded deposit intent with a reference to quote, matched by an
+  idempotent callback. Unmatched, duplicated, late and wrong-amount deposits go to an
+  exception queue an admin works by hand; nothing is credited to a guess. Money in without
+  a provider call is still unsigned off by the aggregator (see below).
+- [ ] Deposit screens: the investor deposit page and the admin unmatched-deposit queue have
+  database functions (`initiate_momo_deposit`, `get_my_momo_deposits`,
+  `list_unmatched_deposits`, `resolve_unmatched_deposit`) but no UI yet.
 - [ ] Split payments across wallet and external method.
 - [ ] Partial/failed-payment lifecycle.
 - [ ] Refund/reversal with reason, approval, original-transaction link and audit trail.
 - [ ] Multi-provider adapter and provider management.
-- [ ] Automated reconciliation and exception queue.
+- [~] Automated reconciliation and exception queue: the callback side and a manual
+  unmatched-deposit queue are in place; polling a provider's transaction list and matching
+  a whole day's settlements is not.
 - [ ] Configurable withdrawal processing expectations by method/approval path.
 - [V] Verify failed payout recovery and reconciliation with real provider test environment.
 
@@ -437,10 +446,11 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 ### Repository verification notes
 
 - GitHub Actions CI runs database tests and frontend lint/typecheck/build; the inspected run completed successfully. CI passing is not staging deployment, UAT or production readiness.
-- SQL tests (21 files, 488 checks at `2673abf`) cover the ledger, withdrawals, payout destinations, trading, notifications (outbox, collections and trades, farmers), price windows, storage loss and cost basis, schedules, platform settings, monthly statements, farmer payee, prices and payouts, uncosted holdings, account status, admin reports, role maker-checker and the last-admin guard.
+- SQL tests (24 files, 616 checks at `7aefabb` plus the Mobile Money deposit work) cover the ledger, withdrawals, payout destinations, trading, notifications (outbox, collections and trades, farmers), price windows, storage loss and cost basis, schedules, platform settings, monthly statements, farmer payee, prices and payouts, uncosted holdings, account status, admin reports, role maker-checker, the last-admin guard, buy-backs, the secondary marketplace and Mobile Money deposits.
 - Email is wired (Resend or webhook) and SMS is sent through a generic webhook when `SMS_PROVIDER=webhook` is set. With no provider configured the senders throw, so rows stay queued and visible in `notification_outbox_problems`. No live delivery has been verified.
 - The price-window checker queues alerts; an authorised person still publishes prices.
 - Verify README migration references against actual migration filenames when updating documentation.
+- Time is Kampala time. The database runs in UTC, so any date derived for a person — references, "expired on", collection slots, statements — is converted with `at time zone 'Africa/Kampala'`; plain `::date` names the wrong day for anything after 21:00 EAT. On screen, dates and times go through `dateOnly`, `dateTime` and `timeOnly` in `src/lib/format.ts`, which pin the zone, so a handset set elsewhere cannot show a different day from another handset.
 - Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.
 - `ANALYSIS.md` was refreshed against `2673abf` on 11 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
 
@@ -457,4 +467,4 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 
 ---
 
-**Document status:** Master checklist created from the proposal, working business decisions and repository review, and revised on 11 December 2026 (see the line under the title). It is not a final scope freeze or production sign-off.
+**Document status:** Master checklist created from the proposal, working business decisions and repository review, and revised on 12 December 2026 (see the line under the title). It is not a final scope freeze or production sign-off.

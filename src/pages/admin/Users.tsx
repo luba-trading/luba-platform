@@ -6,13 +6,12 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
-import { formatUGX } from '../../lib/format'
+import { dateTime, formatUGX } from '../../lib/format'
 import { restrictionLabel } from '../../lib/accountStatus'
 import type {
   AccountRestriction, AccountStatus, AccountStatusEvent, AdminUser, KycStatus,
 } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 const RESTRICTIONS = Object.keys(restrictionLabel) as AccountRestriction[]
 
@@ -94,7 +93,7 @@ export default function Users() {
                       {[u.email, u.phone].filter(Boolean).join(' · ')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Joined {dateTime.format(new Date(u.created_at))} · wallet {formatUGX(u.wallet_ugx)}
+                      Joined {dateTime(u.created_at)} · wallet {formatUGX(u.wallet_ugx)}
                     </Typography>
                   </Box>
                   <Button size="small" variant="outlined" onClick={() => setActing(u)}
@@ -212,7 +211,7 @@ function StatusDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
               </Typography>
               <Typography variant="body2">{h.reason}</Typography>
               <Typography variant="caption" color="text.secondary">
-                {h.changed_by_name ?? 'Unknown'} · {dateTime.format(new Date(h.created_at))}
+                {h.changed_by_name ?? 'Unknown'} · {dateTime(h.created_at)}
               </Typography>
             </Box>
           ))}

@@ -5,10 +5,9 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
-import { formatUGX, withdrawalDestination } from '../../lib/format'
+import { dateTime, formatUGX, withdrawalDestination } from '../../lib/format'
 import type { AdminWithdrawal, WithdrawalStatus } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 const RECENT_LIMIT = 20
 
 const SELECT =
@@ -75,7 +74,7 @@ export default function Withdrawals() {
         <Typography sx={{ fontWeight: 600 }}>{formatUGX(w.amount_ugx)} · {who(w)}</Typography>
         <Typography variant="body2">{withdrawalDestination(w)}</Typography>
         <Typography variant="body2" color="text.secondary">
-          Verified name: {w.investor?.full_name || '—'} · requested {dateTime.format(new Date(w.created_at))}
+          Verified name: {w.investor?.full_name || '—'} · requested {dateTime(w.created_at)}
           {w.fee_ugx > 0 ? ` · fee ${formatUGX(w.fee_ugx)}` : ''}
         </Typography>
         {nameMismatch && <Chip size="small" color="warning" label="Account name differs from verified name" sx={{ mt: 0.5 }} />}
@@ -169,7 +168,7 @@ export default function Withdrawals() {
                       <Typography sx={{ fontWeight: 600 }}>{formatUGX(w.amount_ugx)} · {who(w)}</Typography>
                       <Typography variant="body2" color="text.secondary" noWrap>
                         {withdrawalDestination(w)}
-                        {w.decided_at ? ` · ${dateTime.format(new Date(w.decided_at))}` : ''}
+                        {w.decided_at ? ` · ${dateTime(w.decided_at)}` : ''}
                       </Typography>
                       {(w.payout_reference || w.decision_note) && (
                         <Typography variant="body2" color="text.secondary">

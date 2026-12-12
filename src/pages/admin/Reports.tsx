@@ -5,12 +5,11 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { downloadCsv } from '../../lib/csv'
-import { formatKg, formatUGX } from '../../lib/format'
+import { dateTime, formatKg, formatUGX } from '../../lib/format'
 import type { InventoryRow, KycAuditRow, RevenueRow, TradeVolumeRow } from '../../lib/types'
 
 type Report = 'inventory' | 'revenue' | 'kyc'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' })
 
 /** A calendar day in Kampala as YYYY-MM-DD, `daysAgo` days back. */
 const kampalaDay = (daysAgo = 0) =>
@@ -320,13 +319,13 @@ function KycTrail() {
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.submission_id}>
-                  <Cells>{dateTime.format(new Date(r.submitted_at))}</Cells>
+                  <Cells>{dateTime(r.submitted_at)}</Cells>
                   <TableCell>
                     <Typography variant="body2">{r.applicant_name}</Typography>
                     <Typography variant="caption" color="text.secondary">{r.applicant_email} · {r.applicant_type}</Typography>
                   </TableCell>
                   <Cells><Chip size="small" color={decisionColor[r.status]} label={r.status} /></Cells>
-                  <Cells>{r.reviewed_at ? dateTime.format(new Date(r.reviewed_at)) : '—'}</Cells>
+                  <Cells>{r.reviewed_at ? dateTime(r.reviewed_at) : '—'}</Cells>
                   <Cells>{r.reviewer_name ?? '—'}</Cells>
                   <TableCell>{r.review_note ?? ''}</TableCell>
                 </TableRow>

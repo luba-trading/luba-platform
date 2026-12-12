@@ -5,10 +5,9 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
-import { formatKg, formatUGX, parseAmount, parseKgToGrams } from '../../lib/format'
+import { dateTime, formatKg, formatUGX, parseAmount, parseKgToGrams } from '../../lib/format'
 import type { FarmerPayout, HubPayable } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 /** One farmer's total debt: what they are owed across every lot still in consignment. */
 export interface FarmerTotal {
@@ -161,7 +160,7 @@ export default function FarmerPayouts() {
                         <Typography sx={{ fontWeight: 600 }}>{formatUGX(p.amount_ugx)} · {p.farmer_name}</Typography>
                         <Typography variant="body2">{p.destination}</Typography>
                         <Typography variant="body2" color="text.secondary">
-                          {p.hub_name} · requested {dateTime.format(new Date(p.requested_at))}
+                          {p.hub_name} · requested {dateTime(p.requested_at)}
                           {p.requested_by_name ? ` by ${p.requested_by_name}` : ''}
                           {p.approved_by_name ? ` · approved by ${p.approved_by_name}` : ''}
                         </Typography>

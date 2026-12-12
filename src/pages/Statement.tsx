@@ -28,8 +28,6 @@ const monthName = (key: string) =>
   new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${key}-01T00:00:00Z`))
 
-const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'Africa/Kampala' })
-
 export default function Statement() {
   const { profile } = useAuth()
   const [month, setMonth] = useState(() => monthKey(new Date()))
@@ -148,7 +146,7 @@ function MoneyRow({ row: m, first }: { row: StatementMoneyRow; first: boolean })
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }}>{entryLabel[m.entry_type]}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {day.format(new Date(m.posted_at))} · {m.receipt_ref}
+            {dateOnly(m.posted_at)} · {m.receipt_ref}
             {m.memo ? ` · ${m.memo}` : ''}
           </Typography>
         </Box>
@@ -169,7 +167,7 @@ function StockRow({ row: s, first }: { row: StatementStockRow; first: boolean })
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }}>{movementLabel[s.movement] ?? s.movement}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {day.format(new Date(s.moved_at))} · {s.commodity}
+            {dateOnly(s.moved_at)} · {s.commodity}
           </Typography>
         </Box>
         <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: negative ? 'text.primary' : brand.field }}>

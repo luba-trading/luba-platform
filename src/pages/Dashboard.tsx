@@ -3,7 +3,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useAuth } from '../auth/AuthProvider'
 import { useMarketData } from '../lib/useMarketData'
-import { formatKg, formatUGX, valueOf } from '../lib/format'
+import { dateOnly, formatKg, formatUGX, valueOf } from '../lib/format'
 import { brand } from '../theme'
 import { supabase } from '../lib/supabase'
 import { useCollections } from '../lib/useCollections'
@@ -18,7 +18,6 @@ const collectionChip: Partial<Record<CollectionStatus, { label: string; color: '
   locked: { label: 'On hold', color: 'error' },
   rejected: { label: 'Not approved', color: 'error' },
 }
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 const kycMessage: Record<string, string> = {
   not_submitted: 'Verify your identity to start trading.',
@@ -158,7 +157,7 @@ export default function Dashboard() {
                     </Stack>
                     <Typography variant="body2" color="text.secondary">
                       Collector: {c.collector_name}
-                      {c.preferred_date ? ` · ${dateOnly.format(new Date(c.preferred_date))}` : ''}
+                      {c.preferred_date ? ` · ${dateOnly(c.preferred_date)}` : ''}
                     </Typography>
                     {c.status === 'approved' && (
                       <Box sx={{ mt: 1 }}>

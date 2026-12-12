@@ -45,3 +45,52 @@ export const parseKgToGrams = (s: string): number | null => {
   const g = Math.round(Number(t) * 1000)
   return Number.isSafeInteger(g) ? g : null
 }
+
+// ---------------------------------------------------------------------------
+// Time. Luba's day is the Kampala day: prices publish at 09:00 and 21:00 EAT,
+// collection slots are booked by Kampala date, and statements run on Kampala
+// months. A device set to another time zone must not show a different day, so
+// every date and time on screen is formatted in Africa/Kampala rather than in
+// whatever zone the handset happens to be in.
+// ---------------------------------------------------------------------------
+
+const KAMPALA = 'Africa/Kampala'
+
+const dayMonthYear = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: 'short', year: 'numeric', timeZone: KAMPALA,
+})
+const dayMonthYearTime = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  hour12: false, timeZone: KAMPALA,
+})
+const clock = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit', hour12: false, timeZone: KAMPALA,
+})
+
+/** A database timestamp (or a plain `YYYY-MM-DD`) as a Date; null if it is neither. */
+const asDate = (value: string | Date | null | undefined): Date | null => {
+  if (value === null || value === undefined) return null
+  const d = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** "12 Dec 2026" in Kampala. A plain date is taken as that day, as written. */
+export const dateOnly = (value: string | Date | null | undefined) => {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return dayMonthYear.format(new Date(`${value}T12:00:00Z`))
+  }
+  const d = asDate(value)
+  return d ? dayMonthYear.format(d) : '—'
+}
+
+/** "12 Dec 2026, 01:30" in Kampala. */
+export const dateTime = (value: string | Date | null | undefined) => {
+  const d = asDate(value)
+  return d ? dayMonthYearTime.format(d) : '—'
+}
+
+/** "01:30" in Kampala — for the "as at" line where the day is already stated. */
+export const timeOnly = (value: string | Date | null | undefined) => {
+  const d = asDate(value)
+  return d ? clock.format(d) : '—'
+}

@@ -6,9 +6,8 @@ import {
 import { supabase } from '../../lib/supabase'
 import ProofDialog from './ProofDialog'
 import type { AdminKycSubmission, KycDocumentType } from '../../lib/types'
+import { dateOnly, dateTime } from '../../lib/format'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 const RECENT_LIMIT = 20
 
 const SELECT =
@@ -104,7 +103,7 @@ export default function Kyc() {
                       {[s.email, s.phone].filter(Boolean).join(' · ')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {idSummary(s)} · submitted {dateTime.format(new Date(s.created_at))}
+                      {idSummary(s)} · submitted {dateTime(s.created_at)}
                     </Typography>
                   </Box>
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
@@ -131,7 +130,7 @@ export default function Kyc() {
                     <Typography sx={{ fontWeight: 600 }}>{org(s) ?? s.full_legal_name}</Typography>
                     <Typography variant="body2" color="text.secondary" noWrap>
                       {idSummary(s)}
-                      {s.reviewed_at ? ` · ${dateTime.format(new Date(s.reviewed_at))}` : ''}
+                      {s.reviewed_at ? ` · ${dateTime(s.reviewed_at)}` : ''}
                     </Typography>
                     {s.nira_verification_id && (
                       <Typography variant="body2" color="text.secondary">NIRA ID {s.nira_verification_id}</Typography>
@@ -230,7 +229,7 @@ function ReviewDialog({ submission: s, onView, onClose, onDone, onStale }: Revie
 
           <Detail label={s.applicant_type === 'corporate' ? 'Representative’s full legal name' : 'Full legal name'}
             value={s.full_legal_name} />
-          <Detail label="Date of birth" value={dateOnly.format(new Date(s.date_of_birth))} />
+          <Detail label="Date of birth" value={dateOnly(s.date_of_birth)} />
           <Detail label="NIN" value={s.nin} />
           <Detail label="ID card number" value={s.national_id_card_number} />
           <Detail label="Passport number" value={s.passport_number} />

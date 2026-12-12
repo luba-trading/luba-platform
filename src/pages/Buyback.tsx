@@ -6,12 +6,10 @@ import {
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { formatKg, formatUGX, kgToGrams, valueOf } from '../lib/format'
+import { dateOnly, dateTime, formatKg, formatUGX, kgToGrams, valueOf } from '../lib/format'
 import { brand } from '../theme'
 import type { BuybackArrangementPref, MyBuyback } from '../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'long' })
 const when = (iso: string | null, whole = false) => (iso ? (whole ? dateOnly : dateTime).format(new Date(iso)) : '—')
 
 /** What a holding the investor could sell back looks like, as the market screen sees it. */

@@ -4,10 +4,9 @@ import {
   FormControlLabel, LinearProgress, Paper, Stack, Switch, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
-import { formatUGX } from '../../lib/format'
+import { dateTime, formatUGX } from '../../lib/format'
 import type { AdminCommodity, PriceRow } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 /** A change bigger than this asks the admin to double-check before publishing. */
 const BIG_CHANGE = 0.2
 
@@ -101,7 +100,7 @@ export default function Prices() {
                         {c.current.farmer_price_per_kg_ugx ? ` · farmer ${formatUGX(c.current.farmer_price_per_kg_ugx)}/kg` : ''}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        Published {dateTime.format(new Date(c.current.published_at))}
+                        Published {dateTime(c.current.published_at)}
                       </Typography>
                     </Box>
                   ) : (
@@ -253,7 +252,7 @@ function HistoryDialog({ commodity, onClose }: { commodity: AdminCommodity; onCl
                 {r.is_emergency_override && <Chip size="small" color="warning" label="Emergency" />}
               </Stack>
               <Typography variant="body2" color="text.secondary">
-                {dateTime.format(new Date(r.published_at))} · {r.publisher?.full_name || r.publisher?.email || 'Unknown'}
+                {dateTime(r.published_at)} · {r.publisher?.full_name || r.publisher?.email || 'Unknown'}
               </Typography>
               {r.note && <Typography variant="body2" color="text.secondary">{r.note}</Typography>}
             </Box>

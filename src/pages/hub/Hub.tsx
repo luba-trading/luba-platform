@@ -4,7 +4,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
-import { formatKg, formatUGX } from '../../lib/format'
+import { dateOnly, dateTime, formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
@@ -12,8 +12,6 @@ import FarmerPriceDialog from './FarmerPriceDialog'
 import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
 import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 export interface CommodityOption { id: string; code: string; name: string }
 
@@ -215,7 +213,7 @@ export default function Hub() {
                         {c.investor_name && c.investor_name !== c.collector_name ? ` · for ${c.investor_name}` : ''}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {c.preferred_date ? `Expected ${dateOnly.format(new Date(c.preferred_date))} · ` : ''}{c.lot_codes}
+                        {c.preferred_date ? `Expected ${dateOnly(c.preferred_date)} · ` : ''}{c.lot_codes}
                       </Typography>
                       {c.status === 'locked' ? (
                         <Typography variant="body2" color="error">Too many wrong codes. Do not release until an admin unlocks it.</Typography>
@@ -254,7 +252,7 @@ export default function Hub() {
                         ) : (
                           <Typography variant="body2" color="text.secondary">
                             {formatUGX(p.price_per_kg)}/kg
-                            {p.price_agreed_on ? ` · agreed ${dateOnly.format(new Date(p.price_agreed_on))}` : ''}
+                            {p.price_agreed_on ? ` · agreed ${dateOnly(p.price_agreed_on)}` : ''}
                           </Typography>
                         )}
                       </Box>
@@ -375,7 +373,7 @@ export default function Hub() {
                         {l.still_quarantined_grams > 0 && <Chip size="small" color="warning" label={`${formatKg(l.still_quarantined_grams)} quarantined`} />}
                       </Stack>
                       <Typography variant="body2" color="text.secondary">
-                        {l.lot_code} · {dateTime.format(new Date(l.received_at))}
+                        {l.lot_code} · {dateTime(l.received_at)}
                         {l.received_by_name ? ` · ${l.received_by_name}` : ''}
                       </Typography>
                       <Typography variant="body2">

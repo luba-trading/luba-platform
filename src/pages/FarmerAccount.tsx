@@ -3,11 +3,10 @@ import {
   Alert, Box, Chip, Divider, LinearProgress, Paper, Stack, Typography,
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
-import { formatKg, formatUGX } from '../lib/format'
+import { dateOnly, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
 import type { FarmerPayoutStatus, MyFarmerDelivery, MyFarmerOwed, MyFarmerPayout } from '../lib/types'
 
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 async function loadAll() {
   const [o, p, d] = await Promise.all([
@@ -130,8 +129,8 @@ export default function FarmerAccount() {
                       <Typography variant="body2" color="text.secondary">
                         {p.method === 'bank' ? 'To your bank account' : 'To your Mobile Money'}
                         {p.status === 'paid' && p.paid_at
-                          ? ` · sent ${dateOnly.format(new Date(p.paid_at))}`
-                          : ` · asked for ${dateOnly.format(new Date(p.requested_at))}`}
+                          ? ` · sent ${dateOnly(p.paid_at)}`
+                          : ` · asked for ${dateOnly(p.requested_at)}`}
                       </Typography>
                       {p.status === 'paid' && p.reference && (
                         <Typography variant="body2" sx={{ mt: 0.5 }}>
@@ -174,7 +173,7 @@ export default function FarmerAccount() {
                       {d.commodity}{d.quality_grade ? ` · grade ${d.quality_grade}` : ''}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {dateOnly.format(new Date(d.received_at))}
+                      {dateOnly(d.received_at)}
                     </Typography>
                   </Stack>
                   <Typography variant="body2" color="text.secondary">

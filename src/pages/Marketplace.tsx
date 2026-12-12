@@ -6,11 +6,10 @@ import {
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { formatKg, formatUGX, kgToGrams, valueOf } from '../lib/format'
+import { dateOnly, formatKg, formatUGX, kgToGrams, valueOf } from '../lib/format'
 import { brand } from '../theme'
 import type { MarketListing, MyListing, MyOffer } from '../lib/types'
 
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 interface Holding { hubId: string; hubName: string; commodityId: string; commodityName: string; grams: number }
 
@@ -176,7 +175,7 @@ export default function Marketplace() {
                 </Typography>
                 {l.note && <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic' }}>“{l.note}”</Typography>}
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Listed until {dateOnly.format(new Date(l.expires_at))}
+                  Listed until {dateOnly(l.expires_at)}
                 </Typography>
                 <Button variant="contained" sx={{ mt: 2 }} onClick={() => setOffering(l)}>Make an offer</Button>
               </Paper>
@@ -198,7 +197,7 @@ export default function Marketplace() {
                   <Chip size="small" label={l.offer_status === 'pending' ? 'Offer received' : 'On the market'} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Held for you until {dateOnly.format(new Date(l.expires_at))}. It is still yours, but it
+                  Held for you until {dateOnly(l.expires_at)}. It is still yours, but it
                   cannot be listed again or collected while it is for sale.
                 </Typography>
                 <Button color="warning" onClick={() => void cancel(l.listing_id)}>Take it down</Button>

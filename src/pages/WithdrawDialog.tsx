@@ -4,10 +4,9 @@ import {
   TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
-import { formatUGX, withdrawalDestination } from '../lib/format'
+import { dateTime, formatUGX, withdrawalDestination } from '../lib/format'
 import type { PayoutDestination, WithdrawalSettings } from '../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 // Mount only while open (see Wallet) so each withdrawal gets a fresh form and request id.
 interface Props {
@@ -83,7 +82,7 @@ export default function WithdrawDialog({ balance, settings, destinations, onAddD
                   onChange={(e) => setDestinationId(e.target.value)}>
                   {destinations.map((d) => (
                     <MenuItem key={d.id} value={d.id} disabled={waiting(d)}>
-                      {withdrawalDestination(d)}{waiting(d) ? ` (available ${dateTime.format(new Date(d.usable_from))})` : ''}
+                      {withdrawalDestination(d)}{waiting(d) ? ` (available ${dateTime(d.usable_from)})` : ''}
                     </MenuItem>
                   ))}
                 </TextField>

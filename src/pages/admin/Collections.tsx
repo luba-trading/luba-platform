@@ -4,11 +4,9 @@ import {
   Divider, LinearProgress, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
-import { formatKg } from '../../lib/format'
+import { dateOnly, dateTime, formatKg } from '../../lib/format'
 import type { AdminCollection } from '../../lib/types'
 
-const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 const SELECT = 'id, hub_id, commodity_id, grams, collector_name, collector_phone, preferred_date, collection_code, ' +
   'status, note, created_at, released_at, failed_code_attempts, investor:profiles!investor_id(full_name, email)'
@@ -59,8 +57,8 @@ export default function Collections() {
         {c.investor?.full_name || c.investor?.email} · collector {c.collector_name}{c.collector_phone ? `, ${c.collector_phone}` : ''}
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        Requested {dateTime.format(new Date(c.created_at))}
-        {c.preferred_date ? ` · wants ${dateOnly.format(new Date(c.preferred_date))}` : ''}
+        Requested {dateTime(c.created_at)}
+        {c.preferred_date ? ` · wants ${dateOnly(c.preferred_date)}` : ''}
       </Typography>
     </Box>
   )

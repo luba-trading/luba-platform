@@ -4,10 +4,9 @@ import {
   Divider, LinearProgress, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
-import { formatKg, formatUGX, kgToGrams, valueOf } from '../../lib/format'
+import { dateOnly, formatKg, formatUGX, kgToGrams, valueOf } from '../../lib/format'
 import type { BuybackQueueRow } from '../../lib/types'
 
-const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
 
 async function loadQueue(): Promise<{ error: string | null; rows: BuybackQueueRow[] }> {
   const { data, error } = await supabase.rpc('list_buyback_queue')
@@ -125,7 +124,7 @@ export default function AdminBuyback() {
                   </Stack>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                     {r.investor_name ?? 'Investor'} accepted {formatUGX(r.match_price_per_kg)} per kg, due{' '}
-                    {r.due_at ? dateOnly.format(new Date(r.due_at)) : '—'}. If the date passes, the
+                    {r.due_at ? dateOnly(r.due_at) : '—'}. If the date passes, the
                     arrangement expires and the produce goes back to them.
                   </Typography>
                   <Button
@@ -158,7 +157,7 @@ export default function AdminBuyback() {
                       {formatUGX(r.match_net_ugx)} —{' '}
                       {r.funded
                         ? 'they accept and it is paid immediately.'
-                        : `waiting on them to accept a date of ${r.due_at ? dateOnly.format(new Date(r.due_at)) : '—'}.`}
+                        : `waiting on them to accept a date of ${r.due_at ? dateOnly(r.due_at) : '—'}.`}
                     </Typography>
                   </Box>
                 </Box>

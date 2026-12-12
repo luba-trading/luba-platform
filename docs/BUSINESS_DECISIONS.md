@@ -1,7 +1,7 @@
 # Luba Platform – Working Business Model Decisions
 
 **Document status:** Working draft – decisions captured to date  
-**Last updated:** 11 December 2026  
+**Last updated:** 12 December 2026  
 **Purpose:** Record the business-model decisions agreed so far. This is a living reference, not a final product specification. Items not yet discussed or agreed remain open.
 
 ---
@@ -377,19 +377,55 @@ Withdrawal processing times should be configurable by payment method and approva
 
 For example, Mobile Money and bank transfers may have different processing expectations, and higher-value withdrawals may require additional approval. Investors should see the expected processing time before submitting a withdrawal.
 
-### 9.4 Multi-provider payment architecture
+### 9.4 Deposit matching and the exception queue
+
+A deposit starts as an *intent*: the investor states an amount and the Mobile Money number
+they will pay from, and Luba gives them a short reference (`LB` plus the date plus a
+sequence) to quote in the payment note. The money is credited only when the provider reports
+a payment that matches an open intent.
+
+Matching is deliberately conservative:
+
+- A quoted reference is the strongest signal and is tried first.
+- The paying number is used only when exactly one intent is waiting from that number. Two
+  open deposits from one number are never guessed between.
+- An amount that differs from the intent is not credited. It joins the exception queue with
+  the amount it actually carried.
+- Money that matches nothing — unknown reference, unknown number, expired reference, no
+  reference at all — is recorded in the exception queue with a written reason. It is never
+  dropped, and never credited to a plausible guess.
+- A repeated provider callback returns the original ledger entry rather than paying twice.
+
+An admin places queued money by either crediting the investor it belongs to — through the
+same credit path the callback uses — or parking it in suspense pending a refund to the payer.
+Either way the decision, the person and the note are recorded on the row.
+
+References carry the Kampala date, and every date a person is shown is Kampala time, so a
+deposit started at 00:30 EAT is dated that day rather than the previous UTC one.
+
+⚠️ *Open question.* The reference is only useful if the payer can put it in the payment note.
+Whether MTN and Airtel in Uganda let a payer add a free-text reference, and whether the
+aggregator returns it in the callback, has to be confirmed with the chosen provider (§5). If
+the reference cannot travel, matching falls back to the paying number and the amount, and
+the one-open-deposit-per-investor rule becomes the main protection against miscrediting.
+
+⚠️ *Open question.* Queued money sits in the `suspense` account while it is refunded. Who
+signs off a refund, and whether refunds go back through the aggregator or out as a normal
+withdrawal, is to be decided with the provider.
+
+### 9.5 Multi-provider payment architecture
 
 The payment engine should support multiple Mobile Money providers, banks and payment gateways rather than being tied to one provider.
 
 Providers should be addable, replaceable or disableable without redesigning the internal wallet and transaction process. Provider-specific integrations should use a consistent internal payment workflow.
 
-### 9.5 Payment reconciliation
+### 9.6 Payment reconciliation
 
 Reconciliation should be automated wherever providers expose transaction records, supplemented by manual reconciliation for bank transfers and exceptional cases.
 
 Unmatched, duplicated or inconsistent payments must enter an exception queue for investigation rather than being silently accepted or discarded. Reconciliation actions must be auditable. Duplicate provider notifications or callbacks must not result in duplicate credits.
 
-### 9.6 Refunds and payment reversals
+### 9.7 Refunds and payment reversals
 
 Luba should support controlled refund and reversal workflows for cases such as:
 

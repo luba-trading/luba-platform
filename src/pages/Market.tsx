@@ -3,7 +3,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useAuth } from '../auth/AuthProvider'
 import { useMarketData } from '../lib/useMarketData'
-import { formatKg, formatUGX } from '../lib/format'
+import { dateTime, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
 import TradeDialog from './TradeDialog'
 import type { CurrentPrice } from '../lib/types'
@@ -30,7 +30,7 @@ export default function Market() {
       <div>
         <Typography variant="h1">Today’s prices</Typography>
         <Typography color="text.secondary">
-          {updated ? `Updated ${updated.toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Prices are published at 9:00 and 21:00.'}
+          {updated ? `Updated ${dateTime(updated)}` : 'Prices are published at 9:00 and 21:00.'}
           {' '}Wallet: {formatUGX(wallet)}
         </Typography>
       </div>
