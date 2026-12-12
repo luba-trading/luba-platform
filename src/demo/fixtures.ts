@@ -182,6 +182,12 @@ export const farmerPayableTotals = [
     farmer_id: 'f2', farmer_name: 'Grace Auma', phone: '0773456789', hub_name: 'Kampala hub',
     grams_held: 60000, priced_grams: 0, owed_ugx: 0, unpriced_lots: 1, account_balance: 0,
   },
+  {
+    // A different hub. An admin sees every hub, so this row must not appear on the
+    // Kampala panel — that is what the hub filter is for.
+    farmer_id: 'f3', farmer_name: 'Moses Kigozi', phone: '0774567890', hub_name: 'Mbale hub',
+    grams_held: 40000, priced_grams: 40000, owed_ugx: 52000, unpriced_lots: 0, account_balance: 52000,
+  },
 ]
 
 export const farmerPayouts = [

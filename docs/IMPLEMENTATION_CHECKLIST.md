@@ -231,6 +231,11 @@
 - [ ] Outright purchase with immediate payment or agreed credit terms.
 - [x] Farmer payable workflow with paid/outstanding amounts and payment history — `farmer_payable` account, `get_farmer_payables()`, `farmer_payouts` with its status history. **No due date**: whether a settlement deadline exists is an open decision (§5).
 - [x] Farmer settlement approval — three-step payout, and a requester cannot approve their own (§2.10).
+- [x] Hub-side payout panel — what each farmer at this hub is owed, what is already on
+      its way, and a Pay button that opens the same request dialog the admin screen
+      uses. Approval and sending still need a different admin; a hub manager can ask,
+      not pay. A farmer whose lots have no agreed price shows "nothing payable yet"
+      with the reason, because being owed nothing *yet* is not being owed zero.
 - [~] Farmer settlement statements — a farmer sees their own deliveries, amounts owed, what is on its way and every payment with its reference (`/farmer`, migration `20261211241800`); a printable statement for a farmer is not built.
 - [x] Farmer is told when money is sent or a payment is cancelled — `farmer_payout_paid` / `farmer_payout_cancelled`, by SMS to the register number when the farmer has no login.
 - [ ] Consignment advances linked to farmer and consignment.

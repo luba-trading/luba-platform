@@ -9,7 +9,8 @@ import ReceiveDialog from './ReceiveDialog'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
-import type { Hub as HubRow, HubCollection, HubLot, HubPayable, StockSummaryRow } from '../../lib/types'
+import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
+import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow } from '../../lib/types'
 
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 const dateOnly = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' })
@@ -33,19 +34,25 @@ async function loadHubs(isAdmin: boolean, userId: string) {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l, c, p] = await Promise.all([
+  const [s, l, c, p, t, po] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
     // Consignment produce the platform owes a farmer for, per lot.
     supabase.rpc('list_hub_consignment_payables', { _hub_id: hubId }),
+    // What each farmer is owed in total, and what is already on its way.
+    supabase.rpc('get_farmer_payables'),
+    supabase.rpc('list_farmer_payouts'),
   ])
+  const err = [s, l, c, p, t, po].find((r) => r.error)?.error?.message ?? null
   return {
-    error: (s.error ?? l.error ?? c.error ?? p.error)?.message ?? null,
+    error: err,
     summary: (s.data ?? []) as StockSummaryRow[],
     lots: (l.data ?? []) as HubLot[],
     collections: (c.data ?? []) as HubCollection[],
     payables: (p.data ?? []) as HubPayable[],
+    farmers: (t.data ?? []) as FarmerTotal[],
+    payouts: (po.data ?? []) as FarmerPayout[],
   }
 }
 
@@ -76,6 +83,9 @@ export default function Hub() {
   const [lots, setLots] = useState<HubLot[]>([])
   const [collections, setCollections] = useState<HubCollection[]>([])
   const [payables, setPayables] = useState<HubPayable[]>([])
+  const [farmers, setFarmers] = useState<FarmerTotal[]>([])
+  const [payouts, setPayouts] = useState<FarmerPayout[]>([])
+  const [paying, setPaying] = useState<FarmerTotal | null>(null)
   const [releasing, setReleasing] = useState<HubCollection | null>(null)
   const [pricing, setPricing] = useState<HubPayable | null>(null)
   const [loading, setLoading] = useState(true)
@@ -102,6 +112,8 @@ export default function Hub() {
     setLots(d.lots)
     setCollections(d.collections)
     setPayables(d.payables)
+    setFarmers(d.farmers)
+    setPayouts(d.payouts)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -113,10 +125,23 @@ export default function Hub() {
     return () => { active = false }
   }, [hubId])
 
-  const totals = useMemo(() => summarise(summary), [summary])
-  const name = (id: string) => commodities.find((c) => c.id === id)?.name ?? 'Commodity'
   const hub = hubs.find((h) => h.id === hubId)
+  const hubName = hub?.name
+  const totals = useMemo(() => summarise(summary), [summary])
 
+  // Farmers at this hub who are owed something. get_farmer_payables() covers every
+  // hub an admin can see, so it is narrowed to this one; a hub manager only ever
+  // gets their own anyway.
+  const farmersOwing = useMemo(
+    () => farmers.filter((f) => (!hubName || f.hub_name === hubName)
+      && (f.account_balance > 0 || f.unpriced_lots > 0)),
+    [farmers, hubName],
+  )
+  const pendingPayouts = useMemo(
+    () => payouts.filter((p) => p.status === 'requested' || p.status === 'approved'),
+    [payouts],
+  )
+  const name = (id: string) => commodities.find((c) => c.id === id)?.name ?? 'Commodity'
   return (
     <Stack spacing={3}>
       {loading && <LinearProgress />}
@@ -248,6 +273,92 @@ export default function Hub() {
             </section>
           )}
 
+          {farmersOwing.length > 0 && (
+            <section>
+              <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Pay farmers</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                What each farmer is owed once their produce has been bought out of consignment. Paying is
+                two steps and that is deliberate: you ask, and a different admin approves. The money is
+                not sent from here.
+              </Typography>
+              <Paper>
+                {farmersOwing.map((f, i) => {
+                  const onItsWay = payouts
+                    .filter((p) => p.farmer_name === f.farmer_name && (p.status === 'requested' || p.status === 'approved'))
+                    .reduce((n, p) => n + p.amount_ugx, 0)
+                  return (
+                    <Box key={f.farmer_id}>
+                      {i > 0 && <Divider />}
+                      <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography sx={{ fontWeight: 600 }}>{f.farmer_name}</Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {formatKg(f.grams_held)} in consignment
+                            {f.unpriced_lots > 0
+                              ? ` · ${f.unpriced_lots} lot${f.unpriced_lots > 1 ? 's' : ''} with no price yet`
+                              : ''}
+                          </Typography>
+                          {onItsWay > 0 && (
+                            <Typography variant="body2" color="info.main">
+                              {formatUGX(onItsWay)} already on its way
+                            </Typography>
+                          )}
+                        </Box>
+                        <Box sx={{ textAlign: 'right' }}>
+                          <Typography sx={{ fontWeight: 600 }}>
+                            {f.account_balance > 0 ? formatUGX(f.account_balance) : 'Nothing payable yet'}
+                          </Typography>
+                          {/* A farmer whose lots have no agreed price is owed nothing
+                              *yet*, which is not the same as being owed zero. Paying
+                              them means agreeing a price first, so the hint says that
+                              rather than offering a disabled button and no reason. */}
+                          {f.account_balance > 0 ? (
+                            <Button size="small" onClick={() => setPaying(f)}>Pay</Button>
+                          ) : (
+                            <Typography variant="caption" color="text.secondary">
+                              Set a price above first
+                            </Typography>
+                          )}
+                        </Box>
+                      </Stack>
+                    </Box>
+                  )
+                })}
+              </Paper>
+            </section>
+          )}
+
+          {pendingPayouts.length > 0 && (
+            <section>
+              <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Payments in progress</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                Nothing here can be changed by the person who asked for it — approval and sending both
+                need a different admin.
+              </Typography>
+              <Paper>
+                {pendingPayouts.map((p, i) => (
+                  <Box key={p.id}>
+                    {i > 0 && <Divider />}
+                    <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>{p.farmer_name}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {p.destination ?? 'Destination not recorded'} · asked by {p.requested_by_name ?? 'someone'}
+                          {p.payout_reference ? ` · ${p.payout_reference}` : ''}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Typography sx={{ fontWeight: 600 }}>{formatUGX(p.amount_ugx)}</Typography>
+                        <Chip size="small" label={p.status === 'approved' ? 'Approved, to send' : 'Waiting for approval'}
+                          color={p.status === 'approved' ? 'info' : 'warning'} />
+                      </Box>
+                    </Stack>
+                  </Box>
+                ))}
+              </Paper>
+            </section>
+          )}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
             {lots.length === 0 && !loading ? (
@@ -297,6 +408,9 @@ export default function Hub() {
       )}
       {pricing && (
         <FarmerPriceDialog payable={pricing} onClose={() => setPricing(null)} onDone={() => void reload()} />
+      )}
+      {paying && (
+        <RequestDialog farmer={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); void reload() }} />
       )}
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />

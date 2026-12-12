@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 const tabs = [
   { to: '/admin/deposits', label: 'Deposits' },
   { to: '/admin/withdrawals', label: 'Withdrawals' },
+  { to: '/admin/buyback', label: 'Buy-backs' },
   { to: '/admin/collections', label: 'Collections' },
   { to: '/admin/farmers', label: 'Farmers' },
   { to: '/admin/kyc', label: 'Identity checks' },
@@ -30,11 +31,14 @@ export default function AdminTabs({ children }: { children: ReactNode }) {
       supabase.rpc('list_quarantined_lots'),
       supabase.from('collection_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'locked']),
       supabase.rpc('list_role_change_requests', { _pending_only: true }),
-    ]).then(([k, w, q, c, rr]) => {
+      supabase.rpc('list_buyback_queue'),
+    ]).then(([k, w, q, c, rr, bb]) => {
       if (active) setCounts({
         '/admin/kyc': k.count ?? 0, '/admin/withdrawals': w.count ?? 0,
         '/admin/quarantine': q.data?.length ?? 0, '/admin/collections': c.count ?? 0,
         '/admin/roles': rr.data?.length ?? 0,
+        // Only open requests: a quoted one is waiting on the investor, not on an admin.
+        '/admin/buyback': (bb.data as { status?: string }[] | null)?.filter((r) => r.status === 'open').length ?? 0,
       })
     })
     return () => { active = false }

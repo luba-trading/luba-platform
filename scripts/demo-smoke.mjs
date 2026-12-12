@@ -47,7 +47,10 @@ const expectations = [
   {
     path: '/hub',
     name: 'Hub',
-    must: ['Owed to farmers', 'John Okello', 'No price agreed yet', 'Set price', 'Consignment'],
+    must: ['Owed to farmers', 'John Okello', 'No price agreed yet', 'Set price', 'Consignment',
+           // The hub-side payout panel, narrowed to this hub: Moses is at Mbale and
+           // must not appear on the Kampala screen.
+           'Pay farmers', 'Payments in progress', 'already on its way'],
   },
   {
     // The admin farmers screen, even though the demo account is only a hub
@@ -120,7 +123,14 @@ page.on('pageerror', (e) => consoleErrors.push(String(e)))
 async function waitForText(needles, timeout = 45000) {
   const started = Date.now()
   for (;;) {
-    const text = await page.innerText('body')
+    // No body yet means the document is mid-navigation; reading it throws rather
+    // than returning an empty string, which used to abort the whole run.
+    let text = ''
+    try {
+      text = await page.innerText('body', { timeout: 2000 })
+    } catch {
+      text = ''
+    }
     if (needles.every((n) => text.includes(n))) return text
     if (Date.now() - started > timeout) return text
     await page.waitForTimeout(250)

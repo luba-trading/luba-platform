@@ -11,7 +11,7 @@ import type { FarmerPayout, HubPayable } from '../../lib/types'
 const dateTime = new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' })
 
 /** One farmer's total debt: what they are owed across every lot still in consignment. */
-interface FarmerTotal {
+export interface FarmerTotal {
   farmer_id: string
   farmer_name: string
   phone: string | null
@@ -236,7 +236,7 @@ export default function FarmerPayouts() {
 }
 
 /** Asking for one farmer's money to go out. The amount is capped at what is owed. */
-function RequestDialog({ farmer: f, onClose, onDone }: { farmer: FarmerTotal; onClose: () => void; onDone: () => void }) {
+export function RequestDialog({ farmer: f, onClose, onDone }: { farmer: FarmerTotal; onClose: () => void; onDone: () => void }) {
   const [amount, setAmount] = useState(String(f.account_balance))
   const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
   const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')

@@ -1,0 +1,96 @@
+name: Deploy
+
+# Database migrations reach Supabase from here, not from a laptop.
+#
+# The test job in ci.yml proves the migrations build a working database from
+# scratch. This proves something different: that they can be applied to the
+# database that already has data in it, in order, without a human watching. That
+# is the case that actually breaks — a migration that runs fine on an empty
+# database can still fail on a table with rows in it.
+#
+# Nothing here runs automatically on push. Applying migrations to production is a
+# decision, so it is a manual run with a typed confirmation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to apply the migrations
+        required: true
+        type: choice
+        options: [staging, production]
+      confirm:
+        description: Type "apply" to confirm — anything else aborts
+        required: true
+        type: string
+
+concurrency:
+  # One deployment at a time, and never cancel one that has started: a half-applied
+  # migration set is worse than a queue.
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Migrations → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    # Unset until the repository variable exists, so a misconfiguration stops here
+    # rather than at the last step with a half-run deploy.
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check the confirmation
+        if: inputs.confirm != 'apply'
+        run: |
+          echo "::error::Confirmation was '${{ inputs.confirm }}', not 'apply'. Nothing was changed."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.2"
+          cache: npm
+
+      - name: Typecheck and lint
+        run: |
+          npm ci
+          npx tsc -b
+          npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Dry run first. This prints every migration that would be applied without
+      # touching the database, which is what makes the workflow_dispatch
+      # confirmation meaningful: you can see the list before you mean it.
+      - name: Plan the migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase db push --dry-run
+
+      - name: Apply the migrations
+        id: apply
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: supabase db push
+
+      - name: Say what happened
+        if: always()
+        run: |
+          if [ "${{ steps.apply.outcome }}" = "success" ]; then
+            echo "### Applied to ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Nothing was applied to ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "The deploy failed before finishing. Check whether a partial set was applied —" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`supabase migration list\` shows what the database has recorded." >> "$GITHUB_STEP_SUMMARY"
+          fi
