@@ -9,6 +9,9 @@ import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWall
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import WarehouseOutlined from '@mui/icons-material/WarehouseOutlined'
 import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
 import { theme, brand } from '../theme'
 import { restrictionPhrase } from '../lib/accountStatus'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
@@ -25,6 +28,11 @@ import Marketplace from '../pages/Marketplace'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
+import Referrals from '../pages/Referrals'
+import AdminReferrals from '../pages/admin/Referrals'
+import BulkOffers from '../pages/BulkOffers'
+import AdminBulkOffers from '../pages/admin/BulkOffers'
+import AuditorPortal from '../pages/auditor/AuditorPortal'
 import Deposits from '../pages/admin/Deposits'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
@@ -53,6 +61,9 @@ const investorNav = [
 ]
 const hubNav = { to: '/hub', label: 'Hub', icon: <WarehouseOutlined /> }
 const farmerNav = { to: '/farmer', label: 'My produce', icon: <AgricultureOutlined /> }
+const agentNav = { to: '/referrals', label: 'Referrals', icon: <GroupsOutlined /> }
+const bulkNav = { to: '/bulk-offers', label: 'Bulk offers', icon: <Inventory2Outlined /> }
+const auditorNav = { to: '/auditor', label: 'Audit', icon: <FactCheckOutlined /> }
 const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
 
 /** Tells an investor when their account is limited, without saying why (that is for staff). */
@@ -79,6 +90,9 @@ function Shell({ children }: { children: ReactNode }) {
   const staff = hasRole('hub_manager') || hasRole('platform_admin')
   const nav = [
     ...(hasRole('farmer') && !staff ? [farmerNav, investorNav[1], investorNav[2]] : investorNav),
+    ...(hasRole('marketing_agent') ? [agentNav] : []),
+    ...(hasRole('bulk_buyer') ? [bulkNav] : []),
+    ...(hasRole('auditor') && !hasRole('platform_admin') ? [auditorNav] : []),
     ...(staff ? [hubNav] : []),
     ...(hasRole('platform_admin') ? [adminNav] : []),
   ]
@@ -159,6 +173,9 @@ export default function App() {
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={guarded(<Kyc />)} />
             <Route path="/farmer" element={guarded(<FarmerAccount />)} />
+            <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />
+            <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
+            <Route path="/auditor" element={guarded(<RequireRole role={['auditor', 'platform_admin']}><AuditorPortal /></RequireRole>)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
@@ -171,6 +188,8 @@ export default function App() {
             <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
             <Route path="/admin/website" element={adminOnly(<AdminWebsite />)} />
+            <Route path="/admin/referrals" element={adminOnly(<AdminReferrals />)} />
+            <Route path="/admin/bulk-offers" element={adminOnly(<AdminBulkOffers />)} />
             <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />

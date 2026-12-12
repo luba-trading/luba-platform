@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
@@ -18,6 +18,12 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [idleSignedOut] = useState(takeIdleSignOutFlag)
+  const [search] = useSearchParams()
+  const refCode = (search.get('ref') ?? '').trim().toUpperCase()
+
+  useEffect(() => {
+    if (refCode) localStorage.setItem('luba_referral_code', refCode)
+  }, [refCode])
 
   if (session) return <Navigate to={from} replace />
 
@@ -56,6 +62,9 @@ export default function SignIn() {
           <div>
             <Typography variant="h1">Luba</Typography>
             <Typography color="text.secondary">{isRegister ? 'Create your Luba account to access the marketplace.' : 'Buy, store and sell real farm produce.'}</Typography>
+            {refCode && isRegister && (
+              <Alert severity="success">Referral code <strong>{refCode}</strong> will be linked to your account after you sign in.</Alert>
+            )}
           </div>
 
           {idleSignedOut && !error && (

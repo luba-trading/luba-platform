@@ -453,6 +453,49 @@ export interface KycAuditRow {
   nira_verification_id: string | null
 }
 
+export interface TransactionLogRow {
+  line_id: number
+  entry_id: string
+  created_at: string
+  entry_type: string
+  reference: string | null
+  memo: string | null
+  account_type: string
+  owner_name: string | null
+  owner_email: string | null
+  debit_ugx: number
+  credit_ugx: number
+}
+
+export interface NotificationDispatchRow {
+  id: string
+  created_at: string
+  recipient_name: string | null
+  recipient_contact: string | null
+  channel: string
+  template: string
+  status: string
+  attempts: number
+  sent_at: string | null
+  last_error: string | null
+  provider_reference: string | null
+}
+
+export interface BulkOfferReportRow {
+  id: string
+  created_at: string
+  status: string
+  buyer_name: string | null
+  buyer_email: string | null
+  commodity_name: string
+  hub_name: string | null
+  quantity_grams: number
+  offered_price_per_kg_ugx: number
+  notes: string | null
+  admin_note: string | null
+  decided_at: string | null
+}
+
 /**
  * What a farmer sees of their own money, from `get_my_farmer_payouts()`.
  * Deliberately not `FarmerPayout`: the staff version carries who requested and

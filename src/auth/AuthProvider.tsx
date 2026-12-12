@@ -39,6 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((p.data as Profile) ?? null)
     setRoles(((r.data ?? []) as { role: AppRole }[]).map((x) => x.role))
     setLoadedFor(userId)
+
+    // Claim a referral code captured at sign-up (stored by /register?ref=CODE).
+    const ref = localStorage.getItem('luba_referral_code')
+    if (ref) {
+      const { error } = await supabase.rpc('claim_referral_code', { _code: ref })
+      // Clear on success or on any definitive "not applicable" outcome to avoid loops.
+      const msg = (error?.message ?? '').toLowerCase()
+      if (!error || msg.includes('not valid') || msg.includes('only be used') || msg.includes('own referral') || msg.includes('already')) {
+        localStorage.removeItem('luba_referral_code')
+      }
+    }
   }, [])
 
   useEffect(() => {

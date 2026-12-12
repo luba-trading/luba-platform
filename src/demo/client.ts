@@ -234,6 +234,32 @@ function createDemoClient() {
           return ok(f.nextReceiptRef())
         case 'request_collection':
           return ok(null)
+        // --- marketing referrals (demo stubs) ---
+        case 'get_my_referral_summary':
+          return ok([{ referral_code: 'DEMO2026', total_referrals: 0, activated_referrals: 0, bonus_per_activation_ugx: 0, calculated_earnings_ugx: 0 }])
+        case 'get_my_referrals':
+          return ok([])
+        case 'ensure_my_referral_code':
+          return ok('DEMO2026')
+        case 'claim_referral_code':
+          return ok(null)
+        case 'admin_list_referrals':
+          return ok([])
+        case 'admin_set_referral_bonus':
+          return ok(null)
+        // --- bulk buyer offers (demo stubs) ---
+        case 'get_my_bulk_offers':
+        case 'admin_list_bulk_offers':
+        case 'report_bulk_offers':
+          return ok([])
+        case 'submit_bulk_offer':
+        case 'cancel_bulk_offer':
+        case 'review_bulk_offer':
+          return fail('The demo does not record bulk offers — run against a real project to do that.')
+        // --- auditor / reports exports (demo stubs) ---
+        case 'report_transaction_log':
+        case 'report_notification_dispatch':
+          return ok([])
         default:
           return fail(`The demo does not model ${name}(). Run against a real project to use it.`)
       }

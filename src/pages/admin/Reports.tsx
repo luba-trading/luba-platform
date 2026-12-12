@@ -6,9 +6,9 @@ import {
 import { supabase } from '../../lib/supabase'
 import { downloadCsv } from '../../lib/csv'
 import { dateTime, formatKg, formatUGX } from '../../lib/format'
-import type { InventoryRow, KycAuditRow, RevenueRow, TradeVolumeRow } from '../../lib/types'
+import type { BulkOfferReportRow, InventoryRow, KycAuditRow, NotificationDispatchRow, RevenueRow, TradeVolumeRow, TransactionLogRow } from '../../lib/types'
 
-type Report = 'inventory' | 'revenue' | 'kyc'
+type Report = 'inventory' | 'revenue' | 'kyc' | 'transactions' | 'notifications' | 'bulk_offers'
 
 
 /** A calendar day in Kampala as YYYY-MM-DD, `daysAgo` days back. */
@@ -32,14 +32,20 @@ export default function Reports() {
           Read-only figures from the ledgers, with a CSV download for each. Dates are Kampala days.
         </Typography>
       </Box>
-      <Tabs value={report} onChange={(_, v: Report) => setReport(v)}>
+      <Tabs value={report} onChange={(_, v: Report) => setReport(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         <Tab value="inventory" label="Inventory" />
         <Tab value="revenue" label="Revenue" />
         <Tab value="kyc" label="KYC audit trail" />
+        <Tab value="transactions" label="Transaction log" />
+        <Tab value="notifications" label="Notifications" />
+        <Tab value="bulk_offers" label="Bulk offers" />
       </Tabs>
       {report === 'inventory' && <Inventory />}
       {report === 'revenue' && <Revenue />}
       {report === 'kyc' && <KycTrail />}
+      {report === 'transactions' && <TransactionLog />}
+      {report === 'notifications' && <NotificationDispatch />}
+      {report === 'bulk_offers' && <BulkOfferReport />}
     </Stack>
   )
 }
@@ -328,6 +334,219 @@ function KycTrail() {
                   <Cells>{r.reviewed_at ? dateTime(r.reviewed_at) : '—'}</Cells>
                   <Cells>{r.reviewer_name ?? '—'}</Cells>
                   <TableCell>{r.review_note ?? ''}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function TransactionLog() {
+  const { from, to, valid, picker } = useRange()
+  const [rows, setRows] = useState<TransactionLogRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void supabase.rpc('report_transaction_log', { _from: from, _to: to }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setRows((data ?? []) as TransactionLogRow[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const exportCsv = () => downloadCsv(`luba-transaction-log-${from}-to-${to}.csv`, [
+    ['Date', 'Entry ID', 'Line ID', 'Type', 'Reference', 'Memo', 'Account', 'Owner', 'Owner email', 'Debit (UGX)', 'Credit (UGX)'],
+    ...rows.map((r) => [r.created_at, r.entry_id, r.line_id, r.entry_type, r.reference, r.memo, r.account_type, r.owner_name, r.owner_email, r.debit_ugx, r.credit_ugx]),
+  ])
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={rows.length === 0}>Download CSV</Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        Full money ledger (journal lines) for the period. Read-only export for audit/regulatory review.
+      </Typography>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {valid && !loading && !error && rows.length === 0 && (
+        <Paper sx={{ p: 3 }}><Typography color="text.secondary">No transactions in this period.</Typography></Paper>
+      )}
+      {rows.length > 0 && (
+        <TableContainer component={Paper} sx={{ maxHeight: 560 }}>
+          <Table size="small" stickyHeader>
+            <TableHead>
+              <TableRow>
+                <Cells>Date</Cells><Cells>Type</Cells><Cells>Account</Cells><Cells>Owner</Cells>
+                <Cells>Reference</Cells><Cells right>Debit</Cells><Cells right>Credit</Cells><TableCell>Memo</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.line_id}>
+                  <Cells>{dateTime(r.created_at)}</Cells>
+                  <Cells>{causeLabel(r.entry_type)}</Cells>
+                  <Cells>{causeLabel(r.account_type)}</Cells>
+                  <TableCell>
+                    <Typography variant="body2">{r.owner_name ?? '—'}</Typography>
+                    {r.owner_email && <Typography variant="caption" color="text.secondary">{r.owner_email}</Typography>}
+                  </TableCell>
+                  <Cells>{r.reference ?? '—'}</Cells>
+                  <Cells right>{r.debit_ugx ? formatUGX(r.debit_ugx) : ''}</Cells>
+                  <Cells right>{r.credit_ugx ? formatUGX(r.credit_ugx) : ''}</Cells>
+                  <TableCell sx={{ maxWidth: 260 }}>{r.memo ?? ''}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+const notifColor = { sent: 'success', pending: 'warning', sending: 'info', failed: 'error' } as const
+
+function NotificationDispatch() {
+  const { from, to, valid, picker } = useRange()
+  const [rows, setRows] = useState<NotificationDispatchRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void supabase.rpc('report_notification_dispatch', { _from: from, _to: to }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setRows((data ?? []) as NotificationDispatchRow[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const exportCsv = () => downloadCsv(`luba-notifications-${from}-to-${to}.csv`, [
+    ['Created', 'Recipient', 'Contact', 'Channel', 'Template', 'Status', 'Attempts', 'Sent at', 'Provider ref', 'Last error'],
+    ...rows.map((r) => [r.created_at, r.recipient_name, r.recipient_contact, r.channel, r.template, r.status, r.attempts, r.sent_at, r.provider_reference, r.last_error]),
+  ])
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={rows.length === 0}>Download CSV</Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        Notification dispatch log (SMS/email outbox). Read-only.
+      </Typography>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {valid && !loading && !error && rows.length === 0 && (
+        <Paper sx={{ p: 3 }}><Typography color="text.secondary">No notifications in this period.</Typography></Paper>
+      )}
+      {rows.length > 0 && (
+        <TableContainer component={Paper} sx={{ maxHeight: 560 }}>
+          <Table size="small" stickyHeader>
+            <TableHead>
+              <TableRow>
+                <Cells>Created</Cells><Cells>Recipient</Cells><Cells>Channel</Cells><Cells>Template</Cells>
+                <Cells>Status</Cells><Cells right>Attempts</Cells><Cells>Sent</Cells><TableCell>Last error</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <Cells>{dateTime(r.created_at)}</Cells>
+                  <TableCell>
+                    <Typography variant="body2">{r.recipient_name ?? '—'}</Typography>
+                    <Typography variant="caption" color="text.secondary">{r.recipient_contact ?? ''}</Typography>
+                  </TableCell>
+                  <Cells>{r.channel}</Cells><Cells>{r.template}</Cells>
+                  <Cells><Chip size="small" color={(notifColor as Record<string, 'success'|'warning'|'info'|'error'>)[r.status] ?? 'default'} label={r.status} /></Cells>
+                  <Cells right>{r.attempts}</Cells>
+                  <Cells>{r.sent_at ? dateTime(r.sent_at) : '—'}</Cells>
+                  <TableCell sx={{ maxWidth: 260 }}>{r.last_error ?? ''}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </Stack>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function BulkOfferReport() {
+  const { from, to, valid, picker } = useRange()
+  const [rows, setRows] = useState<BulkOfferReportRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!valid) return
+    let active = true
+    void supabase.rpc('report_bulk_offers', { _from: from, _to: to }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setRows((data ?? []) as BulkOfferReportRow[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [from, to, valid])
+
+  const exportCsv = () => downloadCsv(`luba-bulk-offers-${from}-to-${to}.csv`, [
+    ['Created', 'Status', 'Buyer', 'Email', 'Commodity', 'Hub', 'Quantity (kg)', 'Offer UGX/kg', 'Notes', 'Admin note', 'Decided at'],
+    ...rows.map((r) => [r.created_at, r.status, r.buyer_name, r.buyer_email, r.commodity_name, r.hub_name, r.quantity_grams / 1000, r.offered_price_per_kg_ugx, r.notes, r.admin_note, r.decided_at]),
+  ])
+
+  return (
+    <Stack spacing={2}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        {picker}
+        <Button size="small" variant="outlined" onClick={exportCsv} disabled={rows.length === 0}>Download CSV</Button>
+      </Box>
+      {!valid && <Alert severity="info">Choose a start date that is not after the end date.</Alert>}
+      {valid && loading && <LinearProgress />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {valid && !loading && !error && rows.length === 0 && (
+        <Paper sx={{ p: 3 }}><Typography color="text.secondary">No bulk offers in this period.</Typography></Paper>
+      )}
+      {rows.length > 0 && (
+        <TableContainer component={Paper}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <Cells>Created</Cells><Cells>Buyer</Cells><Cells>Commodity</Cells><Cells>Hub</Cells>
+                <Cells right>Quantity</Cells><Cells right>Offer / kg</Cells><Cells>Status</Cells><Cells>Decided</Cells><TableCell>Note</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <Cells>{dateTime(r.created_at)}</Cells>
+                  <TableCell><Typography variant="body2">{r.buyer_name}</Typography><Typography variant="caption" color="text.secondary">{r.buyer_email}</Typography></TableCell>
+                  <Cells>{r.commodity_name}</Cells><Cells>{r.hub_name ?? 'Any'}</Cells>
+                  <Cells right>{formatKg(r.quantity_grams)}</Cells><Cells right>{formatUGX(r.offered_price_per_kg_ugx)}</Cells>
+                  <Cells><Chip size="small" label={r.status.replace('_', ' ')} color={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'error' : r.status === 'pending' ? 'warning' : 'default'} /></Cells>
+                  <Cells>{r.decided_at ? dateTime(r.decided_at) : '—'}</Cells>
+                  <TableCell>{r.admin_note ?? r.notes ?? ''}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
