@@ -51,6 +51,7 @@ describe('AdminTabs', () => {
     // Kept as a list rather than derived from the module: deriving it from the
     // same array the component maps over would pass even if the entry vanished.
     for (const expected of [
+      '/admin/overview',
       '/admin/deposits',
       '/admin/withdrawals',
       '/admin/buyback',
