@@ -232,7 +232,10 @@ export default function FarmerPayouts() {
               Outright credit terms (amount owed by Luba to farmer) and consignment advances (cash paid before sale, recovered in settlement).
             </Typography>
           </Box>
-          <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Record advance</Button>
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Record advance</Button>
+            <Button variant="outlined" onClick={() => { const id = window.prompt('Outright lot ID (UUID) to record credit terms for:'); if(!id) return; const due=window.prompt('Due date (YYYY-MM-DD, optional):','') ?? ''; const ref=window.prompt('Reference (optional):','') ?? ''; void (async()=>{ const {error}=await supabase.rpc('record_outright_credit',{_lot_id:id.trim(), _due_date: due.trim()||null, _note:'Recorded from admin', _reference: ref.trim()||null}); if(error) setError(error.message); else { void loadObligations(); } })(); }}>Record outright credit</Button>
+          </Stack>
         </Stack>
         {obligations.length === 0 ? (
           <Paper sx={{ p: 3 }}><Typography color="text.secondary">No farmer obligations recorded yet.</Typography></Paper>

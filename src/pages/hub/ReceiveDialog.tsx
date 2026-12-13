@@ -18,6 +18,8 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [farmers, setFarmers] = useState<Farmer[]>([])
   const [commodityId, setCommodityId] = useState(commodities[0]?.id ?? '')
   const [arrangement, setArrangement] = useState<SupplyArrangement>('outright')
+  const [settlement, setSettlement] = useState<'immediate' | 'credit'>('immediate')
+  const [dueDate, setDueDate] = useState('')
   const [farmerId, setFarmerId] = useState('')
   const [accepted, setAccepted] = useState('')
   const [quarantined, setQuarantined] = useState('')
@@ -50,9 +52,11 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const total = badQty ? 0 : a + q + r
   const priceUgx = price.trim() === '' ? null : Number(price.replace(/[,\s]/g, ''))
   const badPrice = priceUgx !== null && !(Number.isSafeInteger(priceUgx) && priceUgx > 0)
+  const outrightCredit = arrangement === 'outright' && settlement === 'credit'
   const ready = !!commodityId && !badQty && total > 0 && !badPrice
     && (r === 0 || reason.trim() !== '')
     && (arrangement === 'outright' || farmerId !== '')
+    && (!outrightCredit || (!!farmerId && priceUgx !== null))
 
   const submit = async () => {
     setBusy(true)
@@ -63,9 +67,19 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
       _farmer_id: farmerId || null, _quality_grade: grade || null, _rejection_reason: reason || null,
       _farmer_price_per_kg: arrangement === 'outright' ? priceUgx : null, _reference: reference || null,
     })
+    if (e) { setBusy(false); return setError(e.message) }
+    const lot = data as { id?: string; lot_code: string }
+    if (outrightCredit && lot?.id) {
+      const { error: ce } = await supabase.rpc('record_outright_credit', {
+        _lot_id: lot.id,
+        _due_date: dueDate || null,
+        _note: 'Recorded at delivery intake',
+        _reference: reference || null,
+      })
+      if (ce) { setBusy(false); return setError(`Delivery recorded (${lot.lot_code}), but credit terms were not recorded: ${ce.message}`) }
+    }
     setBusy(false)
-    if (e) return setError(e.message)
-    setLotCode((data as { lot_code: string }).lot_code)
+    setLotCode(lot.lot_code)
     onDone()
   }
 
@@ -77,6 +91,7 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
           <Alert severity="success" sx={{ mt: 1 }}>
             Recorded as lot <b>{lotCode}</b>. Write this code on the bags.
             {q ? ' The quarantined quantity waits for an admin decision.' : ''}
+            {outrightCredit ? ' Outright credit terms were recorded for this lot.' : ''}
           </Alert>
         ) : (
           <Stack spacing={2.5} sx={{ pt: 1 }}>
@@ -90,10 +105,10 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
               <ToggleButton value="consignment">Consignment</ToggleButton>
             </ToggleButtonGroup>
 
-            <TextField select label={arrangement === 'consignment' ? 'Farmer (owner)' : 'Farmer (optional)'}
+            <TextField select label={(arrangement === 'consignment' || outrightCredit) ? 'Farmer (owner)' : 'Farmer (optional)'}
               value={farmerId} onChange={(e) => setFarmerId(e.target.value)}
-              helperText={farmers.length === 0 ? 'No farmers are registered yet.' : ' '}>
-              {arrangement === 'outright' && <MenuItem value=""><em>Not recorded</em></MenuItem>}
+              helperText={farmers.length === 0 ? 'No farmers are registered yet.' : (outrightCredit ? 'Required for credit terms.' : ' ')}>
+              {arrangement === 'outright' && !outrightCredit && <MenuItem value=""><em>Not recorded</em></MenuItem>}
               {farmers.map((f) => (
                 <MenuItem key={f.id} value={f.id}>
                   {[f.full_name, f.phone, f.village].filter(Boolean).join(' · ')}
@@ -125,6 +140,23 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
                   inputMode="numeric" error={badPrice} sx={{ flex: 1 }} />
               )}
             </Stack>
+
+            {arrangement === 'outright' && (
+              <>
+                <ToggleButtonGroup exclusive fullWidth color="primary" value={settlement}
+                  onChange={(_, v: 'immediate' | 'credit' | null) => v && setSettlement(v)}>
+                  <ToggleButton value="immediate">Paid now</ToggleButton>
+                  <ToggleButton value="credit">On credit</ToggleButton>
+                </ToggleButtonGroup>
+                {settlement === 'credit' && (
+                  <Stack spacing={1.5}>
+                    <Alert severity="info">Credit terms will be recorded for this outright lot (amount owed = accepted kg × agreed price). A farmer and agreed price are required.</Alert>
+                    <TextField label="Due date (optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                  </Stack>
+                )}
+              </>
+            )}
+
             <TextField label="Delivery note or weighbridge ref (optional)" value={reference}
               onChange={(e) => setReference(e.target.value)} />
             {error && <Alert severity="error">{error}</Alert>}
