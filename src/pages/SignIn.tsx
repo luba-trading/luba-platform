@@ -13,7 +13,9 @@ export default function SignIn() {
   const isRegister = location.pathname === '/register'
 
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
+  const [mode, setMode] = useState<'otp' | 'password'>('otp')
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,13 +62,30 @@ export default function SignIn() {
     }
   }
 
+  const signInWithPassword = async () => {
+    setBusy(true)
+    setError(null)
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    })
+    setBusy(false)
+    if (error) setError('Incorrect email or password.')
+    else {
+      markActive()
+      navigate(from, { replace: true })
+    }
+  }
+
   return (
     <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2 }}>
       <Paper sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 400 }}>
         <Stack spacing={2.5}>
           <div>
             <Typography variant="h1">Luba</Typography>
-            <Typography color="text.secondary">{isRegister ? 'Create your Luba account to access the marketplace.' : 'Buy, store and sell real farm produce.'}</Typography>
+            <Typography color="text.secondary">
+              {isRegister ? 'Create your Luba account to access the marketplace.' : 'Buy, store and sell real farm produce.'}
+            </Typography>
             {refCode && isRegister && (
               <Alert severity="success">Referral code <strong>{refCode}</strong> will be linked to your account after you sign in.</Alert>
             )}
@@ -79,7 +98,31 @@ export default function SignIn() {
           )}
           {error && <Alert severity="error">{error}</Alert>}
 
-          {step === 'email' ? (
+          {mode === 'password' ? (
+            <>
+              <TextField
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+              <TextField
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <Button variant="contained" size="large" disabled={busy || !email.includes('@') || password.length === 0} onClick={signInWithPassword}>
+                Sign in
+              </Button>
+              <Button onClick={() => { setMode('otp'); setPassword(''); setError(null) }} disabled={busy}>
+                Use email code instead
+              </Button>
+            </>
+          ) : step === 'email' ? (
             <>
               <TextField
                 label="Email address"
@@ -92,6 +135,11 @@ export default function SignIn() {
               <Button variant="contained" size="large" disabled={busy || !email.includes('@')} onClick={sendCode}>
                 {isRegister ? 'Create account' : 'Send sign-in code'}
               </Button>
+              {!isRegister && (
+                <Button onClick={() => { setMode('password'); setError(null) }} disabled={busy}>
+                  Staff sign-in with password
+                </Button>
+              )}
             </>
           ) : (
             <>

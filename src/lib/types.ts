@@ -657,6 +657,34 @@ export interface RoleChangeRequest {
   can_decide: boolean
 }
 
+export type StaffInviteStatus = 'pending' | 'approved' | 'activated' | 'revoked' | 'expired' | 'failed'
+
+/** A staff account provisioning request (two-admin rule). */
+export interface StaffInvite {
+  id: string
+  email: string
+  full_name: string | null
+  role: AppRole
+  hub_id: string | null
+  hub_name: string | null
+  reason: string
+  status: StaffInviteStatus
+  requested_by: string
+  requested_by_name: string | null
+  requested_at: string
+  approved_by: string | null
+  approved_by_name: string | null
+  approved_at: string | null
+  decided_by: string | null
+  decided_by_name: string | null
+  decided_at: string | null
+  decision_note: string | null
+  auth_user_id: string | null
+  expires_at: string
+  error_message: string | null
+  can_approve: boolean
+}
+
 export type BuybackArrangementPref = 'funded' | 'conditional'
 export type BuybackRequestStatus = 'open' | 'quoted' | 'matched' | 'completed' | 'withdrawn' | 'expired'
 export type BuybackMatchStatus = 'reserved' | 'settled' | 'declined' | 'expired'
