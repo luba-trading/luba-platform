@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useMarketData } from '../lib/useMarketData'
 import { dateOnly, formatKg, formatUGX, valueOf } from '../lib/format'
 import { brand } from '../theme'
+import { CompositionBar, Stat } from '../components/dashboard'
 import { supabase } from '../lib/supabase'
 import { useCollections } from '../lib/useCollections'
 import { usePortfolio } from '../lib/usePortfolio'
@@ -57,6 +58,16 @@ export default function Dashboard() {
   const portfolioValue = holdings.reduce(
     (sum, h) => sum + valueOf(h.grams, priceOf(h.commodity_id)?.sell_price_per_kg_ugx ?? 0), 0)
 
+  // Value per commodity, for the composition bar. Same prices as the total above.
+  const holdingsByCommodity = [...holdings.reduce((m, h) => {
+    const p = priceOf(h.commodity_id)
+    m.set(h.commodity_id, {
+      label: p?.name ?? 'Commodity',
+      value: (m.get(h.commodity_id)?.value ?? 0) + valueOf(h.grams, p?.sell_price_per_kg_ugx ?? 0),
+    })
+    return m
+  }, new Map<string, { label: string; value: number }>()).values()]
+
   return (
     <Stack spacing={3}>
       {loading && <LinearProgress />}
@@ -75,26 +86,22 @@ export default function Dashboard() {
       )}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <Paper sx={{ p: 2.5 }}>
-          <Typography color="text.secondary">Wallet balance</Typography>
-          <Typography variant="h2" component="p">{formatUGX(wallet)}</Typography>
-          <Button component={RouterLink} to="/wallet" size="small" sx={{ mt: 1, ml: -1 }}>Add money</Button>
-        </Paper>
-        <Paper sx={{ p: 2.5 }}>
-          <Typography color="text.secondary">Your produce, at today’s sell price</Typography>
-          <Typography variant="h2" component="p">{formatUGX(portfolioValue)}</Typography>
-          {costBasis > 0 && (
-            <Typography variant="body2" color="text.secondary">
-              {unrealised >= 0 ? 'Up ' : 'Down '}
-              {formatUGX(Math.abs(unrealised))} on what you paid
-              {uncosted ? ' · some stock has no recorded cost' : ''}
-            </Typography>
-          )}
-          <Button component={RouterLink} to="/portfolio" size="small" sx={{ mt: 1, ml: -1 }}>
-            Cost, gain and storage
-          </Button>
-        </Paper>
+        <Stat label="Wallet balance" value={formatUGX(wallet)} accent={brand.leaf}
+          action={<Button component={RouterLink} to="/wallet" size="small" sx={{ mt: 1, ml: -1 }}>Add money</Button>} />
+        <Stat label="Your produce, at today’s sell price" value={formatUGX(portfolioValue)} accent={brand.maize}
+          note={costBasis > 0
+            ? `${unrealised >= 0 ? 'Up ' : 'Down '}${formatUGX(Math.abs(unrealised))} on what you paid${uncosted ? ' · some stock has no recorded cost' : ''}`
+            : undefined}
+          action={<Button component={RouterLink} to="/portfolio" size="small" sx={{ mt: 1, ml: -1 }}>Cost, gain and storage</Button>} />
       </Box>
+
+      {portfolioValue > 0 && holdingsByCommodity.length > 1 && (
+        <Paper sx={{ p: 2.5 }}>
+          <Typography sx={{ fontWeight: 600, mb: 1 }}>What your produce is made of</Typography>
+          <CompositionBar format={formatUGX} parts={holdingsByCommodity}
+            ariaLabel="Share of your produce value by commodity" />
+        </Paper>
+      )}
 
       <section>
         <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Your holdings</Typography>

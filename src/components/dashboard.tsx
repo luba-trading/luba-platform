@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Box, Paper, Stack, Typography } from '@mui/material'
 import ArrowForward from '@mui/icons-material/ArrowForward'
@@ -10,12 +11,15 @@ import { brand } from '../theme'
  */
 
 /** A big number with a small label: the shape every dashboard card shares. */
-export function Stat({ label, value, note, accent }: { label: string; value: string; note?: string; accent?: string }) {
+export function Stat({ label, value, note, accent, action }: {
+  label: string; value: string; note?: string; accent?: string; action?: ReactNode
+}) {
   return (
     <Paper sx={{ p: 2.5, borderTop: `4px solid ${accent ?? brand.leaf}` }}>
       <Typography variant="body2" color="text.secondary">{label}</Typography>
       <Typography variant="h2" component="p" sx={{ fontSize: { xs: '1.5rem', sm: '1.8rem' }, mt: 0.5 }}>{value}</Typography>
-      {note && <Typography variant="caption" color="text.secondary">{note}</Typography>}
+      {note && <Typography variant="body2" color="text.secondary">{note}</Typography>}
+      {action}
     </Paper>
   )
 }
@@ -26,7 +30,8 @@ const toneColor: Record<Tone, string> = { error: 'error.main', warning: 'warning
 export interface AttentionItem { to: string; label: string; count: number; tone: Tone }
 
 /**
- * Work waiting on this person. Only items with a count show; with none, a calm "caught up"
+ * Work waiting on this person. A `to` starting with `#` scrolls to a section of the same page.
+ * Only items with a count show; with none, a calm "caught up"
  * card, so an empty queue reads as good news rather than a blank page.
  */
 export function AttentionList({ items, caughtUp = 'Nothing is waiting on you right now.' }: { items: AttentionItem[]; caughtUp?: string }) {
@@ -45,7 +50,7 @@ export function AttentionList({ items, caughtUp = 'Nothing is waiting on you rig
   return (
     <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
       {waiting.map((q) => (
-        <Paper key={q.to} component={RouterLink} to={q.to}
+        <Paper key={q.to} {...(q.to.startsWith('#') ? { component: 'a', href: q.to } : { component: RouterLink, to: q.to })}
           sx={{
             p: 2, display: 'flex', alignItems: 'center', gap: 2, textDecoration: 'none', color: 'inherit',
             borderLeft: '4px solid', borderLeftColor: toneColor[q.tone],
@@ -76,6 +81,36 @@ export function SplitBar({ left, right, leftLabel, rightLabel, ariaLabel }: {
       <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 0.75 }}>
         <Typography variant="caption" sx={{ color: brand.leaf, fontWeight: 600 }}>{leftLabel}</Typography>
         <Typography variant="caption" sx={{ color: brand.soil, fontWeight: 600 }}>{rightLabel}</Typography>
+      </Stack>
+    </>
+  )
+}
+
+const palette = [brand.leaf, brand.maize, brand.field, brand.soil, '#7A9E9F', '#B5651D']
+
+/** Parts of a whole as one coloured bar with a legend. Zero-sized parts are left out. */
+export function CompositionBar({ parts, format, ariaLabel }: {
+  parts: { label: string; value: number }[]
+  format: (value: number) => string
+  ariaLabel: string
+}) {
+  const shown = parts.filter((p) => p.value > 0)
+  const total = shown.reduce((n, p) => n + p.value, 0)
+  if (total === 0) return null
+  return (
+    <>
+      <Box sx={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', bgcolor: 'action.hover' }} role="img" aria-label={ariaLabel}>
+        {shown.map((p, i) => (
+          <Box key={p.label} sx={{ width: `${(p.value / total) * 100}%`, bgcolor: palette[i % palette.length] }} />
+        ))}
+      </Box>
+      <Stack direction="row" useFlexGap sx={{ gap: 2, flexWrap: 'wrap', mt: 1 }}>
+        {shown.map((p, i) => (
+          <Stack key={p.label} direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: palette[i % palette.length] }} />
+            <Typography variant="caption" color="text.secondary">{p.label} · {format(p.value)}</Typography>
+          </Stack>
+        ))}
       </Stack>
     </>
   )

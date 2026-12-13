@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material'
-import { supabase } from '../../lib/supabase'
+import { useExecutiveSummary } from '../../lib/useExecutiveSummary'
 import { formatKg, formatUGX } from '../../lib/format'
 import { brand } from '../../theme'
-import type { ExecutiveSummaryRow } from '../../lib/types'
 import { AttentionList, SplitBar, Stat, type AttentionItem } from '../../components/dashboard'
 import { useAdminCounts } from './useAdminCounts'
 
@@ -22,32 +20,11 @@ const queues: Omit<AttentionItem, 'count'>[] = [
   { to: '/admin/quarantine', label: 'Lots in quarantine', tone: 'info' },
 ]
 
-const isoDay = (d: Date) => {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
-
 const PERIOD_DAYS = 30
 
 export default function Overview() {
   const counts = useAdminCounts('overview')
-  const [summary, setSummary] = useState<ExecutiveSummaryRow | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    const to = new Date()
-    const from = new Date(to.getTime() - (PERIOD_DAYS - 1) * 86_400_000)
-    void supabase.rpc('report_executive_summary', { _from: isoDay(from), _to: isoDay(to) })
-      .then(({ data, error: e }) => {
-        if (!active) return
-        setError(e?.message ?? null)
-        setSummary(((data ?? []) as ExecutiveSummaryRow[])[0] ?? null)
-        setLoading(false)
-      })
-    return () => { active = false }
-  }, [])
+  const { summary, loading, error } = useExecutiveSummary(PERIOD_DAYS)
 
   const items = queues.map((q) => ({ ...q, count: counts[q.to] ?? 0 }))
   const total = items.reduce((n, q) => n + q.count, 0)

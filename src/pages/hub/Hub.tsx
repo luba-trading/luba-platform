@@ -14,6 +14,7 @@ import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
 import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind } from '../../lib/types'
 import StocktakePanel from './StocktakePanel'
 import QualityLossDialog from './QualityLossDialog'
+import HubOverview from './HubOverview'
 
 
 export interface CommodityOption { id: string; code: string; name: string }
@@ -194,6 +195,11 @@ export default function Hub() {
             </Button>
           </Stack>
 
+          {hubId && (
+            <HubOverview hubId={hubId} summary={summary} collections={collections}
+              payables={payables} transfers={transfers} payouts={payouts} />
+          )}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Stock at this hub</Typography>
             {totals.size === 0 && !loading ? (
@@ -223,7 +229,7 @@ export default function Hub() {
           </section>
 
           {collections.length > 0 && (
-            <section>
+            <section id="hub-collections">
               <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Ready for collection</Typography>
               <Paper>
                 {collections.map((c, i) => (
@@ -254,7 +260,7 @@ export default function Hub() {
           )}
 
           {payables.length > 0 && (
-            <section>
+            <section id="hub-payables">
               <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Owed to farmers</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                 Consignment produce that has not been paid for yet. A lot with no price cannot be settled —
@@ -383,7 +389,7 @@ export default function Hub() {
             </section>
           )}
 
-          <section>
+          <section id="hub-transfers">
             <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Transfers</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               Move stock between hubs. Stock is unavailable for sale while in transit. Receiving creates a new lot at the destination hub.

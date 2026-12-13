@@ -5,6 +5,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { dateOnly, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
+import { Stat } from '../components/dashboard'
 import type { FarmerPayoutStatus, MyFarmerDelivery, MyFarmerOwed, MyFarmerPayout } from '../lib/types'
 
 interface MyFarmerSettlement {
@@ -142,23 +143,13 @@ export default function FarmerAccount() {
       )}
 
       {owed && (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-          <Paper sx={{ p: 2.5 }}>
-            <Typography color="text.secondary">Owed to you now</Typography>
-            <Typography variant="h2" component="p">{formatUGX(owed.owed_ugx)}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              For produce Luba has bought from you and not yet paid for.
-            </Typography>
-          </Paper>
-          <Paper sx={{ p: 2.5 }}>
-            <Typography color="text.secondary">On its way</Typography>
-            <Typography variant="h2" component="p" sx={{ color: brand.field }}>
-              {formatUGX(owed.on_its_way_ugx)}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Approved for payment but not yet sent. It is not in your hands until it shows as Sent below.
-            </Typography>
-          </Paper>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' } }}>
+          <Stat label="Owed to you now" value={formatUGX(owed.owed_ugx)} accent={brand.maize}
+            note="For produce Luba has bought from you and not yet paid for." />
+          <Stat label="On its way" value={formatUGX(owed.on_its_way_ugx)} accent={brand.field}
+            note="Approved for payment but not yet sent. It is not in your hands until it shows as Sent below." />
+          <Stat label="Delivered so far" value={formatKg(deliveries.reduce((n, d) => n + d.accepted_grams, 0))}
+            note={`${deliveries.length} deliver${deliveries.length === 1 ? 'y' : 'ies'} accepted`} />
         </Box>
       )}
 
