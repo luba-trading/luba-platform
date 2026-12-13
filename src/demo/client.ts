@@ -169,6 +169,16 @@ function createDemoClient() {
           return ok(f.hubLots)
         case 'list_hub_transfers':
           return ok([])
+        case 'list_farmer_obligations':
+        case 'list_farmer_obligation_payments':
+          return ok([])
+        case 'get_farmer_settlement_summary':
+          return ok([])
+        case 'record_outright_credit':
+        case 'record_consignment_advance':
+        case 'pay_farmer_obligation':
+        case 'recover_consignment_advance':
+          return ok(null)
         case 'request_hub_transfer':
         case 'approve_hub_transfer':
         case 'dispatch_hub_transfer':

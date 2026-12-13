@@ -442,6 +442,33 @@ export interface FarmerPayout {
   cancel_reason: string | null
 }
 
+export type FarmerObligationKind = 'outright_credit' | 'consignment_advance'
+export type FarmerObligationStatus = 'open' | 'partially_settled' | 'settled' | 'cancelled'
+
+export interface FarmerObligation {
+  id: string
+  kind: FarmerObligationKind
+  farmer_id: string
+  farmer_name: string
+  hub_id: string
+  hub_name: string
+  lot_id: string | null
+  lot_code: string | null
+  commodity_id: string | null
+  commodity_name: string | null
+  principal_ugx: number
+  amount_settled_ugx: number
+  outstanding_ugx: number
+  due_date: string | null
+  status: FarmerObligationStatus
+  note: string | null
+  reference: string | null
+  created_by: string
+  created_at: string
+  cancelled_at: string | null
+  cancel_reason: string | null
+}
+
 /** One row of the admin Users list (admin_list_users). */
 export interface AdminUser {
   id: string

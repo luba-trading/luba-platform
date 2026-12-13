@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { dateTime, formatKg, formatUGX, parseAmount, parseKgToGrams } from '../../lib/format'
 import type { FarmerPayout, HubPayable } from '../../lib/types'
+import type { FarmerObligation } from '../../lib/types'
 
 
 /** One farmer's total debt: what they are owed across every lot still in consignment. */
@@ -64,6 +65,15 @@ export default function FarmerPayouts() {
   const [requesting, setRequesting] = useState<FarmerTotal | null>(null)
   const [acting, setActing] = useState<{ p: FarmerPayout; action: Action } | null>(null)
   const [buying, setBuying] = useState<HubPayable[] | null>(null)
+  const [obligations, setObligations] = useState<FarmerObligation[]>([])
+  const [showAdvance, setShowAdvance] = useState(false)
+
+  const loadObligations = useCallback(async () => {
+    const { data } = await supabase.rpc('list_farmer_obligations', { _limit: 50 })
+    setObligations((data ?? []) as FarmerObligation[])
+  }, [])
+
+  useEffect(() => { void loadObligations() }, [loadObligations])
 
   const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
     setError(d.error)
@@ -218,9 +228,60 @@ export default function FarmerPayouts() {
         </section>
       )}
 
+      <section>
+        <Stack direction="row" sx={{ alignItems: 'center', mb: 1.5 }}>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h3" component="h2">Farmer obligations &amp; advances</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Outright credit terms (amount owed by Luba to farmer) and consignment advances (cash paid before sale, recovered in settlement).
+            </Typography>
+          </Box>
+          <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Record advance</Button>
+        </Stack>
+        {obligations.length === 0 ? (
+          <Paper sx={{ p: 3 }}><Typography color="text.secondary">No farmer obligations recorded yet.</Typography></Paper>
+        ) : (
+          <Paper>
+            {obligations.map((o, i) => (
+              <Box key={o.id}>
+                {i > 0 && <Divider />}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: 2, alignItems: { sm: 'center' } }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 600 }}>
+                      {o.farmer_name} · {o.kind === 'outright_credit' ? 'Outright credit' : 'Consignment advance'}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {o.hub_name}{o.commodity_name ? ` · ${o.commodity_name}` : ''}{o.lot_code ? ` · ${o.lot_code}` : ''}
+                      {o.due_date ? ` · due ${o.due_date}` : ''}
+                      {o.reference ? ` · ref ${o.reference}` : ''}
+                    </Typography>
+                    {o.note && <Typography variant="body2" color="text.secondary">“{o.note}”</Typography>}
+                  </Box>
+                  <Box sx={{ textAlign: { sm: 'right' } }}>
+                    <Typography sx={{ fontWeight: 600 }}>{formatUGX(o.principal_ugx)}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      settled {formatUGX(o.amount_settled_ugx)} · outstanding {formatUGX(o.outstanding_ugx)}
+                    </Typography>
+                    <Chip size="small" label={o.status.replace(/_/g, ' ')} color={o.status === 'settled' ? 'success' : o.status === 'cancelled' ? 'default' : 'warning'} />
+                  </Box>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        )}
+      </section>
+
+      {showAdvance && (
+        <RecordAdvanceDialog
+          farmers={totals}
+          onClose={() => setShowAdvance(false)}
+          onDone={() => { setShowAdvance(false); void reload(); void loadObligations() }}
+        />
+      )}
+
       {requesting && (
         <RequestDialog farmer={requesting} onClose={() => setRequesting(null)}
-          onDone={() => { setRequesting(null); void reload() }} />
+          onDone={() => { setRequesting(null); void reload(); void loadObligations() }} />
       )}
       {buying && (
         <BuyOutDialog lots={buying} onClose={() => setBuying(null)}
@@ -466,6 +527,94 @@ function ActionDialog({ payout: p, action, onClose, onDone, onStale, me }: {
         >
           {busy ? 'Saving…' : c.button}
         </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function RecordAdvanceDialog({ farmers, onClose, onDone }: {
+  farmers: FarmerTotal[]
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [farmerId, setFarmerId] = useState(farmers[0]?.farmer_id ?? '')
+  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
+  const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
+  const [number, setNumber] = useState('')
+  const [bankName, setBankName] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [reference, setReference] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    const ugx = Number(amount)
+    if (!farmerId) { setError('Choose a farmer.'); return }
+    if (!Number.isFinite(ugx) || ugx <= 0) { setError('Enter a valid amount.'); return }
+    if (!reference.trim()) { setError('Enter the payment reference.'); return }
+    setBusy(true); setError(null)
+    const { data: farmerRows } = await supabase.from('farmers').select('hub_id').eq('id', farmerId).maybeSingle()
+    const hubId = (farmerRows as { hub_id: string | null } | null)?.hub_id
+    if (!hubId) { setBusy(false); setError('Farmer hub not found.'); return }
+    const { error: e } = await supabase.rpc('record_consignment_advance', {
+      _farmer_id: farmerId,
+      _hub_id: hubId,
+      _amount_ugx: Math.round(ugx),
+      _lot_id: null,
+      _due_date: null,
+      _method: method,
+      _momo_network: method === 'mobile_money' ? network : null,
+      _momo_number: method === 'mobile_money' ? number.trim() : null,
+      _bank_name: method === 'bank' ? bankName.trim() : null,
+      _bank_account_number: method === 'bank' ? accountNumber.trim() : null,
+      _reference: reference.trim(),
+      _note: note.trim() || null,
+    })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Record consignment advance</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <Alert severity="info">
+            An advance is cash paid to the farmer before sale. It is recorded separately and recovered from sale proceeds in settlement.
+          </Alert>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField select label="Farmer" value={farmerId} onChange={(e) => setFarmerId(e.target.value)} fullWidth>
+            {farmers.map((f) => <MenuItem key={f.farmer_id} value={f.farmer_id}>{f.farmer_name}</MenuItem>)}
+          </TextField>
+          <TextField label="Amount (UGX)" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} fullWidth />
+          <TextField select label="Method" value={method} onChange={(e) => setMethod(e.target.value as 'mobile_money' | 'bank')} fullWidth>
+            <MenuItem value="mobile_money">Mobile money</MenuItem>
+            <MenuItem value="bank">Bank</MenuItem>
+          </TextField>
+          {method === 'mobile_money' ? (
+            <>
+              <TextField select label="Network" value={network} onChange={(e) => setNetwork(e.target.value as 'MTN' | 'AIRTEL')} fullWidth>
+                <MenuItem value="MTN">MTN</MenuItem>
+                <MenuItem value="AIRTEL">Airtel</MenuItem>
+              </TextField>
+              <TextField label="Mobile number" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
+            </>
+          ) : (
+            <>
+              <TextField label="Bank name" value={bankName} onChange={(e) => setBankName(e.target.value)} fullWidth />
+              <TextField label="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} fullWidth />
+            </>
+          )}
+          <TextField label="Payment reference" value={reference} onChange={(e) => setReference(e.target.value)} fullWidth required />
+          <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy}>{busy ? 'Saving…' : 'Record advance'}</Button>
       </DialogActions>
     </Dialog>
   )
