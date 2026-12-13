@@ -15,11 +15,15 @@ export const profile = {
   phone: '256772123456', kyc_status: 'approved', is_active: true, account_status: 'active', restrictions: [],
 }
 
-// The demo account is also a hub manager and an admin so the hub and admin
-// screens can be reviewed too; every other request in the app behaves as the
-// investor above. Nothing in the demo can move money — see client.ts — so the
-// extra roles only ever reveal read-only views of fixtures.
-export const roles = [
+// Staff do not trade: the database refuses it and the screens send an admin, hub manager or
+// auditor away from the investor pages. So the demo cannot be one account that is both. It has
+// two personas for the same person, switched with `?as=investor` or `?as=staff` (see client.ts).
+// Staff can only ever see read-only views of fixtures: nothing in the demo moves money.
+export const investorRoles = [
+  { user_id: ME, role: 'investor' },
+]
+
+export const staffRoles = [
   { user_id: ME, role: 'investor' },
   { user_id: ME, role: 'hub_manager' },
   { user_id: ME, role: 'platform_admin' },

@@ -15,11 +15,35 @@ import type { TradeQuote } from '../lib/types'
 
 type Row = Record<string, unknown>
 
+/**
+ * Who the demo is signed in as. The investor screens and the hub and admin screens are for
+ * different people, so the demo shows one at a time: `?as=investor` (the default) or
+ * `?as=staff`. The choice is kept for the browser tab, so clicking around keeps it.
+ */
+export type DemoPersona = 'investor' | 'staff'
+
+function demoPersona(): DemoPersona {
+  try {
+    const asked = new URLSearchParams(window.location.search).get('as')
+    if (asked === 'investor' || asked === 'staff') window.sessionStorage.setItem('luba_demo_as', asked)
+    return window.sessionStorage.getItem('luba_demo_as') === 'staff' ? 'staff' : 'investor'
+  } catch {
+    return 'investor'
+  }
+}
+
+const PERSONA = demoPersona()
+console.info(
+  PERSONA === 'investor'
+    ? 'Luba demo: viewing as an investor. Add ?as=staff to the address to see the hub and admin screens.'
+    : 'Luba demo: viewing as staff (hub manager and admin). Add ?as=investor to the address to see the investor screens.',
+)
+
 const TABLES: Record<string, Row[]> = {
   profiles: [f.profile],
-  user_roles: f.roles,
+  user_roles: PERSONA === 'staff' ? f.staffRoles : f.investorRoles,
   hubs: f.hubs,
-  hub_managers: f.hubManagers,
+  hub_managers: PERSONA === 'staff' ? f.hubManagers : [],
   commodities: f.commodities,
   current_prices: f.prices,
   site_content: [{ content: {} }],

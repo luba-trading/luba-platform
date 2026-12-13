@@ -20,10 +20,14 @@ npm run dev
 
 ```powershell
 npm run demo         # the app on fixture data — no keys, no database, no Supabase project
-npm run demo:check   # headless check that every investor screen renders real numbers
+npm run demo:check   # headless check that every demo screen renders real numbers
 ```
 
 The first `demo:check` needs a browser: `npx playwright install chromium`.
+
+The demo opens as an investor. Staff do not trade, so the hub and admin screens are a second
+persona: add `?as=staff` to the address (for example `http://localhost:5173/hub?as=staff`) and
+`?as=investor` to go back. The choice is kept for the browser tab.
 
 `npm run demo` serves the same pages with `src/lib/supabase.ts` swapped for a
 fixture-backed stub (`src/demo/`). The swap happens at resolve time in

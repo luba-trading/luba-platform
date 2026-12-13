@@ -11,6 +11,10 @@
  *
  *   npm run demo            # in one terminal
  *   npm run demo:check      # in another
+ *
+ * Staff do not trade, so the investor screens and the hub and admin screens belong to
+ * different people. The demo is signed in as an investor by default; a page that is for
+ * staff says `as: 'staff'` and is visited with `?as=staff`.
  */
 
 import { chromium } from 'playwright'
@@ -46,6 +50,7 @@ const expectations = [
   },
   {
     path: '/hub',
+    as: 'staff',
     name: 'Hub',
     must: ['Owed to farmers', 'John Okello', 'No price agreed yet', 'Set price', 'Consignment',
            // The hub-side payout panel, narrowed to this hub: Moses is at Mbale and
@@ -57,6 +62,7 @@ const expectations = [
     // manager: it is routed through RequireRole, so this asserts the queue data
     // arrives and the three blocks render.
     path: '/admin/farmers',
+    as: 'staff',
     name: 'Farmer payouts',
     must: ['Owed to farmers', 'John Okello', 'Payouts in progress', 'MTN Mobile Money', 'Moses Kigozi'],
   },
@@ -64,6 +70,7 @@ const expectations = [
     // A farmer's own page: what is owed, what is on its way (kept separate) and
     // the reference they would quote if the money did not arrive.
     path: '/farmer',
+    as: 'staff',
     name: 'Farmer account',
     must: ['Owed to you now', 'UGX 74,000', 'On its way', 'UGX 100,000', 'MOMO-778813',
            'quote this if the money has not arrived', 'Still at the hub', 'Not agreed yet'],
@@ -72,6 +79,7 @@ const expectations = [
     // Roles: the request an admin can approve, and the one they cannot because
     // they asked for it themselves.
     path: '/admin/roles',
+    as: 'staff',
     name: 'Role changes',
     must: ['Waiting for a second admin', 'Grace Auma', 'Covering Mbale hub',
            'Approve', 'another admin has to decide it', 'Recently decided'],
@@ -97,6 +105,7 @@ const expectations = [
   },
   {
     path: '/admin/buyback',
+    as: 'staff',
     name: 'Buy-back queue',
     must: ['Luba can fund right now', 'UGX 62,000', 'Waiting for a price', 'Quote a price',
            'school fees', 'waiting for Luba to pay'],
@@ -141,8 +150,8 @@ async function waitForText(needles, timeout = 45000) {
 // module script holds the load event until every one of them has arrived, which on
 // a cold transform takes tens of seconds. What this test cares about is the text
 // on screen, and waitForText is what waits for that.
-for (const { path, name, must } of expectations) {
-  await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+for (const { path, name, must, as = 'investor' } of expectations) {
+  await page.goto(`${BASE}${path}?as=${as}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
   const text = await waitForText(must)
   for (const expected of must) {
     if (!text.includes(expected)) problems.push(`${name} (${path}): missing "${expected}"`)
@@ -150,7 +159,7 @@ for (const { path, name, must } of expectations) {
 }
 
 // The trade dialog must hand the investor a reference, not just a success note.
-await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+await page.goto(`${BASE}/?as=investor`, { waitUntil: 'domcontentloaded', timeout: 60000 })
 const sell = page.getByRole('button', { name: 'Sell' }).first()
 const hasSell = await sell.waitFor({ timeout: 15000 }).then(() => true, () => false)
 if (hasSell) {
@@ -176,4 +185,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`)
   process.exit(1)
 }
-console.log('✓ demo smoke test passed — home, portfolio, receipts, wallet and trade confirmation all render data')
+console.log('✓ demo smoke test passed — the investor screens, the hub and admin screens and trade confirmation all render data')
