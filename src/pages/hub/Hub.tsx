@@ -856,14 +856,14 @@ function RequestAdvanceDialog({
   onDone: () => void
 }) {
   const [farmerId, setFarmerId] = useState(farmers[0]?.farmer_id ?? '')
-  const farmer = farmers.find((f) => f.farmer_id === farmerId) ?? farmers[0]
   const farmerLots = lots.filter((l) => l.farmer_id === farmerId)
   const [lotId, setLotId] = useState('')
   const [amount, setAmount] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
   const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
-  const [number, setNumber] = useState('')
+  // Start with the first farmer's phone, which is who is selected on open.
+  const [number, setNumber] = useState(farmers[0]?.phone ?? '')
   const [bankName, setBankName] = useState('')
   const [bankAccountNumber, setBankAccountNumber] = useState('')
   const [reference, setReference] = useState('')
@@ -878,12 +878,6 @@ function RequestAdvanceDialog({
     const f = farmers.find((x) => x.farmer_id === id)
     if (f?.phone) setNumber(f.phone)
   }
-
-  // Prefill phone once.
-  useEffect(() => {
-    if (farmer?.phone && !number) setNumber(farmer.phone)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const value = Number(amount.replace(/[,\s]/g, ''))
   const amountOk = Number.isInteger(value) && value > 0

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Badge, Box, Chip, Stack, Tab, Tabs } from '@mui/material'
 
 export interface NavItem { to: string; label: string }
-export interface NavGroup { key: string; label: string; icon: ReactNode; items: NavItem[] }
+export interface NavGroup { key: string; label: string; icon: ReactElement; items: NavItem[] }
 
 /**
  * Two-level navigation for a role with many screens: a short row of groups, then the
@@ -29,7 +29,7 @@ export default function GroupedNav({ groups, counts, pathname }: {
           return (
             <Badge key={g.key} color="error" badgeContent={waiting} max={99}>
               <Chip
-                component={RouterLink} to={g.items[0].to} clickable icon={<>{g.icon}</>}
+                component={RouterLink} to={g.items[0].to} clickable icon={g.icon}
                 label={g.label} color={selected ? 'primary' : 'default'}
                 variant={selected ? 'filled' : 'outlined'}
                 aria-current={selected ? 'page' : undefined}

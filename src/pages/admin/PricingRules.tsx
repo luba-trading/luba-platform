@@ -92,12 +92,16 @@ export default function PricingRules() {
   const [quoteBusy, setQuoteBusy] = useState(false)
   const [quoteForm, setQuoteForm] = useState({ channel: 'bulk_buyer' as Channel, commodity_id: '', quantity_kg: '100', farmer_id: '' })
 
-  const load = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     const [r, c, f] = await Promise.all([
       supabase.rpc('list_pricing_rules'),
       supabase.from('commodities').select('id,name').order('name'),
       supabase.from('farmers').select('id,full_name').order('full_name'),
     ])
+    return { r, c, f }
+  }, [])
+
+  const apply = useCallback(({ r, c, f }: Awaited<ReturnType<typeof fetchAll>>) => {
     setError(r.error?.message ?? c.error?.message ?? f.error?.message ?? null)
     setRules((r.data ?? []) as PricingRule[])
     const cs = (c.data ?? []) as Commodity[]
@@ -107,7 +111,13 @@ export default function PricingRules() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  const load = useCallback(async () => apply(await fetchAll()), [fetchAll, apply])
+
+  useEffect(() => {
+    let active = true
+    void fetchAll().then((d) => { if (active) apply(d) })
+    return () => { active = false }
+  }, [fetchAll, apply])
 
   const runQuote = async () => {
     if (!quoteForm.commodity_id) { setError('Choose a commodity for the quote.'); return }
