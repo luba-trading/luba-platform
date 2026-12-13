@@ -9,6 +9,23 @@ import { dateTime, formatKg, formatUGX, parseAmount, parseKgToGrams } from '../.
 import type { FarmerPayout, HubPayable } from '../../lib/types'
 import type { FarmerObligation, FarmerDisbursementRequest } from '../../lib/types'
 
+interface OutrightCreditRequest {
+  id: string
+  lot_code: string
+  farmer_name: string
+  hub_name: string
+  commodity_name: string | null
+  amount_ugx: number
+  due_date: string | null
+  note: string | null
+  reference: string | null
+  status: 'pending' | 'approved' | 'cancelled'
+  requested_by_name: string | null
+  requested_at: string
+  approved_by_name: string | null
+  cancel_reason: string | null
+}
+
 
 /** One farmer's total debt: what they are owed across every lot still in consignment. */
 export interface FarmerTotal {
@@ -24,20 +41,22 @@ export interface FarmerTotal {
 }
 
 async function loadAll() {
-  const [q, t, lots, ob, dr] = await Promise.all([
+  const [q, t, lots, ob, dr, cr] = await Promise.all([
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('get_farmer_payables'),
     supabase.rpc('list_hub_consignment_payables'),
     supabase.rpc('list_farmer_obligations', { _limit: 50 }),
     supabase.rpc('list_farmer_disbursement_requests'),
+    supabase.rpc('list_outright_credit_requests'),
   ])
   return {
-    error: (q.error ?? t.error ?? lots.error ?? ob.error ?? dr.error)?.message ?? null,
+    error: (q.error ?? t.error ?? lots.error ?? ob.error ?? dr.error ?? cr.error)?.message ?? null,
     payouts: (q.data ?? []) as FarmerPayout[],
     totals: (t.data ?? []) as FarmerTotal[],
     lots: (lots.data ?? []) as HubPayable[],
     obligations: (ob.data ?? []) as FarmerObligation[],
     disbursements: (dr.data ?? []) as FarmerDisbursementRequest[],
+    creditRequests: (cr.data ?? []) as OutrightCreditRequest[],
   }
 }
 
@@ -65,6 +84,7 @@ export default function FarmerPayouts() {
   const [totals, setTotals] = useState<FarmerTotal[]>([])
   const [lots, setLots] = useState<HubPayable[]>([])
   const [disbursements, setDisbursements] = useState<FarmerDisbursementRequest[]>([])
+  const [creditRequests, setCreditRequests] = useState<OutrightCreditRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [requesting, setRequesting] = useState<FarmerTotal | null>(null)
@@ -74,6 +94,7 @@ export default function FarmerPayouts() {
   const [showAdvance, setShowAdvance] = useState(false)
   const [actingDisbursement, setActingDisbursement] = useState<{ r: FarmerDisbursementRequest; action: 'approve' | 'cancel' } | null>(null)
   const [requestingObPay, setRequestingObPay] = useState<FarmerObligation | null>(null)
+  const [actingCredit, setActingCredit] = useState<{ r: OutrightCreditRequest; action: 'approve' | 'cancel' } | null>(null)
 
   const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
     setError(d.error)
@@ -82,6 +103,7 @@ export default function FarmerPayouts() {
     setLots(d.lots)
     setObligations(d.obligations)
     setDisbursements(d.disbursements)
+    setCreditRequests(d.creditRequests)
     setLoading(false)
   }
   const reload = useCallback(async () => apply(await loadAll()), [])
@@ -267,6 +289,43 @@ export default function FarmerPayouts() {
         </section>
       )}
 
+      {creditRequests.filter(r => r.status === 'pending').length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Outright credit requests awaiting approval</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            Credit terms requested at delivery (outright purchase). A different admin must approve before the farmer obligation is posted.
+          </Typography>
+          <Paper>
+            {creditRequests.filter(r => r.status === 'pending').map((r, i) => (
+              <Box key={r.id}>
+                {i > 0 && <Divider />}
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>
+                        {formatUGX(r.amount_ugx)} · {r.farmer_name} · {r.lot_code}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {r.hub_name}{r.commodity_name ? ` · ${r.commodity_name}` : ''}{r.reference ? ` · ref ${r.reference}` : ''}{r.due_date ? ` · due ${r.due_date}` : ''}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Requested {dateTime(r.requested_at)}{r.requested_by_name ? ` by ${r.requested_by_name}` : ''}
+                      </Typography>
+                      {r.note && <Typography variant="body2" color="text.secondary">“{r.note}”</Typography>}
+                    </Box>
+                    <Chip size="small" label="Waiting for approval" color="warning" />
+                  </Stack>
+                  <Stack direction="row" spacing={1}>
+                    <Button variant="contained" size="small" onClick={() => setActingCredit({ r, action: 'approve' })}>Approve</Button>
+                    <Button color="error" size="small" onClick={() => setActingCredit({ r, action: 'cancel' })}>Cancel</Button>
+                  </Stack>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        </section>
+      )}
+
       <section>
         <Stack direction="row" sx={{ alignItems: 'center', mb: 1.5 }}>
           <Box sx={{ flex: 1 }}>
@@ -342,6 +401,11 @@ export default function FarmerPayouts() {
         <DisbursementActionDialog req={actingDisbursement.r} action={actingDisbursement.action}
           onClose={() => setActingDisbursement(null)}
           onDone={() => { setActingDisbursement(null); void reload() }} me={me} />
+      )}
+      {actingCredit && (
+        <CreditRequestActionDialog req={actingCredit.r} action={actingCredit.action}
+          onClose={() => setActingCredit(null)}
+          onDone={() => { setActingCredit(null); void reload() }} me={me} />
       )}
       {requestingObPay && (
         <RequestObligationPaymentDialog obligation={requestingObPay}
@@ -805,6 +869,60 @@ function DisbursementActionDialog({ req, action, onClose, onDone, me }: {
         <Button onClick={onClose} disabled={busy}>Close</Button>
         <Button variant="contained" color={isApprove ? 'primary' : 'error'} onClick={() => void submit()} disabled={busy}>
           {busy ? 'Saving…' : (isApprove ? 'Approve' : 'Cancel request')}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+function CreditRequestActionDialog({ req, action, onClose, onDone }: {
+  req: OutrightCreditRequest
+  action: 'approve' | 'cancel'
+  onClose: () => void
+  onDone: () => void
+  me?: string
+}) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const isApprove = action === 'approve'
+
+  const submit = async () => {
+    if (!isApprove && !note.trim()) { setError('Give a reason for cancelling.'); return }
+    setBusy(true); setError(null)
+    const { error: e } = isApprove
+      ? await supabase.rpc('approve_outright_credit', { _request_id: req.id, _decision_note: note.trim() || null })
+      : await supabase.rpc('cancel_outright_credit_request', { _request_id: req.id, _reason: note.trim() })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{isApprove ? 'Approve outright credit request?' : 'Cancel outright credit request?'}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <DialogContentText>
+            {formatUGX(req.amount_ugx)} · {req.farmer_name} · lot {req.lot_code}{req.commodity_name ? ` (${req.commodity_name})` : ''}.
+            {isApprove ? ' Approving will post the farmer obligation and ledger entry.' : ' No obligation has been posted yet.'}
+          </DialogContentText>
+          {isApprove && req.requested_by_name && <Alert severity="info">Requested by {req.requested_by_name}. A different admin must approve.</Alert>}
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField
+            label={isApprove ? 'Approval note (optional)' : 'Cancellation reason'}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            fullWidth
+            multiline
+            minRows={2}
+            required={!isApprove}
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Close</Button>
+        <Button variant="contained" color={isApprove ? 'primary' : 'error'} onClick={() => void submit()} disabled={busy || (!isApprove && !note.trim())}>
+          {busy ? 'Saving…' : isApprove ? 'Approve' : 'Cancel request'}
         </Button>
       </DialogActions>
     </Dialog>

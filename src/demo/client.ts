@@ -202,10 +202,14 @@ function createDemoClient() {
         case 'list_pricing_rules':
         case 'list_bulk_offer_messages':
         case 'list_commercial_sale_allocations':
+        case 'list_outright_credit_requests':
           return ok([])
         case 'quote_commodity_price':
           return ok([])
         case 'record_outright_credit':
+        case 'request_outright_credit':
+        case 'approve_outright_credit':
+        case 'cancel_outright_credit_request':
         case 'record_consignment_advance':
         case 'pay_farmer_obligation':
         case 'recover_consignment_advance':

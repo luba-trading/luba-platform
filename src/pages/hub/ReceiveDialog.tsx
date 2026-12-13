@@ -92,16 +92,16 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
     if (e) { setBusy(false); return setError(e.message) }
     const lot = data as { id?: string; lot_code: string }
     if (outrightCredit && lot?.id) {
-      const { error: ce } = await supabase.rpc('record_outright_credit', {
+      const { error: ce } = await supabase.rpc('request_outright_credit', {
         _lot_id: lot.id,
         _due_date: dueDate || null,
-        _note: 'Recorded at delivery intake',
+        _note: 'Requested at delivery intake',
         _reference: reference || null,
       })
-      if (ce) { setBusy(false); return setError(`Delivery recorded (${lot.lot_code}), but credit terms were not recorded: ${ce.message}`) }
+      if (ce) { setBusy(false); return setError(`Delivery recorded (${lot.lot_code}), but credit request was not submitted: ${ce.message}`) }
     }
     setBusy(false)
-    setLotCode(lot.lot_code)
+    setLotCode(lot.lot_code + (outrightCredit ? ' (credit request submitted for admin approval)' : ''))
     onDone()
   }
 
@@ -181,7 +181,7 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
                 </ToggleButtonGroup>
                 {settlement === 'credit' && (
                   <Stack spacing={1.5}>
-                    <Alert severity="info">Credit terms will be recorded for this outright lot (amount owed = accepted kg × agreed price). A farmer and agreed price are required.</Alert>
+                    <Alert severity="info">A credit request will be submitted for this outright lot (amount owed = accepted kg × agreed price). A different admin must approve it before the obligation is posted. A farmer and agreed price are required.</Alert>
                     <TextField label="Due date (optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
                   </Stack>
                 )}
