@@ -12,9 +12,24 @@ interface MyFarmerSettlement {
   farmer_payable_balance_ugx: number
   consignment_priced_value_ugx: number
   consignment_unpriced_lots: number
+  outright_credit_recorded_ugx: number
+  outright_credit_paid_ugx: number
   outright_credit_outstanding_ugx: number
+  consignment_advances_taken_ugx: number
+  consignment_advances_recovered_ugx: number
   consignment_advance_outstanding_ugx: number
+  farmer_payouts_paid_ugx: number
   net_amount_due_to_farmer_ugx: number
+}
+
+interface SettlementLine {
+  occurred_at: string
+  line_kind: string
+  description: string
+  amount_ugx: number
+  direction: string
+  status: string
+  reference: string | null
 }
 
 interface MyFarmerObligation {
@@ -34,12 +49,13 @@ interface MyFarmerObligation {
 }
 
 async function loadAll() {
-  const [o, p, d, s, ob] = await Promise.all([
+  const [o, p, d, s, ob, lines] = await Promise.all([
     supabase.rpc('get_my_farmer_owed'),
     supabase.rpc('get_my_farmer_payouts'),
     supabase.rpc('get_my_farmer_deliveries'),
-    supabase.rpc('get_my_farmer_settlement'),
+    supabase.rpc('get_my_farmer_settlement_statement'),
     supabase.rpc('get_my_farmer_obligations'),
+    supabase.rpc('list_my_farmer_settlement_lines', { _limit: 100 }),
   ])
   return {
     error: (o.error ?? p.error ?? d.error)?.message ?? null,
@@ -48,6 +64,7 @@ async function loadAll() {
     deliveries: (d.data ?? []) as MyFarmerDelivery[],
     settlement: ((s.data ?? []) as MyFarmerSettlement[])[0] ?? null,
     obligations: (ob.data ?? []) as MyFarmerObligation[],
+    lines: (lines.data ?? []) as SettlementLine[],
   }
 }
 
@@ -78,6 +95,7 @@ export default function FarmerAccount() {
   const [deliveries, setDeliveries] = useState<MyFarmerDelivery[]>([])
   const [settlement, setSettlement] = useState<MyFarmerSettlement | null>(null)
   const [obligations, setObligations] = useState<MyFarmerObligation[]>([])
+  const [lines, setLines] = useState<SettlementLine[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -91,6 +109,7 @@ export default function FarmerAccount() {
       setDeliveries(d.deliveries)
       setSettlement(d.settlement)
       setObligations(d.obligations)
+      setLines(d.lines)
       setLoading(false)
     })
     return () => { active = false }
@@ -145,14 +164,44 @@ export default function FarmerAccount() {
 
       {settlement && (
         <section>
-          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Settlement summary</Typography>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Settlement statement</Typography>
           <Paper sx={{ p: 2.5 }}>
             <Stack spacing={1}>
-              <Typography variant="body2">Ledger balance (posted): <b>{formatUGX(settlement.farmer_payable_balance_ugx)}</b></Typography>
+              <Typography variant="body2">Ledger balance (posted, source of truth): <b>{formatUGX(settlement.farmer_payable_balance_ugx)}</b></Typography>
+              <Divider />
+              <Typography variant="body2">Outright credit recorded: <b>{formatUGX(settlement.outright_credit_recorded_ugx)}</b> · paid {formatUGX(settlement.outright_credit_paid_ugx)} · outstanding {formatUGX(settlement.outright_credit_outstanding_ugx)}</Typography>
+              <Typography variant="body2">Consignment advances taken: <b>{formatUGX(settlement.consignment_advances_taken_ugx)}</b> · recovered {formatUGX(settlement.consignment_advances_recovered_ugx)} · outstanding {formatUGX(settlement.consignment_advance_outstanding_ugx)}</Typography>
               <Typography variant="body2">Consignment stock value (priced, still held): <b>{formatUGX(settlement.consignment_priced_value_ugx)}</b>{settlement.consignment_unpriced_lots > 0 ? ` (${settlement.consignment_unpriced_lots} lot(s) not priced yet)` : ''}</Typography>
-              <Typography variant="body2">Outright credit outstanding: <b>{formatUGX(settlement.outright_credit_outstanding_ugx)}</b></Typography>
-              <Typography variant="body2">Consignment advances outstanding (to recover): <b>{formatUGX(settlement.consignment_advance_outstanding_ugx)}</b></Typography>
+              <Typography variant="body2">Farmer payouts paid (all time): <b>{formatUGX(settlement.farmer_payouts_paid_ugx)}</b></Typography>
+              <Divider />
+              <Typography variant="body2" color="text.secondary">
+                Net due is based on posted ledger balance. Consignment held value becomes payable when produce is bought out/sold and settled; advances outstanding are recovered in settlement.
+              </Typography>
             </Stack>
+          </Paper>
+        </section>
+      )}
+
+      {lines.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Settlement activity</Typography>
+          <Paper>
+            {lines.map((l, i) => (
+              <Box key={`${l.occurred_at}-${l.line_kind}-${i}`}>
+                {i > 0 && <Divider />}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ p: 2, alignItems: { sm: 'center' } }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 600 }}>{l.description}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {dateOnly(l.occurred_at)}{l.reference ? ` · ref ${l.reference}` : ''} · {l.status.replace(/_/g, ' ')}
+                    </Typography>
+                  </Box>
+                  <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    {l.direction === 'advance_to_farmer' ? '− ' : ''}{formatUGX(l.amount_ugx)}
+                  </Typography>
+                </Stack>
+              </Box>
+            ))}
           </Paper>
         </section>
       )}

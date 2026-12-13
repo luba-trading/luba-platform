@@ -176,6 +176,11 @@ function createDemoClient() {
           return ok([])
         case 'get_farmer_settlement_summary':
         case 'get_my_farmer_settlement':
+        case 'get_farmer_settlement_statement':
+        case 'get_my_farmer_settlement_statement':
+          return ok([])
+        case 'list_farmer_settlement_lines':
+        case 'list_my_farmer_settlement_lines':
           return ok([])
         case 'record_outright_credit':
         case 'record_consignment_advance':
