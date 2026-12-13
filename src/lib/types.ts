@@ -469,6 +469,37 @@ export interface FarmerObligation {
   cancel_reason: string | null
 }
 
+export type FarmerDisbursementKind = 'consignment_advance' | 'obligation_payment'
+export type FarmerDisbursementStatus = 'pending' | 'approved' | 'cancelled'
+
+export interface FarmerDisbursementRequest {
+  id: string
+  kind: FarmerDisbursementKind
+  farmer_id: string
+  farmer_name: string
+  hub_name: string
+  commodity_name: string | null
+  obligation_id: string | null
+  lot_id: string | null
+  amount_ugx: number
+  method: 'mobile_money' | 'bank'
+  momo_network: string | null
+  momo_number: string | null
+  bank_name: string | null
+  bank_account_number: string | null
+  reference: string | null
+  note: string | null
+  status: FarmerDisbursementStatus
+  requested_by: string
+  requested_by_name: string | null
+  requested_at: string
+  approved_by_name: string | null
+  approved_at: string | null
+  cancelled_by_name: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+}
+
 /** One row of the admin Users list (admin_list_users). */
 export interface AdminUser {
   id: string

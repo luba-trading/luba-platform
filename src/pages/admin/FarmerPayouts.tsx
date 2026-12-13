@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { dateTime, formatKg, formatUGX, parseAmount, parseKgToGrams } from '../../lib/format'
 import type { FarmerPayout, HubPayable } from '../../lib/types'
-import type { FarmerObligation } from '../../lib/types'
+import type { FarmerObligation, FarmerDisbursementRequest } from '../../lib/types'
 
 
 /** One farmer's total debt: what they are owed across every lot still in consignment. */
@@ -24,18 +24,20 @@ export interface FarmerTotal {
 }
 
 async function loadAll() {
-  const [q, t, lots, ob] = await Promise.all([
+  const [q, t, lots, ob, dr] = await Promise.all([
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('get_farmer_payables'),
     supabase.rpc('list_hub_consignment_payables'),
     supabase.rpc('list_farmer_obligations', { _limit: 50 }),
+    supabase.rpc('list_farmer_disbursement_requests'),
   ])
   return {
-    error: (q.error ?? t.error ?? lots.error ?? ob.error)?.message ?? null,
+    error: (q.error ?? t.error ?? lots.error ?? ob.error ?? dr.error)?.message ?? null,
     payouts: (q.data ?? []) as FarmerPayout[],
     totals: (t.data ?? []) as FarmerTotal[],
     lots: (lots.data ?? []) as HubPayable[],
     obligations: (ob.data ?? []) as FarmerObligation[],
+    disbursements: (dr.data ?? []) as FarmerDisbursementRequest[],
   }
 }
 
@@ -62,6 +64,7 @@ export default function FarmerPayouts() {
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
   const [totals, setTotals] = useState<FarmerTotal[]>([])
   const [lots, setLots] = useState<HubPayable[]>([])
+  const [disbursements, setDisbursements] = useState<FarmerDisbursementRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [requesting, setRequesting] = useState<FarmerTotal | null>(null)
@@ -69,6 +72,8 @@ export default function FarmerPayouts() {
   const [buying, setBuying] = useState<HubPayable[] | null>(null)
   const [obligations, setObligations] = useState<FarmerObligation[]>([])
   const [showAdvance, setShowAdvance] = useState(false)
+  const [actingDisbursement, setActingDisbursement] = useState<{ r: FarmerDisbursementRequest; action: 'approve' | 'cancel' } | null>(null)
+  const [requestingObPay, setRequestingObPay] = useState<FarmerObligation | null>(null)
 
   const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
     setError(d.error)
@@ -76,6 +81,7 @@ export default function FarmerPayouts() {
     setTotals(d.totals)
     setLots(d.lots)
     setObligations(d.obligations)
+    setDisbursements(d.disbursements)
     setLoading(false)
   }
   const reload = useCallback(async () => apply(await loadAll()), [])
@@ -224,16 +230,53 @@ export default function FarmerPayouts() {
         </section>
       )}
 
+      {disbursements.filter(d => d.status === 'pending').length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Disbursements awaiting approval</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            Advances and obligation payments require a second admin to approve before money moves.
+          </Typography>
+          <Paper>
+            {disbursements.filter(d => d.status === 'pending').map((d, i) => (
+              <Box key={d.id}>
+                {i > 0 && <Divider />}
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>
+                        {formatUGX(d.amount_ugx)} · {d.farmer_name} · {d.kind === 'consignment_advance' ? 'Consignment advance' : 'Obligation payment'}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {d.hub_name}{d.commodity_name ? ` · ${d.commodity_name}` : ''} · {d.method.replace('_',' ')} · ref {d.reference ?? '—'}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Requested {dateTime(d.requested_at)}{d.requested_by_name ? ` by ${d.requested_by_name}` : ''}
+                      </Typography>
+                      {d.note && <Typography variant="body2" color="text.secondary">“{d.note}”</Typography>}
+                    </Box>
+                    <Chip size="small" label="Waiting for approval" color="warning" />
+                  </Stack>
+                  <Stack direction="row" spacing={1}>
+                    <Button variant="contained" size="small" onClick={() => setActingDisbursement({ r: d, action: 'approve' })}>Approve</Button>
+                    <Button color="error" size="small" onClick={() => setActingDisbursement({ r: d, action: 'cancel' })}>Cancel</Button>
+                  </Stack>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        </section>
+      )}
+
       <section>
         <Stack direction="row" sx={{ alignItems: 'center', mb: 1.5 }}>
           <Box sx={{ flex: 1 }}>
             <Typography variant="h3" component="h2">Farmer obligations &amp; advances</Typography>
             <Typography variant="body2" color="text.secondary">
-              Outright credit terms (amount owed by Luba to farmer) and consignment advances (cash paid before sale, recovered in settlement).
+              Outright credit terms (amount owed by Luba to farmer) and consignment advances (cash paid before sale, recovered in settlement). Disbursements require a second admin approval.
             </Typography>
           </Box>
           <Stack direction="row" spacing={1}>
-            <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Record advance</Button>
+            <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Request advance</Button>
             <Button variant="outlined" onClick={() => { const id = window.prompt('Outright lot ID (UUID) to record credit terms for:'); if(!id) return; const due=window.prompt('Due date (YYYY-MM-DD, optional):','') ?? ''; const ref=window.prompt('Reference (optional):','') ?? ''; void (async()=>{ const {error}=await supabase.rpc('record_outright_credit',{_lot_id:id.trim(), _due_date: due.trim()||null, _note:'Recorded from admin', _reference: ref.trim()||null}); if(error) setError(error.message); else { void reload(); } })(); }}>Record outright credit</Button>
           </Stack>
         </Stack>
@@ -261,7 +304,12 @@ export default function FarmerPayouts() {
                     <Typography variant="body2" color="text.secondary">
                       settled {formatUGX(o.amount_settled_ugx)} · outstanding {formatUGX(o.outstanding_ugx)}
                     </Typography>
-                    <Chip size="small" label={o.status.replace(/_/g, ' ')} color={o.status === 'settled' ? 'success' : o.status === 'cancelled' ? 'default' : 'warning'} />
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: { sm: 'flex-end' }, mt: 0.5 }}>
+                      <Chip size="small" label={o.status.replace(/_/g, ' ')} color={o.status === 'settled' ? 'success' : o.status === 'cancelled' ? 'default' : 'warning'} />
+                      {o.kind === 'outright_credit' && (o.status === 'open' || o.status === 'partially_settled') && (
+                        <Button size="small" variant="outlined" onClick={() => setRequestingObPay(o)}>Request payment</Button>
+                      )}
+                    </Stack>
                   </Box>
                 </Stack>
               </Box>
@@ -289,6 +337,16 @@ export default function FarmerPayouts() {
       {acting && (
         <ActionDialog payout={acting.p} action={acting.action} onClose={() => setActing(null)}
           onDone={() => { setActing(null); void reload() }} onStale={() => void reload()} me={me} />
+      )}
+      {actingDisbursement && (
+        <DisbursementActionDialog req={actingDisbursement.r} action={actingDisbursement.action}
+          onClose={() => setActingDisbursement(null)}
+          onDone={() => { setActingDisbursement(null); void reload() }} me={me} />
+      )}
+      {requestingObPay && (
+        <RequestObligationPaymentDialog obligation={requestingObPay}
+          onClose={() => setRequestingObPay(null)}
+          onDone={() => { setRequestingObPay(null); void reload() }} />
       )}
     </Stack>
   )
@@ -553,11 +611,13 @@ function RecordAdvanceDialog({ farmers, onClose, onDone }: {
     if (!farmerId) { setError('Choose a farmer.'); return }
     if (!Number.isFinite(ugx) || ugx <= 0) { setError('Enter a valid amount.'); return }
     if (!reference.trim()) { setError('Enter the payment reference.'); return }
+    if (method === 'mobile_money' && (!network || !number.trim())) { setError('Mobile money network and number are required.'); return }
+    if (method === 'bank' && (!bankName.trim() || !accountNumber.trim())) { setError('Bank name and account number are required.'); return }
     setBusy(true); setError(null)
     const { data: farmerRows } = await supabase.from('farmers').select('hub_id').eq('id', farmerId).maybeSingle()
     const hubId = (farmerRows as { hub_id: string | null } | null)?.hub_id
     if (!hubId) { setBusy(false); setError('Farmer hub not found.'); return }
-    const { error: e } = await supabase.rpc('record_consignment_advance', {
+    const { error: e } = await supabase.rpc('request_consignment_advance', {
       _farmer_id: farmerId,
       _hub_id: hubId,
       _amount_ugx: Math.round(ugx),
@@ -578,11 +638,11 @@ function RecordAdvanceDialog({ farmers, onClose, onDone }: {
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Record consignment advance</DialogTitle>
+      <DialogTitle>Request consignment advance</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Alert severity="info">
-            An advance is cash paid to the farmer before sale. It is recorded separately and recovered from sale proceeds in settlement.
+            An advance is cash paid to the farmer before sale. This creates a request — a different admin must approve it before money moves and the obligation is recorded.
           </Alert>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField select label="Farmer" value={farmerId} onChange={(e) => setFarmerId(e.target.value)} fullWidth>
@@ -613,7 +673,139 @@ function RecordAdvanceDialog({ farmers, onClose, onDone }: {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="contained" onClick={() => void submit()} disabled={busy}>{busy ? 'Saving…' : 'Record advance'}</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy}>{busy ? 'Saving…' : 'Submit request'}</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function RequestObligationPaymentDialog({ obligation, onClose, onDone }: {
+  obligation: FarmerObligation
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [amount, setAmount] = useState(String(obligation.outstanding_ugx ?? ''))
+  const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
+  const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
+  const [number, setNumber] = useState('')
+  const [bankName, setBankName] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [reference, setReference] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    const ugx = Number(amount)
+    if (!Number.isFinite(ugx) || ugx <= 0) { setError('Enter a valid amount.'); return }
+    if (ugx > obligation.outstanding_ugx) { setError('Amount exceeds outstanding balance.'); return }
+    if (!reference.trim()) { setError('Enter the payment reference.'); return }
+    if (method === 'mobile_money' && (!network || !number.trim())) { setError('Mobile money network and number are required.'); return }
+    if (method === 'bank' && (!bankName.trim() || !accountNumber.trim())) { setError('Bank name and account number are required.'); return }
+    setBusy(true); setError(null)
+    const { error: e } = await supabase.rpc('request_farmer_obligation_payment', {
+      _obligation_id: obligation.id,
+      _amount_ugx: Math.round(ugx),
+      _method: method,
+      _momo_network: method === 'mobile_money' ? network : null,
+      _momo_number: method === 'mobile_money' ? number.trim() : null,
+      _bank_name: method === 'bank' ? bankName.trim() : null,
+      _bank_account_number: method === 'bank' ? accountNumber.trim() : null,
+      _reference: reference.trim(),
+      _note: note.trim() || null,
+    })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Request obligation payment</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <Alert severity="info">
+            This creates a payment request for a second admin to approve. Money does not move until approval.
+          </Alert>
+          <Typography variant="body2" color="text.secondary">
+            {obligation.farmer_name} · {obligation.kind === 'outright_credit' ? 'Outright credit' : 'Obligation'} · outstanding {formatUGX(obligation.outstanding_ugx)}
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label="Amount (UGX)" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} fullWidth />
+          <TextField select label="Method" value={method} onChange={(e) => setMethod(e.target.value as 'mobile_money' | 'bank')} fullWidth>
+            <MenuItem value="mobile_money">Mobile money</MenuItem>
+            <MenuItem value="bank">Bank</MenuItem>
+          </TextField>
+          {method === 'mobile_money' ? (
+            <>
+              <TextField select label="Network" value={network} onChange={(e) => setNetwork(e.target.value as 'MTN' | 'AIRTEL')} fullWidth>
+                <MenuItem value="MTN">MTN</MenuItem>
+                <MenuItem value="AIRTEL">Airtel</MenuItem>
+              </TextField>
+              <TextField label="Mobile number" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
+            </>
+          ) : (
+            <>
+              <TextField label="Bank name" value={bankName} onChange={(e) => setBankName(e.target.value)} fullWidth />
+              <TextField label="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} fullWidth />
+            </>
+          )}
+          <TextField label="Payment reference" value={reference} onChange={(e) => setReference(e.target.value)} fullWidth required />
+          <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy}>{busy ? 'Saving…' : 'Submit request'}</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function DisbursementActionDialog({ req, action, onClose, onDone, me }: {
+  req: FarmerDisbursementRequest
+  action: 'approve' | 'cancel'
+  onClose: () => void
+  onDone: () => void
+  me?: string
+}) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const isApprove = action === 'approve'
+
+  const submit = async () => {
+    if (!isApprove && !note.trim()) { setError('Give a reason for cancelling.'); return }
+    setBusy(true); setError(null)
+    const { error: e } = isApprove
+      ? await supabase.rpc('approve_farmer_disbursement', { _request_id: req.id, _decision_note: note.trim() || null })
+      : await supabase.rpc('cancel_farmer_disbursement_request', { _request_id: req.id, _reason: note.trim() })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{isApprove ? 'Approve this disbursement?' : 'Cancel this request?'}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <DialogContentText>
+            {formatUGX(req.amount_ugx)} · {req.farmer_name} · {req.kind === 'consignment_advance' ? 'Consignment advance' : 'Obligation payment'}.
+            {isApprove ? ' Approving will post the ledger/money movement.' : ' Nothing has moved yet.'}
+          </DialogContentText>
+          {isApprove && me && req.requested_by === me && (
+            <Alert severity="warning">You requested this disbursement. A different admin must approve it.</Alert>
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label={isApprove ? 'Note (optional)' : 'Reason for cancelling'} value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={isApprove ? 1 : 2} />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Close</Button>
+        <Button variant="contained" color={isApprove ? 'primary' : 'error'} onClick={() => void submit()} disabled={busy}>
+          {busy ? 'Saving…' : (isApprove ? 'Approve' : 'Cancel request')}
+        </Button>
       </DialogActions>
     </Dialog>
   )

@@ -172,6 +172,7 @@ function createDemoClient() {
         case 'list_farmer_obligations':
         case 'list_farmer_obligation_payments':
         case 'get_my_farmer_obligations':
+        case 'list_farmer_disbursement_requests':
           return ok([])
         case 'get_farmer_settlement_summary':
         case 'get_my_farmer_settlement':
@@ -181,6 +182,10 @@ function createDemoClient() {
         case 'pay_farmer_obligation':
         case 'recover_consignment_advance':
         case 'cancel_farmer_obligation':
+        case 'request_consignment_advance':
+        case 'request_farmer_obligation_payment':
+        case 'approve_farmer_disbursement':
+        case 'cancel_farmer_disbursement_request':
           return ok(null)
         case 'request_hub_transfer':
         case 'approve_hub_transfer':
