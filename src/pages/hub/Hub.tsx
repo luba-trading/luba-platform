@@ -12,6 +12,7 @@ import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
 import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
 import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind } from '../../lib/types'
+import StocktakePanel from './StocktakePanel'
 
 
 export interface CommodityOption { id: string; code: string; name: string }
@@ -477,6 +478,8 @@ export default function Hub() {
             ) : null}
           </section>
 
+          {hub && <StocktakePanel hub={hub} isAdmin={isAdmin} />}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
             {lots.length === 0 && !loading ? (
@@ -568,6 +571,9 @@ function RequestTransferDialog({
   const [destinations, setDestinations] = useState<HubRow[]>([])
   const [destinationHubId, setDestinationHubId] = useState('')
   const [commodityCode, setCommodityCode] = useState(commodities[0]?.code ?? '')
+  const [ownerKind, setOwnerKind] = useState<StockOwnerKind>('luba')
+  const [ownerId, setOwnerId] = useState('')
+  const [farmers, setFarmers] = useState<{id:string;full_name:string}[]>([])
   const [quantityKg, setQuantityKg] = useState('')
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
@@ -582,6 +588,10 @@ function RequestTransferDialog({
       setDestinations(ds)
       setDestinationHubId((cur) => cur || ds[0]?.id || '')
     })
+    void supabase.from('farmers').select('id,full_name').order('full_name').then(({ data }) => {
+      if (!active) return
+      setFarmers((data ?? []) as {id:string;full_name:string}[])
+    })
     return () => { active = false }
   }, [hub.id])
 
@@ -591,14 +601,15 @@ function RequestTransferDialog({
     if (!destinationHubId) { setError('Choose a destination hub.'); return }
     if (!commodityCode) { setError('Choose a commodity.'); return }
     if (!Number.isFinite(kg) || kg <= 0) { setError('Enter a quantity greater than zero.'); return }
+    if (ownerKind !== 'luba' && !ownerId.trim()) { setError('Choose the stock owner.'); return }
     setSaving(true)
     const { error: e } = await supabase.rpc('request_hub_transfer', {
       _client_request_id: crypto.randomUUID(),
       _source_hub_id: hub.id,
       _destination_hub_id: destinationHubId,
       _commodity_code: commodityCode,
-      _owner_kind: 'luba' as StockOwnerKind,
-      _owner_id: null,
+      _owner_kind: ownerKind,
+      _owner_id: ownerKind === 'luba' ? null : ownerId.trim(),
       _quantity_kg: kg,
       _reference: reference.trim() || null,
       _note: note.trim() || null,
@@ -636,6 +647,19 @@ function RequestTransferDialog({
               <MenuItem key={c.id} value={c.code}>{c.name}</MenuItem>
             ))}
           </TextField>
+          <TextField select label="Stock owner" value={ownerKind} onChange={(e) => { setOwnerKind(e.target.value as StockOwnerKind); setOwnerId('') }} fullWidth>
+            <MenuItem value="luba">Luba-owned stock</MenuItem>
+            <MenuItem value="farmer">Farmer-owned (consignment)</MenuItem>
+            <MenuItem value="investor">Investor-owned</MenuItem>
+          </TextField>
+          {ownerKind === 'farmer' && (
+            <TextField select label="Farmer" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} fullWidth>
+              {farmers.map((f) => <MenuItem key={f.id} value={f.id}>{f.full_name}</MenuItem>)}
+            </TextField>
+          )}
+          {ownerKind === 'investor' && (
+            <TextField label="Investor profile ID (UUID)" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} fullWidth helperText="Use the investor’s profile/user ID." />
+          )}
           <TextField
             label="Quantity (kg)"
             type="number"
@@ -659,7 +683,7 @@ function RequestTransferDialog({
             minRows={2}
           />
           <Typography variant="body2" color="text.secondary">
-            This requests a transfer of Luba-owned available stock. An admin must approve it before dispatch.
+            This requests a transfer of available stock. Ownership does not change. An admin must approve before dispatch.
           </Typography>
         </Stack>
       </DialogContent>

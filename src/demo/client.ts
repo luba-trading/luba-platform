@@ -181,7 +181,15 @@ function createDemoClient() {
           return ok([])
         case 'list_farmer_settlement_lines':
         case 'list_my_farmer_settlement_lines':
+        case 'list_stocktake_sessions':
+        case 'list_stocktake_lines':
           return ok([])
+        case 'create_stocktake_session':
+        case 'record_stocktake_count':
+        case 'submit_stocktake_session':
+        case 'approve_stocktake_session':
+        case 'cancel_stocktake_session':
+          return ok(null)
         case 'record_outright_credit':
         case 'record_consignment_advance':
         case 'pay_farmer_obligation':
