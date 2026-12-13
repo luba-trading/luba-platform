@@ -28,6 +28,11 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [grade, setGrade] = useState('')
   const [price, setPrice] = useState('')
   const [reference, setReference] = useState('')
+  const [agreementReference, setAgreementReference] = useState('')
+  const [paymentTerms, setPaymentTerms] = useState('')
+  const [qualityTerms, setQualityTerms] = useState('')
+  const [deliveryTerms, setDeliveryTerms] = useState('')
+  const [agreementNotes, setAgreementNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lotCode, setLotCode] = useState<string | null>(null)
@@ -88,6 +93,11 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
       _accepted_grams: a, _quarantined_grams: q, _rejected_grams: r,
       _farmer_id: farmerId || null, _quality_grade: grade || null, _rejection_reason: reason || null,
       _farmer_price_per_kg: arrangement === 'outright' ? priceUgx : null, _reference: reference || null,
+      _agreement_reference: agreementReference || null,
+      _payment_terms: paymentTerms || null,
+      _quality_terms: qualityTerms || null,
+      _delivery_terms: deliveryTerms || null,
+      _agreement_notes: agreementNotes || null,
     })
     if (e) { setBusy(false); return setError(e.message) }
     const lot = data as { id?: string; lot_code: string }
@@ -188,6 +198,16 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
               </>
             )}
 
+            <Typography variant="subtitle2">Purchase agreement / terms (optional)</Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <TextField label="Agreement reference" value={agreementReference} onChange={(e) => setAgreementReference(e.target.value)} sx={{ flex: 1 }} />
+              <TextField label="Payment terms" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} placeholder={arrangement === 'outright' ? 'e.g. cash on delivery / credit 30 days' : 'e.g. settlement after sale'} sx={{ flex: 1 }} />
+            </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <TextField label="Quality terms" value={qualityTerms} onChange={(e) => setQualityTerms(e.target.value)} placeholder="e.g. max 13% moisture" sx={{ flex: 1 }} />
+              <TextField label="Delivery terms" value={deliveryTerms} onChange={(e) => setDeliveryTerms(e.target.value)} placeholder="e.g. delivered to hub" sx={{ flex: 1 }} />
+            </Stack>
+            <TextField label="Agreement notes" value={agreementNotes} onChange={(e) => setAgreementNotes(e.target.value)} multiline minRows={2} />
             <TextField label="Delivery note or weighbridge ref (optional)" value={reference}
               onChange={(e) => setReference(e.target.value)} />
             {error && <Alert severity="error">{error}</Alert>}

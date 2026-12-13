@@ -636,6 +636,14 @@ export default function Hub() {
                             .filter(Boolean).join(' · ')}
                         </Typography>
                       )}
+                      {(l.agreement_reference || l.payment_terms || l.quality_terms || l.delivery_terms || l.agreement_notes) && (
+                        <Typography variant="body2" color="text.secondary">
+                          {[l.agreement_reference && `Agreement ${l.agreement_reference}`, l.payment_terms && `Payment: ${l.payment_terms}`,
+                            l.quality_terms && `Quality: ${l.quality_terms}`, l.delivery_terms && `Delivery: ${l.delivery_terms}`,
+                            l.agreement_notes && `Notes: ${l.agreement_notes}`]
+                            .filter(Boolean).join(' · ')}
+                        </Typography>
+                      )}
                     </Box>
                   </Box>
                 ))}

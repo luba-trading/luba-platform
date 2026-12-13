@@ -234,6 +234,11 @@ export interface HubLot {
   received_by_name: string | null
   received_at: string
   still_quarantined_grams: number
+  agreement_reference: string | null
+  payment_terms: string | null
+  quality_terms: string | null
+  delivery_terms: string | null
+  agreement_notes: string | null
 }
 
 export interface QuarantinedLot {
