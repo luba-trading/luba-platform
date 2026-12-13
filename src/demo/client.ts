@@ -189,7 +189,11 @@ function createDemoClient() {
         case 'submit_stocktake_session':
         case 'approve_stocktake_session':
         case 'cancel_stocktake_session':
+        case 'record_lot_quality_inspection':
+        case 'record_stock_loss':
           return ok(null)
+        case 'list_lot_quality_inspections':
+          return ok([])
         case 'record_outright_credit':
         case 'record_consignment_advance':
         case 'pay_farmer_obligation':

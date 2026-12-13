@@ -13,6 +13,7 @@ import FarmerPriceDialog from './FarmerPriceDialog'
 import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
 import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind } from '../../lib/types'
 import StocktakePanel from './StocktakePanel'
+import QualityLossDialog from './QualityLossDialog'
 
 
 export interface CommodityOption { id: string; code: string; name: string }
@@ -98,6 +99,7 @@ export default function Hub() {
   const [transferDialog, setTransferDialog] = useState(false)
   const [transferBusy, setTransferBusy] = useState<string | null>(null)
   const [transferError, setTransferError] = useState<string | null>(null)
+  const [qualityOpen, setQualityOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -180,6 +182,9 @@ export default function Hub() {
             <Box sx={{ flex: 1 }} />
             <Button variant="outlined" onClick={() => setRegisteringFarmer(true)} disabled={!hubId}>
               Register farmer
+            </Button>
+            <Button variant="outlined" onClick={() => setQualityOpen(true)} disabled={!hubId || lots.length === 0}>
+              Quality / loss
             </Button>
             <Button variant="outlined" onClick={() => setTransferDialog(true)} disabled={!hubId || commodities.length === 0}>
               Request transfer
@@ -535,6 +540,9 @@ export default function Hub() {
       )}
       {receiving && hub && (
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />
+      )}
+      {qualityOpen && (
+        <QualityLossDialog lots={lots} commodities={commodities} onClose={() => setQualityOpen(false)} onDone={() => { setQualityOpen(false); void reload() }} />
       )}
       {transferDialog && hub && (
         <RequestTransferDialog
