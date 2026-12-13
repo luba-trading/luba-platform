@@ -201,6 +201,7 @@ function createDemoClient() {
         case 'list_commercial_sales':
         case 'list_pricing_rules':
         case 'list_bulk_offer_messages':
+        case 'list_commercial_sale_allocations':
           return ok([])
         case 'quote_commodity_price':
           return ok([])

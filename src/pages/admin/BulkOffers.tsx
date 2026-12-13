@@ -49,6 +49,7 @@ interface CommercialSale {
 }
 
 interface Commodity { id: string; name: string }
+interface Hub { id: string; name: string }
 
 interface BulkOfferMessage {
   id: string
@@ -85,6 +86,7 @@ export default function AdminBulkOffers() {
   const [rows, setRows] = useState<Offer[]>([])
   const [sales, setSales] = useState<CommercialSale[]>([])
   const [commodities, setCommodities] = useState<Commodity[]>([])
+  const [hubs, setHubs] = useState<Hub[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | OfferStatus>('all')
@@ -93,6 +95,7 @@ export default function AdminBulkOffers() {
   const [negQty, setNegQty] = useState('')
   const [negPrice, setNegPrice] = useState('')
   const [payRef, setPayRef] = useState('')
+  const [fulfilHubId, setFulfilHubId] = useState('')
   const [busy, setBusy] = useState(false)
   const [quoteHint, setQuoteHint] = useState<string | null>(null)
   const [quoteBusy, setQuoteBusy] = useState(false)
@@ -123,8 +126,13 @@ export default function AdminBulkOffers() {
 
   useEffect(() => {
     let alive = true
-    void supabase.from('commodities').select('id,name').order('name').then(({ data }) => {
-      if (alive) setCommodities((data ?? []) as Commodity[])
+    void Promise.all([
+      supabase.from('commodities').select('id,name').order('name'),
+      supabase.from('hubs').select('id,name').eq('is_active', true).order('name'),
+    ]).then(([c, h]) => {
+      if (!alive) return
+      setCommodities((c.data ?? []) as Commodity[])
+      setHubs((h.data ?? []) as Hub[])
     })
     return () => { alive = false }
   }, [])
@@ -166,10 +174,11 @@ export default function AdminBulkOffers() {
 
   const fulfil = async () => {
     if (!active) return
+    if (!fulfilHubId) { setError('Select a dispatch hub to allocate stock for this sale.'); return }
     setBusy(true); setError(null)
     const { error } = await supabase.rpc('fulfil_bulk_offer', {
       _offer_id: active.id,
-      _hub_id: null,
+      _hub_id: fulfilHubId,
       _ownership_source: 'luba',
       _owner_id: null,
       _payment_reference: payRef || null,
@@ -177,7 +186,7 @@ export default function AdminBulkOffers() {
     })
     setBusy(false)
     if (error) { setError(error.message); return }
-    setActive(null); setNote(''); setPayRef('')
+    setActive(null); setNote(''); setPayRef(''); setFulfilHubId('')
     void load()
   }
 
@@ -218,6 +227,7 @@ export default function AdminBulkOffers() {
     setPayRef(r.fulfilment_reference ?? '')
     setQuoteHint(null)
     setMsgBody('')
+    setFulfilHubId(hubs.find((h) => h.name === r.hub_name)?.id ?? '')
     void loadMessages(r.id)
   }
 
@@ -363,6 +373,10 @@ export default function AdminBulkOffers() {
               </Stack>
               {quoteHint && <Alert severity="info">{quoteHint}</Alert>}
               <TextField label="Admin note / negotiation note" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} fullWidth />
+              <TextField select label="Dispatch hub (for fulfilment/allocation)" value={fulfilHubId} onChange={(e) => setFulfilHubId(e.target.value)} fullWidth helperText="Required to allocate/dispatch Luba stock when fulfilling.">
+                <MenuItem value="">Select hub…</MenuItem>
+                {hubs.map((h) => <MenuItem key={h.id} value={h.id}>{h.name}</MenuItem>)}
+              </TextField>
               <TextField label="Payment/fulfilment reference (for fulfilment)" value={payRef} onChange={(e) => setPayRef(e.target.value)} fullWidth />
 
               <div>
@@ -399,7 +413,7 @@ export default function AdminBulkOffers() {
           <Button onClick={() => void negotiate()} disabled={busy}>Save negotiation</Button>
           <Button color="error" onClick={() => void decide('rejected')} disabled={busy || !note.trim()}>Reject</Button>
           <Button color="success" onClick={() => void decide('accepted')} disabled={busy || !note.trim()}>Accept</Button>
-          <Button variant="contained" color="success" onClick={() => void fulfil()} disabled={busy}>Fulfil / record sale</Button>
+          <Button variant="contained" color="success" onClick={() => void fulfil()} disabled={busy || !fulfilHubId}>Fulfil / record sale</Button>
         </DialogActions>
       </Dialog>
     </Stack>
