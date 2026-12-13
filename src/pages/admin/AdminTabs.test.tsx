@@ -41,7 +41,7 @@ function renderAt(path: string) {
  * deriving it from the same array the component maps over would pass even if an entry vanished. */
 const ROUTES = [
   '/admin/overview', '/admin/deposits', '/admin/withdrawals', '/admin/buyback', '/admin/collections',
-  '/admin/farmers', '/admin/transfers', '/admin/referrals', '/admin/bulk-offers', '/admin/kyc',
+  '/admin/farmers', '/admin/transfers', '/admin/referrals', '/admin/commercial-sales', '/admin/bulk-offers', '/admin/kyc',
   '/admin/roles', '/admin/prices', '/admin/quarantine', '/admin/users', '/admin/reports', '/admin/website',
 ]
 

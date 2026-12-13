@@ -29,9 +29,32 @@ interface Offer {
   fulfilment_reference: string | null
 }
 
+interface CommercialSale {
+  id: string
+  source: 'bulk_offer' | 'manual'
+  bulk_offer_id: string | null
+  hub_name: string | null
+  commodity_name: string
+  buyer_name: string
+  buyer_contact: string | null
+  quantity_grams: number
+  price_per_kg_ugx: number
+  total_ugx: number
+  ownership_source: 'luba' | 'farmer' | 'investor'
+  status: 'draft' | 'confirmed' | 'fulfilled' | 'cancelled'
+  payment_reference: string | null
+  notes: string | null
+  created_by_name: string | null
+  created_at: string
+}
+
 const statusColor = (s: OfferStatus) => ({
   pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
 }[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
+
+const saleStatusColor = (s: CommercialSale['status']) => ({
+  draft: 'default', confirmed: 'info', fulfilled: 'success', cancelled: 'default',
+}[s] as 'default' | 'info' | 'success')
 
 async function fetchOffers(filter: 'all' | OfferStatus) {
   const { data, error } = await supabase.rpc('admin_list_bulk_offers', {
@@ -40,8 +63,14 @@ async function fetchOffers(filter: 'all' | OfferStatus) {
   return { error: error?.message ?? null, rows: (data ?? []) as Offer[] }
 }
 
+async function fetchSales() {
+  const { data, error } = await supabase.rpc('list_commercial_sales', { _limit: 100 })
+  return { error: error?.message ?? null, rows: (data ?? []) as CommercialSale[] }
+}
+
 export default function AdminBulkOffers() {
   const [rows, setRows] = useState<Offer[]>([])
+  const [sales, setSales] = useState<CommercialSale[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | OfferStatus>('all')
@@ -52,22 +81,26 @@ export default function AdminBulkOffers() {
   const [payRef, setPayRef] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const apply = useCallback((d: Awaited<ReturnType<typeof fetchOffers>>) => {
-    setError(d.error)
-    setRows(d.rows)
+  const load = useCallback(async () => {
+    const [offers, salesRes] = await Promise.all([fetchOffers(filter), fetchSales()])
+    setError(offers.error ?? salesRes.error ?? null)
+    setRows(offers.rows)
+    setSales(salesRes.rows)
     setLoading(false)
-  }, [])
-
-  const load = async () => {
-    setLoading(true); setError(null)
-    apply(await fetchOffers(filter))
-  }
+  }, [filter])
 
   useEffect(() => {
-    let active = true
-    void fetchOffers(filter).then((d) => { if (active) apply(d) })
-    return () => { active = false }
-  }, [filter, apply])
+    let alive = true
+    void (async () => {
+      const [offers, salesRes] = await Promise.all([fetchOffers(filter), fetchSales()])
+      if (!alive) return
+      setError(offers.error ?? salesRes.error ?? null)
+      setRows(offers.rows)
+      setSales(salesRes.rows)
+      setLoading(false)
+    })()
+    return () => { alive = false }
+  }, [filter])
 
   const decide = async (status: OfferStatus) => {
     if (!active) return
@@ -178,6 +211,58 @@ export default function AdminBulkOffers() {
           </Table>
         </TableContainer>
       )}
+
+      <Stack spacing={1.5} sx={{ mt: 2 }}>
+        <div>
+          <Typography variant="h3" component="h2">Commercial sales</Typography>
+          <Typography variant="body2" color="text.secondary">Recorded commercial sales (from fulfilled bulk offers or manual admin entries).</Typography>
+        </div>
+        {!loading && sales.length === 0 && (
+          <Paper sx={{ p: 3 }}><Typography color="text.secondary">No commercial sales recorded yet.</Typography></Paper>
+        )}
+        {sales.length > 0 && (
+          <TableContainer component={Paper}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Date</TableCell>
+                  <TableCell>Buyer</TableCell>
+                  <TableCell>Commodity</TableCell>
+                  <TableCell>Hub</TableCell>
+                  <TableCell align="right">Qty</TableCell>
+                  <TableCell align="right">Price/kg</TableCell>
+                  <TableCell align="right">Total</TableCell>
+                  <TableCell>Source</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Reference</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {sales.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{dateTime(s.created_at)}</TableCell>
+                    <TableCell>
+                      <Typography variant="body2">{s.buyer_name}</Typography>
+                      <Typography variant="caption" color="text.secondary">{s.buyer_contact ?? ''}</Typography>
+                    </TableCell>
+                    <TableCell>{s.commodity_name}</TableCell>
+                    <TableCell>{s.hub_name ?? '—'}</TableCell>
+                    <TableCell align="right">{formatKg(s.quantity_grams)}</TableCell>
+                    <TableCell align="right">{formatUGX(s.price_per_kg_ugx)}</TableCell>
+                    <TableCell align="right">{formatUGX(s.total_ugx)}</TableCell>
+                    <TableCell>{s.source === 'bulk_offer' ? 'Bulk offer' : 'Manual'}</TableCell>
+                    <TableCell><Chip size="small" color={saleStatusColor(s.status)} label={s.status} /></TableCell>
+                    <TableCell sx={{ maxWidth: 220 }}>
+                      <Typography variant="body2">{s.payment_reference ?? '—'}</Typography>
+                      {s.notes && <Typography variant="caption" color="text.secondary">{s.notes}</Typography>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Stack>
 
       <Dialog open={!!active} onClose={() => !busy && setActive(null)} fullWidth maxWidth="sm">
         <DialogTitle>Review / negotiate bulk offer</DialogTitle>
