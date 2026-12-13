@@ -191,8 +191,12 @@ function createDemoClient() {
         case 'cancel_stocktake_session':
         case 'record_lot_quality_inspection':
         case 'record_stock_loss':
+        case 'negotiate_bulk_offer':
+        case 'fulfil_bulk_offer':
+        case 'record_manual_commercial_sale':
           return ok(null)
         case 'list_lot_quality_inspections':
+        case 'list_commercial_sales':
           return ok([])
         case 'record_outright_credit':
         case 'record_consignment_advance':

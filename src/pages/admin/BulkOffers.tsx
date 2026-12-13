@@ -7,7 +7,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatKg, formatUGX } from '../../lib/format'
 
-type OfferStatus = 'pending' | 'under_review' | 'accepted' | 'rejected' | 'cancelled'
+type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
 
 interface Offer {
   id: string
@@ -22,11 +22,16 @@ interface Offer {
   offered_price_per_kg_ugx: number
   notes: string | null
   admin_note: string | null
+  negotiated_quantity_grams: number | null
+  negotiated_price_per_kg_ugx: number | null
+  negotiation_note: string | null
+  fulfilled_at: string | null
+  fulfilment_reference: string | null
 }
 
 const statusColor = (s: OfferStatus) => ({
-  pending: 'warning', under_review: 'info', accepted: 'success', rejected: 'error', cancelled: 'default',
-}[s] as 'warning' | 'info' | 'success' | 'error' | 'default')
+  pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
+}[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
 
 async function fetchOffers(filter: 'all' | OfferStatus) {
   const { data, error } = await supabase.rpc('admin_list_bulk_offers', {
@@ -42,6 +47,9 @@ export default function AdminBulkOffers() {
   const [filter, setFilter] = useState<'all' | OfferStatus>('all')
   const [active, setActive] = useState<Offer | null>(null)
   const [note, setNote] = useState('')
+  const [negQty, setNegQty] = useState('')
+  const [negPrice, setNegPrice] = useState('')
+  const [payRef, setPayRef] = useState('')
   const [busy, setBusy] = useState(false)
 
   const apply = useCallback((d: Awaited<ReturnType<typeof fetchOffers>>) => {
@@ -75,16 +83,52 @@ export default function AdminBulkOffers() {
     void load()
   }
 
+  const negotiate = async () => {
+    if (!active) return
+    const kg = Number(negQty)
+    const price = Number(String(negPrice).replace(/[,\s]/g, ''))
+    if (!Number.isFinite(kg) || kg <= 0) { setError('Enter a valid negotiated quantity (kg).'); return }
+    if (!Number.isInteger(price) || price <= 0) { setError('Enter a valid negotiated price per kg (UGX).'); return }
+    setBusy(true); setError(null)
+    const { error } = await supabase.rpc('negotiate_bulk_offer', {
+      _offer_id: active.id,
+      _negotiated_quantity_kg: kg,
+      _negotiated_price_per_kg_ugx: price,
+      _note: note || null,
+    })
+    setBusy(false)
+    if (error) { setError(error.message); return }
+    setActive(null); setNote('')
+    void load()
+  }
+
+  const fulfil = async () => {
+    if (!active) return
+    setBusy(true); setError(null)
+    const { error } = await supabase.rpc('fulfil_bulk_offer', {
+      _offer_id: active.id,
+      _hub_id: null,
+      _ownership_source: 'luba',
+      _owner_id: null,
+      _payment_reference: payRef || null,
+      _notes: note || null,
+    })
+    setBusy(false)
+    if (error) { setError(error.message); return }
+    setActive(null); setNote(''); setPayRef('')
+    void load()
+  }
+
   return (
     <Stack spacing={2}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
         <div>
           <Typography variant="h3" component="h2">Bulk offers</Typography>
-          <Typography variant="body2" color="text.secondary">Review bulk purchase offers. Accepting records a commercial decision; fulfilment/settlement is handled outside this workflow.</Typography>
+          <Typography variant="body2" color="text.secondary">Review, negotiate, accept, and fulfil bulk purchase offers. Fulfilment records a commercial sale.</Typography>
         </div>
         <TextField select size="small" label="Status" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} sx={{ minWidth: 180 }}>
           <MenuItem value="all">All</MenuItem>
-          {['pending','under_review','accepted','rejected','cancelled'].map((s) => <MenuItem key={s} value={s}>{s.replace('_', ' ')}</MenuItem>)}
+          {['pending','under_review','negotiating','accepted','rejected','fulfilled','cancelled'].map((s) => <MenuItem key={s} value={s}>{s.replace('_', ' ')}</MenuItem>)}
         </TextField>
       </Stack>
 
@@ -124,8 +168,8 @@ export default function AdminBulkOffers() {
                   <TableCell><Chip size="small" color={statusColor(r.status)} label={r.status.replace('_', ' ')} /></TableCell>
                   <TableCell sx={{ maxWidth: 240 }}>{r.admin_note ?? r.notes ?? '—'}</TableCell>
                   <TableCell align="right">
-                    {(r.status === 'pending' || r.status === 'under_review') && (
-                      <Button size="small" variant="outlined" onClick={() => { setActive(r); setNote(r.admin_note ?? '') }}>Review</Button>
+                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'accepted') && (
+                      <Button size="small" variant="outlined" onClick={() => { setActive(r); setNote(r.admin_note ?? ''); setNegQty(String((r.negotiated_quantity_grams ?? r.quantity_grams) / 1000)); setNegPrice(String(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx)); setPayRef(r.fulfilment_reference ?? '') }}>Review</Button>
                     )}
                   </TableCell>
                 </TableRow>
@@ -136,21 +180,29 @@ export default function AdminBulkOffers() {
       )}
 
       <Dialog open={!!active} onClose={() => !busy && setActive(null)} fullWidth maxWidth="sm">
-        <DialogTitle>Review bulk offer</DialogTitle>
+        <DialogTitle>Review / negotiate bulk offer</DialogTitle>
         <DialogContent>
           {active && (
             <Stack spacing={2} sx={{ mt: 1 }}>
               <Typography variant="body2"><strong>{active.buyer_name}</strong> — {active.commodity_name} — {formatKg(active.quantity_grams)} @ {formatUGX(active.offered_price_per_kg_ugx)}/kg</Typography>
               {active.notes && <Alert severity="info">Buyer note: {active.notes}</Alert>}
-              <TextField label="Admin note (required for accept/reject)" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} fullWidth />
+              {active.negotiation_note && <Alert severity="warning">Negotiation: {active.negotiation_note}</Alert>}
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField label="Negotiated qty (kg)" value={negQty} onChange={(e) => setNegQty(e.target.value)} fullWidth />
+                <TextField label="Negotiated price/kg (UGX)" value={negPrice} onChange={(e) => setNegPrice(e.target.value)} fullWidth />
+              </Stack>
+              <TextField label="Admin note / negotiation note" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} fullWidth />
+              <TextField label="Payment/fulfilment reference (for fulfilment)" value={payRef} onChange={(e) => setPayRef(e.target.value)} fullWidth />
             </Stack>
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap' }}>
           <Button onClick={() => setActive(null)} disabled={busy}>Close</Button>
-          <Button onClick={() => void decide('under_review')} disabled={busy}>Mark under review</Button>
+          <Button onClick={() => void decide('under_review')} disabled={busy}>Under review</Button>
+          <Button onClick={() => void negotiate()} disabled={busy}>Save negotiation</Button>
           <Button color="error" onClick={() => void decide('rejected')} disabled={busy || !note.trim()}>Reject</Button>
-          <Button variant="contained" color="success" onClick={() => void decide('accepted')} disabled={busy || !note.trim()}>Accept</Button>
+          <Button color="success" onClick={() => void decide('accepted')} disabled={busy || !note.trim()}>Accept</Button>
+          <Button variant="contained" color="success" onClick={() => void fulfil()} disabled={busy}>Fulfil / record sale</Button>
         </DialogActions>
       </Dialog>
     </Stack>
