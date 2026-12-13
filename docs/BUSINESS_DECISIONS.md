@@ -1,7 +1,7 @@
 # Luba Platform – Working Business Model Decisions
 
 **Document status:** Working draft – decisions captured to date  
-**Last updated:** 12 December 2026  
+**Last updated:** 13 December 2026  
 **Purpose:** Record the business-model decisions agreed so far. This is a living reference, not a final product specification. Items not yet discussed or agreed remain open.
 
 ---
@@ -159,11 +159,25 @@ Published prices and accepted negotiated prices must be locked into confirmed tr
 
 The standard price publication schedule is 9:00 AM and 9:00 PM. Authorised emergency changes may be made at other times subject to approval and audit.
 
+**How this is implemented (price alerts and the public price board).**
+
+- ⚠️ *Not yet decided.* Publishing a price queues one SMS and one email for every active investor, per commodity (`20261212170000`). Five commodities at two windows is ten SMS a day to each investor, with no opt-out, batching or cost limit. Whether to send one message per window, let investors choose, or alert only on a change beyond a set size is for the business to decide, as is who bears the SMS cost.
+- ⚠️ *Not yet decided.* The landing page shows the investor buy and sell prices of every open commodity to visitors who are not signed in (`public_price_board()`). The farmer price, notes and publisher stay private. Confirm that publishing these prices openly is intended.
+- Pricing here is still two published prices per commodity, buy and sell, plus a separate farmer price. The other three channels in the list above (buy-back, bulk buyer, marketplace) exist only as the price on an individual arrangement or offer, not as a published channel price.
+
 ### 6.2 Negotiated prices
 
 Negotiated prices should be available for bulk buyers and special agreements. They apply only to the relevant customer, commodity, quantity, agreement and validity period; they must not silently alter the general market price.
 
 The workflow should support request, margin calculation, authorised review, approval/rejection/revision, a time-limited offer and acceptance that locks the agreed terms. Offers below configured margin thresholds should require higher approval.
+
+**How this is implemented (bulk buyer offers, `20261212150000`, `20261213100000`).** ⚠️ *Smaller than the workflow above, and built before it was agreed.*
+
+- A bulk buyer submits an offer: commodity, optional hub, quantity and a price per kg. They can see its status and cancel it while it is pending or under review.
+- An admin moves it to under review, accepted or rejected; accepting or rejecting needs a note. An admin who also holds the bulk buyer role cannot decide their own offer.
+- **Acceptance is a record.** No stock is reserved, no price is locked against a quantity, no money moves, and there is no margin calculation, counter-price, validity period or higher approval. Fulfilment is left to staff outside the platform.
+- Not built from §6.2: margin calculation, approval thresholds, revision and counter-offer, a time-limited offer, and any link from an accepted offer to stock or a sale.
+- Open question: should acceptance reserve stock and lead to a settled sale, and who may accept below a margin floor? Until that is decided, an accepted offer should not be read as a commitment by either side.
 
 ### 6.3 Price history and analytics
 
@@ -255,6 +269,8 @@ If the deadline expires without a completed and funded transaction:
 
 The investor must be informed of the deadline and the conditional nature of the arrangement before accepting it.
 
+⚠️ *Code and decision disagree.* The expiry is written (`expire_buyback_matches()`) and tested, but nothing runs it: there is no scheduled job, and the admin function `run_buyback_expiry()` has no screen. Until it is scheduled, an arrangement past its deadline keeps the produce reserved, which is what the last bullet above says must not happen. The same applies to marketplace listings (section 8.5).
+
 ### 8.4 Buy-back pricing
 
 Luba should calculate an indicative buy-back price using configurable pricing rules. An authorised administrator may approve or negotiate a different price.
@@ -338,6 +354,11 @@ Essential platform safeguards remain necessary: verify ownership and available q
   whether that is fair when the buyer did not choose the lot. Left as is for now —
   the alternative (re-costing the lot on transfer) invents a cost the platform never
   incurred.
+- ⚠️ *Gaps found on review (13 December 2026).* `expire_listings()` returns the
+  reserved grams when a listing lapses (14 days by default, `marketplace_listing_days`), but
+  nothing schedules it, so a lapsed listing disappears from the market while its grams stay
+  reserved. And a buyer has no screen to withdraw their own offer (`withdraw_listing_offer()`
+  exists); it stays open until the seller decides, the listing ends or another offer is accepted.
 
 ### 8.6 Secondary-market payment and ownership transfer
 
@@ -490,6 +511,8 @@ Approval thresholds should be configurable by transaction type and amount. The p
 
 These controls apply particularly to withdrawals, refunds, payment reversals, stock adjustments, financial corrections and other sensitive operations.
 
+**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, and bulk offer decisions (an admin cannot decide their own). Refunds, payment reversals, stock adjustments and financial corrections are not built, so their controls are not either. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
+
 ### 11.2 Role-based operational permissions
 
 Luba should separate operational responsibilities into distinct roles, including:
@@ -545,7 +568,9 @@ The system must record reasons for restrictions, allow authorised staff to apply
 The following capabilities are intentionally deferred and are not initial-release commitments:
 
 - **Corporate and institutional investor accounts:** Initial release focuses on individual investors. The architecture should remain extensible for companies, schools, SACCOs, investment clubs and similar organisations.
+  ⚠️ *Partly built anyway.* A `corporate_investor` role exists, and the KYC screens have a corporate path: an approved corporate applicant is given the role, and corporate investors receive price alerts like individuals. There is no separate corporate account lifecycle. Confirm whether to keep this or hold it back until the deferral lifts.
 - **Referral programme:** Referral codes, commissions and rewards are not required at this stage.
+  ⚠️ *Built ahead of this decision* (`20261212140000`, `20261213100000`). A marketing agent has a shareable code (`/register?ref=CODE`); a new investor's sign-up is attributed once; the agent sees who they referred and whether KYC was approved, never another investor's holdings or documents. A code can be claimed only by an account under 48 hours old whose KYC is not yet approved, and an agent cannot refer themselves. "Earnings" are the number of KYC-approved referrals times `referral_bonus_ugx`, calculated for display only: the bonus defaults to 0, no ledger entry is made and nothing is paid. This stays deferred as a business matter until the commission, who pays it and when are agreed (section 14, item 11); the code does not move money.
 - **Commodity insurance:** To be considered in a later phase. Future cover may include warehouse stock, goods in transit, Luba-owned and third-party-owned stock, and investor holdings.
 
 ## 14. Open matters and topics to revisit
@@ -566,6 +591,11 @@ These matters have not yet been decided or fully specified:
 8. **Regulatory and compliance requirements:** Applicable legal, tax, commodity-trading, investor-protection and financial-services obligations.
 9. **Reporting requirements:** Detailed operational, financial, inventory and investor reporting.
 10. **Implementation priorities:** To be agreed after the business model has been explored sufficiently.
+11. **Referral programme:** Whether to launch it, the bonus per activated referral, who pays it and when, and whether a referred investor must trade, not only pass KYC, before the agent earns. The code calculates a figure and pays nothing (section 13).
+12. **Bulk buyer offers:** What an accepted offer should lead to: a stock reservation, a negotiated sale with a margin check, or only a record (section 6.2).
+13. **Price alerts and the public price board:** Message volume, opt-out and who pays for SMS (a message per commodity to every investor today), and whether showing buy and sell prices to visitors who are not signed in is intended (section 6.1).
+14. **Scheduled expiry:** Confirmation that buy-back and marketplace expiry should run automatically on a schedule, and how often (sections 8.3 and 8.5). The rule is agreed; the schedule is not built.
+15. **Settings:** Who may change fees, limits, thresholds and the price-window length, and through which screen. Today they change only by a direct database call.
 
 ## 15. Guiding principles
 

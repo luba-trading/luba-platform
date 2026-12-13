@@ -2,8 +2,8 @@
 
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
-**Revised:** 12 December 2026 against `ea0be0d` (re-audited lines below). Notification delivery, statements, reports and the lines listed in the verification notes were brought up to date; other lines were not re-audited.  
-**Review baseline:** 12 December 2026  
+**Revised:** 13 December 2026 against `39caa2a`. The lines on buy-back, the marketplace, referrals, bulk buyers, the auditor portal, reports, hub transfers, Mobile Money, price alerts and governance were re-checked against the 50 migrations, the routes in `App.tsx`, the RPC calls the screens make and the test files. Other lines were not re-audited; external providers, UAT and production stay unverified.  
+**Review baseline:** 13 December 2026  
 **Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
 
 > Working tracker only. Statuses reflect evidence visible in the repository at the review baseline. A screen, schema object or stub alone does not prove an end-to-end workflow. External integrations, deployment, business decisions and UAT remain unverified until tested.
@@ -22,14 +22,15 @@
 | Area | Assessment |
 |---|---|
 | Authentication and KYC | [~] Core flows exist; phone OTP and complete account controls remain incomplete |
-| Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; external payment integrations are absent |
+| Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; Mobile Money deposit matching exists in the database only; no provider integration, callback function or deposit screens |
 | Direct investor buy/sell | [x] Quote-based buy/sell and SQL tests exist |
 | Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
-| Hub and stock operations | [~] Delivery, lot ownership, quarantine and collection foundations exist |
+| Hub and stock operations | [~] Delivery, lot ownership, quarantine, collections and transfers between hubs (Luba-owned stock) exist; grading, stocktaking and adjustments remain |
 | Pricing | [~] Price windows, history and emergency override exist; multi-channel pricing remains |
-| Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen and no live delivery is verified |
-| Reports and analytics | [~] Operational histories exist; dedicated reports and analytics are largely outstanding |
-| Marketplace and buy-back | [ ] Complete workflows not implemented |
+| Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist, including a price alert to every active investor; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen, no live delivery is verified and investors cannot opt out |
+| Reports and analytics | [~] Ten admin and auditor reports with CSV, an auditor portal and a printable monthly statement; PDF, a dashboard and investor-level reports remain |
+| Marketplace and buy-back | [~] Wallet-funded buy-back and investor marketplace are built and tested; expiry is not scheduled; Mobile Money and bank funding wait on the provider decision |
+| Referrals and bulk buyers | [~] Both exist as records: referral earnings are calculated (bonus defaults to 0) and nothing is paid; a bulk offer is decided by an admin and settles nothing |
 | Farmer procurement and settlement | [~] Farmer register/delivery intake exist; settlement, credit and consignment lifecycle remain |
 | Governance and compliance | [~] Some RLS, audit and maker-checker controls exist; broader governance remains |
 | Production readiness / UAT | [V] Not established by repository CI alone |
@@ -43,9 +44,9 @@
 - [~] Farmer records and hub registration; `/farmer` gives a farmer with a login their deliveries, amounts owed and payments. No farmer sign-up, profile editing or dispute channel.
 - [x] Hub manager role and hub operations screens.
 - [~] Platform admin screens for KYC, prices, deposits, withdrawals, quarantine and collections; not every admin responsibility is covered.
-- [ ] Marketing agent referral registration, tracking and earnings workflow.
-- [ ] Bulk buyer offer submission and status workflow.
-- [~] Auditor role exists; dedicated read-only portal and report catalogue are not evidenced.
+- [~] Marketing agent: referral code, sign-up attribution (a code can be claimed only by a new account), agent screen and admin screen. Earnings are a calculated figure (`referral_bonus_ugx`, default 0); no ledger entry is made and nothing is paid. The programme is still deferred in the business decisions (§4).
+- [~] Bulk buyer: submit an offer (quantity and price per kg), see its status, cancel it; an admin other than the buyer moves it to under review, accepted or rejected with a note. Acceptance reserves nothing and settles nothing.
+- [x] Auditor role and read-only portal at `/auditor` (the admin Reports screen without admin rights). The report catalogue is in §2.8.
 - [V] Verify permissions for every role with positive and negative RLS tests.
 
 ### 2.2 Module 1 — Investor onboarding and KYC
@@ -76,12 +77,12 @@
 - [x] Trade records and transaction-history foundations.
 - [~] Digital receipt: the Receipts screen lists each movement with a reference derived from its journal entry, the trade confirmation shows it, and it is sent by SMS/email once a provider is set; there is no downloadable file.
 - [~] Out-of-stock and availability controls exist; verify all market views and edge cases.
-- [ ] Investor-to-investor secondary marketplace.
-- [ ] Counteroffers and seller acceptance/rejection.
-- [ ] Luba investor buy-back request and approval workflow.
-- [ ] Conditional deferred-settlement buy-back and expiry handling.
-- [ ] Bulk buyer offer and negotiated purchase workflow.
-- [ ] Marketplace payment confirmation, ownership transfer and reservation expiry.
+- [x] Investor-to-investor secondary marketplace (`20261211242200_marketplace`, 55 checks); wallet-funded, and both parties must hold the commodity at the same hub.
+- [x] Counteroffers and seller acceptance/rejection: a buyer offers at or below the asking price and the seller accepts or rejects; a seller cannot counter a counter.
+- [x] Luba investor buy-back request and approval workflow (`20261211242100_buyback`, 50 checks).
+- [~] Conditional deferred-settlement buy-back is built; expiry is tested but not scheduled (see §3.8), so a lapsed arrangement keeps the produce reserved until `run_buyback_expiry()` is run by hand.
+- [~] Bulk buyer offer is built; the negotiated purchase is not: no counter-price, margin check, reservation or settlement.
+- [~] Marketplace payment confirmation and ownership transfer are built and tested; listing expiry is not scheduled (see §3.8).
 - [V] Verify concurrency, retries, stale quotes and partial stock cases.
 
 ### 2.4 Module 3 — Portfolio and holdings
@@ -113,15 +114,15 @@
 - [x] Collection request, reservation, approval and release-code workflow.
 - [~] Partial collection has limitations; verify quantity-level partial pickup.
 - [x] Farmer payout: request → approval by a different admin → recorded transfer, and buying produce out of consignment (migration `20261211241400`, Admin → Farmers).
-- [ ] Inter-warehouse transfer request, approval, dispatch, transit and receipt.
-- [ ] Partial transfer receipt and discrepancy investigation.
+- [x] Inter-warehouse transfer request, approval, dispatch, transit and receipt (`20261212203000_hub_transfers`, 35 checks; Admin → Transfers and the Hub screen). Luba-owned stock only for now: investor cost basis and farmer payables do not follow a lot to another hub.
+- [~] Partial receipt and closing a shortfall are built, and writing off stock that never arrived takes a proposal by one admin and a confirmation by a different one (`20261213100000`). A structured investigation (evidence, assignment, outcome) is not.
 - [ ] Full quality grading, inspection templates/photos, reinspection and dispute history.
 - [ ] Damaged-stock state and disposition workflow.
 - [ ] Configurable normal and exceptional storage losses.
 - [ ] Scheduled/surprise physical stocktaking and reconciliation.
 - [ ] Independently approved stock adjustments.
 - [ ] Batch splitting/merging with traceable genealogy.
-- [ ] Hub throughput and stock movement reports.
+- [x] Hub throughput and stock movement report (`report_stock_movements`, Admin → Reports and the auditor portal; CSV).
 - [ ] Transport, delivery and proof-of-delivery workflow.
 
 ### 2.6 Module 5 — Pricing engine
@@ -134,7 +135,7 @@
 - [x] Commodity active/unavailable controls.
 - [x] Missed-price-window detection and admin alert events.
 - [~] Price publication remains a human action; automated price publication is absent.
-- [ ] Investor price-change notifications: only an admin alert (`price_missing`) exists; no template or trigger tells investors when a price is published.
+- [x] Investor price-change notifications (`20261212170000`): publishing a price queues one SMS and one email per active investor, idempotent per price and recipient. It is one message per commodity per publication with no opt-out or batching (open, §5); delivery depends on provider setup.
 - [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
 - [ ] Grade-, warehouse/location-, quantity-tier- and agreement-specific pricing.
 - [ ] Negotiated offers with margin calculation, approval, expiry and acceptance.
@@ -151,7 +152,7 @@
 - [x] Withdrawal approval and payout separated; approver cannot record own payout.
 - [x] Higher-value additional approval; confirm threshold against approved policy.
 - [x] Failed/rejected/cancelled withdrawal paths return held funds in tested flows.
-- [~] Mobile Money appears in the model and deposit-function foundations; actual MTN provider integration is not evidenced.
+- [~] Mobile Money deposit intents, matching, an exception queue and expiry exist in the database and are tested (`24_momo_deposits`, 52 checks); there is no provider integration, no callback Edge Function and no screen.
 - [ ] Airtel Money integration.
 - [ ] Production MTN MoMo/aggregator integration and verified callbacks.
 - [ ] Automated bank statement/API confirmation.
@@ -166,19 +167,19 @@
 
 - [~] Operational queues, histories and transaction data exist in individual screens.
 - [~] Investor PDF portfolio statement: printable monthly Statement screen; no generated PDF.
-- [~] Platform-wide transaction and revenue summary (Admin → Reports → Revenue: income by day and cause, trade volume; CSV).
-- [~] Per-hub inventory and stock movement report (inventory by hub, owner and state is built; movement and throughput are not).
+- [x] Platform-wide revenue, trade volume and executive summary (Admin → Reports: `report_revenue`, `report_trade_volume`, `report_executive_summary`; CSV).
+- [x] Per-hub inventory and stock movement reports (`report_inventory`, `report_stock_movements`).
 - [x] KYC review/approval audit report (Admin → Reports → KYC audit trail; CSV).
-- [ ] Exportable transaction log for audit/regulatory review.
-- [ ] Bulk buyer offer history.
-- [ ] Notification dispatch report with filters.
-- [ ] Farmer procurement, consignment, settlement and payable reports.
+- [x] Exportable transaction log for audit/regulatory review (`report_transaction_log`, flattened journal lines; CSV).
+- [x] Bulk buyer offer history (`report_bulk_offers`).
+- [~] Notification dispatch report (`report_notification_dispatch`): by date range only; no channel, status or recipient filter.
+- [~] Farmer settlement report (`report_farmer_settlements`); procurement and consignment-position are not separate reports.
 - [ ] Investor holdings, realised/unrealised P&L and performance reports.
 - [ ] Buy-back and secondary-market reports.
 - [ ] Payment reconciliation, deposits, withdrawals, refunds and exception reports.
-- [ ] Management dashboard and funder/executive summary.
-- [ ] Dedicated auditor/regulator read-only reporting portal.
-- [ ] Report export formats, access rules, date filters and retention requirements.
+- [~] An executive summary report exists; a dashboard does not.
+- [x] Dedicated auditor/regulator read-only reporting portal (`/auditor`).
+- [~] Reports export as CSV only; access is admin and auditor; most take a date range; retention requirements are undefined.
 
 ### 2.9 Investor journey and module interaction
 
@@ -203,6 +204,8 @@
 - [x] Private KYC storage and short-lived signed access in reviewed app.
 - [x] Frontend idle-session sign-out.
 - [x] Maker-checker controls for selected bank deposit/withdrawal workflows.
+- [x] Staff (platform admin, hub manager, auditor) cannot trade, deposit or hold investor roles; enforced in the database (`20261212210000`, `32_staff_do_not_trade`).
+- [x] Explicit table and function grants, pinned by `24_data_api_grants` and `25_service_role_function_grants`; `anon` reads only `public_price_board()` and `public_site_content()`.
 - [~] Audit log exists; verify complete coverage and before/after details.
 - [ ] Phone OTP at sign-up as described in proposal.
 - [ ] TOTP or independent second factor.
@@ -220,7 +223,7 @@
 - [~] Outright farmer purchase: ownership/lot foundations exist; purchase pricing, farmer payable and settlement lifecycle remain.
 - [~] Farmer consignment: ownership can be recorded; sale, commission, advance recovery and settlement remain.
 - [x] Stock model distinguishes Luba, farmer and investor ownership.
-- [ ] Complete third-party marketplace for farmer-owned/consigned produce.
+- [ ] Complete third-party marketplace for farmer-owned/consigned produce (the investor-to-investor marketplace is built; selling farmer consignment through it is not).
 - [ ] Ownership reconciliation across warehouse, lot, investor and marketplace transactions.
 
 ### 3.2 Farmer procurement and settlement
@@ -257,8 +260,8 @@
 
 - [x] Multiple hub and lot ownership foundations.
 - [x] Available, reserved, quarantined and in-transit stock states.
-- [~] Collection/lot movement tracking; complete transfer lifecycle is absent.
-- [ ] Inter-warehouse transfer with discrepancy handling.
+- [~] Collection/lot movement tracking; transfers between hubs are built for Luba-owned stock only.
+- [~] Inter-warehouse transfer with discrepancy handling: built for Luba-owned stock; a shortfall is closed by a two-admin write-off. Investor- and farmer-owned stock cannot be transferred yet.
 - [ ] Damaged-stock state and handling.
 - [ ] Configurable normal versus exceptional storage losses.
 - [ ] Physical stock count and reconciliation with independent approval.
@@ -279,7 +282,7 @@
 ### 3.6 Pricing and commercial revenue
 
 - [~] Base buy/sell pricing, scheduled publication and emergency override.
-- [ ] Five distinct price channels.
+- [ ] Five distinct price channels (farmer, investor, buy-back quote, bulk offer and marketplace asking price each exist as separate records, but there is no channel-aware price engine).
 - [ ] Negotiated prices scoped to customer, commodity, quantity, agreement and validity.
 - [ ] Margin calculations and higher approval below margin thresholds.
 - [ ] Historical price and profitability analytics.
@@ -311,8 +314,8 @@
 - [x] Conditional deferred-settlement arrangement with price/deadline. (`buyback_matches`
       carries the price and `due_at`; a funded row cannot have a deadline and a
       conditional one cannot lack it — a database constraint, not a convention.)
-- [x] Expiry releases reservation, restores availability and leaves ownership with investor.
-      (`expire_buyback_matches()`, plus `run_buyback_expiry()` for an admin to run by hand.
+- [~] Expiry releases reservation, restores availability and leaves ownership with investor.
+      (`expire_buyback_matches()`, plus `run_buyback_expiry()` for an admin to run by hand. **Nothing schedules or calls either**: there is no pg_cron job, Edge Function or screen, so expiry happens only if someone runs the function in SQL; the migration comment saying it is scheduled is wrong.
       Nothing is owed to the investor for a missed date: it is a deadline, not a debt.)
 - [x] Indicative buy-back price and authorised negotiation/approval. (The investor asks
       at their price; only an admin can quote, and the investor must accept the quoted
@@ -322,24 +325,25 @@
 - [x] Investor-to-investor listing and asking price. (`create_listing()`; the seller
       sets the price, and the listing is visible to every signed-in investor.)
 - [x] Buyer acceptance/counteroffer; seller accept/reject. (`make_listing_offer()`
-      at the asking price or below, `reject_listing_offer()`, `withdraw_listing_offer()`.)
+      at the asking price or below, `reject_listing_offer()`, `withdraw_listing_offer()`; the last has no screen, so a buyer cannot withdraw an offer on their own.)
 - [x] Accepted offer locks price/quantity without changing general published price.
       (The price lives on the offer; `commodity_prices` is untouched — the marketplace
       screen shows the published price beside it so the two are never confused.)
 - [x] Payment confirmation before ownership transfer. (Wallet balance is checked when
       the offer is made *and* again at `accept_listing_offer()`, which moves the money
       and the stock in one transaction; a buyer whose funds have gone blocks the sale.)
-- [x] Reservation release on failed/expired payment. (Withdraw, reject, cancel and
-      `expire_listings()` all return the reserved grams to the seller.)
+- [~] Reservation release on failed/expired payment. (Withdraw, reject, cancel and
+      `expire_listings()` all return the reserved grams to the seller. `expire_listings()` is not scheduled, like the buy-back expiry above.)
 - [x] Configurable marketplace transaction fee. (`marketplace_fee_bps`, default 100 =
       1%, charged to the buyer on top of the price so the seller receives it in full.)
+- [~] Funding by Mobile Money or bank: the buy-back and the marketplace are wallet-only until the provider decision (§5).
 
 ### 3.9 Investor payments, wallet and withdrawals
 
 - [x] UGX wallet and ledger foundations.
 - [x] Withdrawal to registered bank or Mobile Money destination with controls.
 - [~] Mobile Money/bank methods represented; provider execution and reconciliation incomplete.
-- [x] Investor deposits: a recorded deposit intent with a reference to quote, matched by an
+- [~] Investor deposits (database side only; nothing calls the matcher yet): a recorded deposit intent with a reference to quote, matched by an
   idempotent callback. Unmatched, duplicated, late and wrong-amount deposits go to an
   exception queue an admin works by hand; nothing is credited to a guess. Money in without
   a provider call is still unsigned off by the aggregator (see below).
@@ -371,11 +375,12 @@
 
 ### 3.11 Financial governance and permissions
 
-- [~] Maker-checker controls for selected sensitive operations.
+- [~] Maker-checker controls for selected sensitive operations: bank deposits, withdrawals, farmer payouts, role changes, transfer write-offs and bulk offers. Stock adjustments, refunds and financial corrections do not exist yet.
 - [ ] Configurable approval thresholds by transaction type and amount.
-- [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, and covered by tests in `02`, `16` and `20`.
+- [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, and and, from `20261213100000`, `close_hub_transfer_discrepancy()` (the confirmer differs from the proposer and from whoever dispatched or received the transfer) and `review_bulk_offer()`. Covered by tests in `02`, `16`, `20`, `31` and `33`.
 - [ ] Additional authoriser above thresholds.
 - [ ] Separate platform administration, finance, warehouse, farmer procurement, investor support and compliance permissions.
+- [x] Staff do not trade (`docs/BUSINESS_DECISIONS.md` §11.3): a role-separation rule in the database.
 - [x] Permission administration and assignment workflow — Admin → Roles; every grant or revocation is requested by one admin and approved by another (`20261211241900`). Clients have no write access to `user_roles`.
 - [ ] Full audit coverage for sensitive financial/stock operations.
 - [ ] Independent stock adjustment and financial correction approvals.
@@ -393,8 +398,8 @@
 
 ## 4. Deferred features — not initial-release commitments
 
-- [D] Corporate and institutional investor accounts (initial focus is individual investors; architecture should remain extensible).
-- [D] Referral programme, commissions and rewards.
+- [D] Corporate and institutional investor accounts (initial focus is individual investors; architecture should remain extensible). A `corporate_investor` role and a corporate KYC path already exist.
+- [D] Referral programme, commissions and rewards. **Built ahead of the decision** (§2.1): codes, attribution and a calculated earning exist; the bonus is 0 and nothing is paid. Needs a decision (§5).
 - [D] Commodity insurance.
 
 ## 5. Open business decisions and specifications
@@ -414,6 +419,10 @@ Keep these open until the business owner records a decision. Do not silently con
 - [?] Launch commodities.
 - [?] Exact storage-loss allowances and charge rates by commodity (also noted in `CLAUDE.md`).
 - [?] Detailed marketplace moderation rules left open in the business decisions document.
+- [?] Referral programme: whether to launch it, the bonus per activated referral, and who pays it and when.
+- [?] Bulk buyer offers: whether acceptance should reserve stock and lead to a negotiated sale with a margin check, or stay a record.
+- [?] Investor price alerts: one SMS and one email per commodity per publication today; whether to batch, throttle or let investors opt out, and who bears the SMS cost.
+- [?] Whether staff may also be farmers (business decisions §11.3).
 
 ## 6. Proposal six-month timeline — readiness
 
@@ -421,11 +430,11 @@ The proposal's timeline is a proposed sequence, not evidence that milestones are
 
 - [~] Weeks 1–2 setup/design: repository/database foundations exist; signed-off requirements, infrastructure readiness and approved wireframes need evidence.
 - [~] Weeks 3–5 registration/KYC: core individual KYC exists; phone OTP, all roles and account management incomplete.
-- [~] Weeks 6–8 trading: direct buy/sell and SQL tests exist; marketplace and full receipt requirements remain.
-- [~] Weeks 9–11 hub: deliveries, lots, quarantine and collections exist; farmer cashout, transfers and full stock controls remain.
-- [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist; MTN/Airtel live integrations and reconciliation remain.
-- [~] Weeks 15–17 portfolio/pricing/notifications: price windows, the alert queue, scheduled storage loss, cost basis and portfolio exist; an SMS aggregator, live delivery and investor price-change alerts remain.
-- [~] Weeks 18–20 reports/QA: admin Inventory, Revenue and KYC audit reports and a printable monthly statement exist; a generated PDF, per-hub movement and throughput reports, a notification dispatch report, an auditor portal, security testing and load testing remain.
+- [~] Weeks 6–8 trading: direct buy/sell, buy-back and the investor marketplace exist with SQL tests; scheduled expiry and downloadable receipts remain.
+- [~] Weeks 9–11 hub: deliveries, lots, quarantine, collections, farmer payouts and hub transfers exist; grading, stocktaking and independent stock adjustments remain.
+- [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist, and Mobile Money deposit matching exists in the database; MTN/Airtel live integrations, the callback function, deposit screens and reconciliation remain.
+- [~] Weeks 15–17 portfolio/pricing/notifications: price windows, the alert queue, investor price alerts, scheduled storage loss, cost basis and portfolio exist; an SMS aggregator, live delivery and alert controls remain.
+- [~] Weeks 18–20 reports/QA: ten admin and auditor reports with CSV, an auditor portal and a printable monthly statement exist; a generated PDF, a management dashboard, investor-level and reconciliation reports, security testing and load testing remain.
 - [ ] Weeks 21–24 UAT/go-live: signed UAT, staff training, production deployment and live investor/trade acceptance evidence are not present in the reviewed repository.
 
 ## 7. Verification and release gates
@@ -446,13 +455,14 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 ### Repository verification notes
 
 - GitHub Actions CI runs database tests and frontend lint/typecheck/build; the inspected run completed successfully. CI passing is not staging deployment, UAT or production readiness.
-- SQL tests (24 files, 616 checks at `7aefabb` plus the Mobile Money deposit work) cover the ledger, withdrawals, payout destinations, trading, notifications (outbox, collections and trades, farmers), price windows, storage loss and cost basis, schedules, platform settings, monthly statements, farmer payee, prices and payouts, uncosted holdings, account status, admin reports, role maker-checker, the last-admin guard, buy-backs, the secondary marketplace and Mobile Money deposits.
+- Tests, run on 13 December 2026 at `39caa2a`: the SQL suite is 34 files and 815 checks against a database built from all 50 migrations (`python supabase/tests/run.py`); the frontend has lint clean, Vitest at 15 files and 132 tests, and a successful build. The SQL files cover the ledger, withdrawals, payout destinations, trading, notifications, price windows, storage loss and cost basis, schedules, platform settings, statements, farmers, account status, reports, role maker-checker, buy-back, the marketplace, explicit grants, Mobile Money deposits, the public price board, website content, price alerts, referrals, bulk offers and auditor exports, hub transfers, staff-do-not-trade and the three review gaps.
 - Email is wired (Resend or webhook) and SMS is sent through a generic webhook when `SMS_PROVIDER=webhook` is set. With no provider configured the senders throw, so rows stay queued and visible in `notification_outbox_problems`. No live delivery has been verified.
 - The price-window checker queues alerts; an authorised person still publishes prices.
 - Verify README migration references against actual migration filenames when updating documentation.
 - Time is Kampala time. The database runs in UTC, so any date derived for a person — references, "expired on", collection slots, statements — is converted with `at time zone 'Africa/Kampala'`; plain `::date` names the wrong day for anything after 21:00 EAT. On screen, dates and times go through `dateOnly`, `dateTime` and `timeOnly` in `src/lib/format.ts`, which pin the zone, so a handset set elsewhere cannot show a different day from another handset.
 - Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.
-- `ANALYSIS.md` was refreshed against `2673abf` on 11 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
+- `ANALYSIS.md` was refreshed against `39caa2a` on 13 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
+- Found while reconciling (13 December 2026): (1) no pg_cron job, Edge Function or screen runs `expire_buyback_matches()` or `expire_listings()`; (2) `update_platform_settings()` is reached from a screen only through the referral bonus, so fees, limits, thresholds and `price_window_minutes` have no settings screen; (3) these functions have no screen: the Mobile Money ones (`initiate_momo_deposit`, `get_my_momo_deposits`, `list_unmatched_deposits`, `resolve_unmatched_deposit`, `cancel_momo_deposit`), `withdraw_listing_offer`, `cancel_role_change`, `update_farmer`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status` and `post_exceptional_loss`. Items (1) and (2) are the ones most likely to matter at launch.
 
 ## 8. Maintenance rules
 
@@ -467,4 +477,4 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 
 ---
 
-**Document status:** Master checklist created from the proposal, working business decisions and repository review, and revised on 12 December 2026 (see the line under the title). It is not a final scope freeze or production sign-off.
+**Document status:** Master checklist created from the proposal, working business decisions and repository review, and revised on 13 December 2026 (see the line under the title). It is not a final scope freeze or production sign-off.
