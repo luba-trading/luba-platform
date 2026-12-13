@@ -7,18 +7,47 @@ import { dateOnly, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
 import type { FarmerPayoutStatus, MyFarmerDelivery, MyFarmerOwed, MyFarmerPayout } from '../lib/types'
 
+interface MyFarmerSettlement {
+  farmer_name: string
+  farmer_payable_balance_ugx: number
+  consignment_priced_value_ugx: number
+  consignment_unpriced_lots: number
+  outright_credit_outstanding_ugx: number
+  consignment_advance_outstanding_ugx: number
+  net_amount_due_to_farmer_ugx: number
+}
+
+interface MyFarmerObligation {
+  id: string
+  kind: 'outright_credit' | 'consignment_advance'
+  hub_name: string
+  lot_code: string | null
+  commodity_name: string | null
+  principal_ugx: number
+  amount_settled_ugx: number
+  outstanding_ugx: number
+  due_date: string | null
+  status: string
+  reference: string | null
+  note: string | null
+  created_at: string
+}
 
 async function loadAll() {
-  const [o, p, d] = await Promise.all([
+  const [o, p, d, s, ob] = await Promise.all([
     supabase.rpc('get_my_farmer_owed'),
     supabase.rpc('get_my_farmer_payouts'),
     supabase.rpc('get_my_farmer_deliveries'),
+    supabase.rpc('get_my_farmer_settlement'),
+    supabase.rpc('get_my_farmer_obligations'),
   ])
   return {
     error: (o.error ?? p.error ?? d.error)?.message ?? null,
     owed: ((o.data ?? []) as MyFarmerOwed[])[0] ?? null,
     payouts: (p.data ?? []) as MyFarmerPayout[],
     deliveries: (d.data ?? []) as MyFarmerDelivery[],
+    settlement: ((s.data ?? []) as MyFarmerSettlement[])[0] ?? null,
+    obligations: (ob.data ?? []) as MyFarmerObligation[],
   }
 }
 
@@ -47,6 +76,8 @@ export default function FarmerAccount() {
   const [owed, setOwed] = useState<MyFarmerOwed | null>(null)
   const [payouts, setPayouts] = useState<MyFarmerPayout[]>([])
   const [deliveries, setDeliveries] = useState<MyFarmerDelivery[]>([])
+  const [settlement, setSettlement] = useState<MyFarmerSettlement | null>(null)
+  const [obligations, setObligations] = useState<MyFarmerObligation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -58,6 +89,8 @@ export default function FarmerAccount() {
       setOwed(d.owed)
       setPayouts(d.payouts)
       setDeliveries(d.deliveries)
+      setSettlement(d.settlement)
+      setObligations(d.obligations)
       setLoading(false)
     })
     return () => { active = false }
@@ -108,6 +141,48 @@ export default function FarmerAccount() {
             </Typography>
           </Paper>
         </Box>
+      )}
+
+      {settlement && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Settlement summary</Typography>
+          <Paper sx={{ p: 2.5 }}>
+            <Stack spacing={1}>
+              <Typography variant="body2">Ledger balance (posted): <b>{formatUGX(settlement.farmer_payable_balance_ugx)}</b></Typography>
+              <Typography variant="body2">Consignment stock value (priced, still held): <b>{formatUGX(settlement.consignment_priced_value_ugx)}</b>{settlement.consignment_unpriced_lots > 0 ? ` (${settlement.consignment_unpriced_lots} lot(s) not priced yet)` : ''}</Typography>
+              <Typography variant="body2">Outright credit outstanding: <b>{formatUGX(settlement.outright_credit_outstanding_ugx)}</b></Typography>
+              <Typography variant="body2">Consignment advances outstanding (to recover): <b>{formatUGX(settlement.consignment_advance_outstanding_ugx)}</b></Typography>
+            </Stack>
+          </Paper>
+        </section>
+      )}
+
+      {obligations.length > 0 && (
+        <section>
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Credit & advances</Typography>
+          <Paper>
+            {obligations.map((o, i) => (
+              <Box key={o.id}>
+                {i > 0 && <Divider />}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ p: 2, alignItems: { sm: 'center' } }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 600 }}>{o.kind === 'outright_credit' ? 'Outright credit' : 'Consignment advance'}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {o.hub_name}{o.commodity_name ? ` · ${o.commodity_name}` : ''}{o.lot_code ? ` · ${o.lot_code}` : ''} · {dateOnly(o.created_at)}
+                      {o.reference ? ` · ${o.reference}` : ''}
+                    </Typography>
+                    {o.note && <Typography variant="body2" color="text.secondary">{o.note}</Typography>}
+                  </Box>
+                  <Box sx={{ textAlign: { sm: 'right' } }}>
+                    <Typography sx={{ fontWeight: 600 }}>{formatUGX(o.principal_ugx)}</Typography>
+                    <Typography variant="body2" color="text.secondary">Outstanding {formatUGX(o.outstanding_ugx)}</Typography>
+                    <Chip size="small" label={o.status.replace(/_/g, ' ')} color={o.status === 'settled' ? 'success' : o.status === 'cancelled' ? 'default' : 'warning'} />
+                  </Box>
+                </Stack>
+              </Box>
+            ))}
+          </Paper>
+        </section>
       )}
 
       <section>

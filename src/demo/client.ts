@@ -171,13 +171,16 @@ function createDemoClient() {
           return ok([])
         case 'list_farmer_obligations':
         case 'list_farmer_obligation_payments':
+        case 'get_my_farmer_obligations':
           return ok([])
         case 'get_farmer_settlement_summary':
+        case 'get_my_farmer_settlement':
           return ok([])
         case 'record_outright_credit':
         case 'record_consignment_advance':
         case 'pay_farmer_obligation':
         case 'recover_consignment_advance':
+        case 'cancel_farmer_obligation':
           return ok(null)
         case 'request_hub_transfer':
         case 'approve_hub_transfer':
