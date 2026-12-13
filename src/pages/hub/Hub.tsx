@@ -11,7 +11,7 @@ import RegisterFarmerDialog from './RegisterFarmerDialog'
 import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
 import { RequestDialog, type FarmerTotal } from '../admin/FarmerPayouts'
-import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind } from '../../lib/types'
+import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, StockOwnerKind, FarmerDisbursementRequest } from '../../lib/types'
 import StocktakePanel from './StocktakePanel'
 import QualityLossDialog from './QualityLossDialog'
 import HubOverview from './HubOverview'
@@ -36,7 +36,7 @@ async function loadHubs(isAdmin: boolean, userId: string) {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l, c, p, t, po, tr] = await Promise.all([
+  const [s, l, c, p, t, po, tr, dr] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
@@ -46,8 +46,9 @@ async function loadHub(hubId: string) {
     supabase.rpc('get_farmer_payables'),
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('list_hub_transfers', { _hub_id: hubId, _limit: 50 }),
+    supabase.rpc('list_farmer_disbursement_requests'),
   ])
-  const err = [s, l, c, p, t, po, tr].find((r) => r.error)?.error?.message ?? null
+  const err = [s, l, c, p, t, po, tr, dr].find((r) => r.error)?.error?.message ?? null
   return {
     error: err,
     summary: (s.data ?? []) as StockSummaryRow[],
@@ -57,6 +58,7 @@ async function loadHub(hubId: string) {
     farmers: (t.data ?? []) as FarmerTotal[],
     payouts: (po.data ?? []) as FarmerPayout[],
     transfers: (tr.data ?? []) as HubTransfer[],
+    disbursements: (dr.data ?? []) as FarmerDisbursementRequest[],
   }
 }
 
@@ -90,9 +92,11 @@ export default function Hub() {
   const [farmers, setFarmers] = useState<FarmerTotal[]>([])
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
   const [transfers, setTransfers] = useState<HubTransfer[]>([])
+  const [disbursements, setDisbursements] = useState<FarmerDisbursementRequest[]>([])
   const [paying, setPaying] = useState<FarmerTotal | null>(null)
   const [releasing, setReleasing] = useState<HubCollection | null>(null)
   const [pricing, setPricing] = useState<HubPayable | null>(null)
+  const [requestingAdvance, setRequestingAdvance] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
@@ -124,6 +128,7 @@ export default function Hub() {
     setFarmers(d.farmers)
     setPayouts(d.payouts)
     setTransfers(d.transfers)
+    setDisbursements(d.disbursements)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -160,6 +165,16 @@ export default function Hub() {
     () => payouts.filter((p) => p.status === 'requested' || p.status === 'approved'),
     [payouts],
   )
+  const hubDisbursements = useMemo(
+    () => disbursements.filter((d) => !hubName || d.hub_name === hubName),
+    [disbursements, hubName],
+  )
+  const advanceFarmers = useMemo(() => {
+    const m = new Map<string, { farmer_id: string; farmer_name: string; phone: string | null }>()
+    for (const p of payables) m.set(p.farmer_id, { farmer_id: p.farmer_id, farmer_name: p.farmer_name, phone: p.farmer_phone })
+    for (const f of farmersOwing) if (!m.has(f.farmer_id)) m.set(f.farmer_id, { farmer_id: f.farmer_id, farmer_name: f.farmer_name, phone: f.phone })
+    return Array.from(m.values()).sort((a, b) => a.farmer_name.localeCompare(b.farmer_name))
+  }, [payables, farmersOwing])
   const name = (id: string) => commodities.find((c) => c.id === id)?.name ?? 'Commodity'
   return (
     <Stack spacing={3}>
@@ -389,6 +404,52 @@ export default function Hub() {
             </section>
           )}
 
+          <section id="hub-disbursement-requests">
+            <Stack direction="row" spacing={2} sx={{ mb: 0.5, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <Box>
+                <Typography variant="h3" component="h2">Advance requests</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  Consignment advance requests for this hub. A request is recorded here, but money only moves after a different admin approves it.
+                </Typography>
+              </Box>
+              <Button size="small" variant="outlined" onClick={() => setRequestingAdvance(true)} sx={{ flexShrink: 0 }}>
+                Request advance
+              </Button>
+            </Stack>
+            {hubDisbursements.length === 0 && !loading ? (
+              <Paper sx={{ p: 3 }}><Typography color="text.secondary">No advance/disbursement requests for this hub yet.</Typography></Paper>
+            ) : hubDisbursements.length > 0 ? (
+              <Paper>
+                {hubDisbursements.map((d, i) => (
+                  <Box key={d.id}>
+                    {i > 0 && <Divider />}
+                    <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>{d.farmer_name} · {formatUGX(d.amount_ugx)}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {d.kind === 'consignment_advance' ? 'Consignment advance' : 'Obligation payment'}
+                          {d.commodity_name ? ` · ${d.commodity_name}` : ''}
+                          {d.reference ? ` · Ref ${d.reference}` : ''}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Asked by {d.requested_by_name ?? 'someone'} · {dateTime(d.requested_at)}
+                          {d.note ? ` · ${d.note}` : ''}
+                        </Typography>
+                        {d.cancel_reason && <Typography variant="body2" color="error">Cancelled: {d.cancel_reason}</Typography>}
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Chip size="small"
+                          label={d.status === 'pending' ? 'Waiting for approval' : d.status === 'approved' ? 'Approved' : 'Cancelled'}
+                          color={d.status === 'pending' ? 'warning' : d.status === 'approved' ? 'success' : 'default'} />
+                        {d.approved_by_name && <Typography variant="caption" sx={{ display: 'block' }} color="text.secondary">by {d.approved_by_name}</Typography>}
+                      </Box>
+                    </Stack>
+                  </Box>
+                ))}
+              </Paper>
+            ) : null}
+          </section>
+
           <section id="hub-transfers">
             <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Transfers</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -558,6 +619,15 @@ export default function Hub() {
           onDone={() => { setTransferDialog(false); void reload() }}
         />
       )}
+      {requestingAdvance && hub && (
+        <RequestAdvanceDialog
+          hub={hub}
+          farmers={advanceFarmers}
+          lots={payables}
+          onClose={() => setRequestingAdvance(false)}
+          onDone={() => { setRequestingAdvance(false); void reload() }}
+        />
+      )}
     </Stack>
   )
 }
@@ -705,6 +775,143 @@ function RequestTransferDialog({
         <Button onClick={onClose} disabled={saving}>Cancel</Button>
         <Button variant="contained" onClick={() => void submit()} disabled={saving}>
           {saving ? 'Requesting…' : 'Request transfer'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function RequestAdvanceDialog({
+  hub,
+  farmers,
+  lots,
+  onClose,
+  onDone,
+}: {
+  hub: HubRow
+  farmers: { farmer_id: string; farmer_name: string; phone: string | null }[]
+  lots: HubPayable[]
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [farmerId, setFarmerId] = useState(farmers[0]?.farmer_id ?? '')
+  const farmer = farmers.find((f) => f.farmer_id === farmerId) ?? farmers[0]
+  const farmerLots = lots.filter((l) => l.farmer_id === farmerId)
+  const [lotId, setLotId] = useState('')
+  const [amount, setAmount] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [method, setMethod] = useState<'mobile_money' | 'bank'>('mobile_money')
+  const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN')
+  const [number, setNumber] = useState('')
+  const [bankName, setBankName] = useState('')
+  const [bankAccountNumber, setBankAccountNumber] = useState('')
+  const [reference, setReference] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // When farmer changes, reset lot and prefill phone.
+  const selectFarmer = (id: string) => {
+    setFarmerId(id)
+    setLotId('')
+    const f = farmers.find((x) => x.farmer_id === id)
+    if (f?.phone) setNumber(f.phone)
+  }
+
+  // Prefill phone once.
+  useEffect(() => {
+    if (farmer?.phone && !number) setNumber(farmer.phone)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const value = Number(amount.replace(/[,\s]/g, ''))
+  const amountOk = Number.isInteger(value) && value > 0
+  const detailsMissing = method === 'mobile_money'
+    ? number.trim() === ''
+    : bankName.trim() === '' || bankAccountNumber.trim() === ''
+  const ready = Boolean(farmerId) && amountOk && !detailsMissing && reference.trim() !== ''
+
+  const submit = async () => {
+    if (!ready) return
+    setBusy(true)
+    setError(null)
+    const { error: e } = await supabase.rpc('request_consignment_advance', {
+      _farmer_id: farmerId,
+      _hub_id: hub.id,
+      _amount_ugx: value,
+      _lot_id: lotId || null,
+      _due_date: dueDate || null,
+      _method: method,
+      _momo_network: method === 'mobile_money' ? network : null,
+      _momo_number: method === 'mobile_money' ? number.trim() : null,
+      _bank_name: method === 'bank' ? bankName.trim() : null,
+      _bank_account_number: method === 'bank' ? bankAccountNumber.trim() : null,
+      _reference: reference.trim(),
+      _note: note.trim() || null,
+    })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    onDone()
+  }
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Request consignment advance</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          {error && <Alert severity="error">{error}</Alert>}
+          {farmers.length === 0 ? (
+            <Alert severity="info">No farmers with consignment stock at this hub yet.</Alert>
+          ) : (
+            <>
+              <TextField select label="Farmer" value={farmerId} onChange={(e) => selectFarmer(e.target.value)} fullWidth>
+                {farmers.map((f) => (
+                  <MenuItem key={f.farmer_id} value={f.farmer_id}>
+                    {f.farmer_name}{f.phone ? ` (${f.phone})` : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField select label="Consignment lot (optional)" value={lotId} onChange={(e) => setLotId(e.target.value)} fullWidth>
+                <MenuItem value="">No specific lot</MenuItem>
+                {farmerLots.map((l) => (
+                  <MenuItem key={l.lot_id} value={l.lot_id}>
+                    {l.lot_code} · {l.commodity} · {formatKg(l.held_grams)} held
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField label="Advance amount (UGX)" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" fullWidth />
+              <TextField label="Due date (optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} fullWidth />
+              <TextField select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as 'mobile_money' | 'bank')} fullWidth>
+                <MenuItem value="mobile_money">Mobile money</MenuItem>
+                <MenuItem value="bank">Bank</MenuItem>
+              </TextField>
+              {method === 'mobile_money' ? (
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  <TextField select label="Network" value={network} onChange={(e) => setNetwork(e.target.value as 'MTN' | 'AIRTEL')} sx={{ minWidth: 160 }}>
+                    <MenuItem value="MTN">MTN</MenuItem>
+                    <MenuItem value="AIRTEL">Airtel</MenuItem>
+                  </TextField>
+                  <TextField label="Mobile money number" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
+                </Stack>
+              ) : (
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  <TextField label="Bank name" value={bankName} onChange={(e) => setBankName(e.target.value)} fullWidth />
+                  <TextField label="Account number" value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value)} fullWidth />
+                </Stack>
+              )}
+              <TextField label="Payment reference" value={reference} onChange={(e) => setReference(e.target.value)} fullWidth helperText="Required. Used for reconciliation and the approval record." />
+              <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} />
+              <Typography variant="body2" color="text.secondary">
+                This records an advance request only. A different admin must approve it before any money is paid out.
+              </Typography>
+            </>
+          )}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>
+          {busy ? 'Submitting…' : 'Submit request'}
         </Button>
       </DialogActions>
     </Dialog>
