@@ -6,6 +6,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatUGX } from '../../lib/format'
 import type { AdminCommodity, PriceRow } from '../../lib/types'
+import PricingRulesSection from './PricingRules'
 
 /** A change bigger than this asks the admin to double-check before publishing. */
 const BIG_CHANGE = 0.2
@@ -126,6 +127,9 @@ export default function Prices() {
           onClose={() => setPublishing(null)} onDone={() => { setPublishing(null); void reload() }} />
       )}
       {history && <HistoryDialog commodity={history} onClose={() => setHistory(null)} />}
+
+      <Divider />
+      <PricingRulesSection />
     </Stack>
   )
 }
