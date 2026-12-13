@@ -38,8 +38,20 @@ interface StocktakeLine {
   system_grams: number
   counted_grams: number | null
   variance_grams: number | null
+  disposition: string | null
   note: string | null
 }
+
+const DISPOSITIONS = [
+  { value: 'count_error', label: 'Count error' },
+  { value: 'measurement_error', label: 'Measurement error' },
+  { value: 'spillage', label: 'Spillage' },
+  { value: 'damage', label: 'Damage' },
+  { value: 'theft', label: 'Theft / missing' },
+  { value: 'expired', label: 'Expired / spoiled' },
+  { value: 'found_stock', label: 'Found stock' },
+  { value: 'other', label: 'Other' },
+] as const
 
 export default function StocktakePanel({ hub, isAdmin }: { hub: Hub; isAdmin: boolean }) {
   const [sessions, setSessions] = useState<StocktakeSession[]>([])
@@ -183,6 +195,7 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [dispDraft, setDispDraft] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<StocktakeStatus>(session.status)
 
   const load = useCallback(async () => {
@@ -193,6 +206,11 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
     setDraft((prev) => {
       const next = { ...prev }
       for (const r of rows) if (next[r.id] === undefined && r.counted_grams !== null) next[r.id] = String(r.counted_grams)
+      return next
+    })
+    setDispDraft((prev) => {
+      const next = { ...prev }
+      for (const r of rows) if (next[r.id] === undefined && r.disposition) next[r.id] = r.disposition
       return next
     })
     setLoading(false)
@@ -210,6 +228,11 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
         for (const row of rows) if (next[row.id] === undefined && row.counted_grams !== null) next[row.id] = String(row.counted_grams)
         return next
       })
+      setDispDraft((prev) => {
+        const next = { ...prev }
+        for (const row of rows) if (next[row.id] === undefined && row.disposition) next[row.id] = row.disposition
+        return next
+      })
       setLoading(false)
     })
     return () => { active = false }
@@ -219,10 +242,19 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
     const raw = draft[line.id]
     const val = Number(raw)
     if (raw === undefined || raw === '' || !Number.isFinite(val) || val < 0) { setError('Enter a valid counted quantity (grams).'); return }
+    const counted = Math.round(val)
+    const disp = dispDraft[line.id] ?? ''
+    if (counted !== line.system_grams && !disp) { setError('Select a disposition reason for this variance before saving.'); return }
     setBusy(line.id); setError(null)
-    const { error: e } = await supabase.rpc('record_stocktake_count', { _line_id: line.id, _counted_grams: Math.round(val), _note: null })
+    const { error: e } = await supabase.rpc('record_stocktake_count', {
+      _line_id: line.id,
+      _counted_grams: counted,
+      _note: null,
+      _disposition: counted !== line.system_grams ? disp : null,
+    })
     setBusy(null)
     if (e) { setError(e.message); return }
+    if (counted === line.system_grams) setDispDraft((d) => { const n = { ...d }; delete n[line.id]; return n })
     await load()
   }
 
@@ -270,30 +302,58 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
             <Paper variant="outlined">
               {lines.map((l, i) => {
                 const v = l.counted_grams === null ? null : l.counted_grams - l.system_grams
+                const draftVal = draft[l.id]
+                const draftCount = draftVal !== undefined && draftVal !== '' && Number.isFinite(Number(draftVal)) ? Math.round(Number(draftVal)) : null
+                const draftVariance = draftCount === null ? v : draftCount - l.system_grams
+                const needsDisposition = draftVariance !== null && draftVariance !== 0
+                const dispLabel = DISPOSITIONS.find((d) => d.value === (l.disposition ?? dispDraft[l.id]))?.label ?? l.disposition ?? null
                 return (
                   <Box key={l.id}>
                     {i > 0 && <Divider />}
-                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ p: 1.5, alignItems: { md: 'center' } }}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ p: 1.5, alignItems: { md: 'flex-start' } }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.lot_code} · {l.commodity_name}</Typography>
                         <Typography variant="caption" color="text.secondary">
                           {l.owner_label} · {l.state} · system {formatKg(l.system_grams)}
                           {v !== null && v !== 0 ? ` · variance ${v > 0 ? '+' : ''}${formatKg(v)}` : v === 0 ? ' · matched' : ''}
                         </Typography>
+                        {l.disposition && !canCount && (
+                          <Typography variant="caption" sx={{ display: 'block' }} color="text.secondary">Disposition: {dispLabel}</Typography>
+                        )}
                       </Box>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <TextField
-                          size="small"
-                          label="Counted (g)"
-                          value={draft[l.id] ?? ''}
-                          onChange={(e) => setDraft((d) => ({ ...d, [l.id]: e.target.value }))}
-                          disabled={!canCount || busy === l.id}
-                          sx={{ width: 140 }}
-                        />
-                        {canCount && (
-                          <Button size="small" variant="outlined" disabled={busy === l.id} onClick={() => void saveCount(l)}>
-                            {busy === l.id ? 'Saving…' : 'Save'}
-                          </Button>
+                      <Stack spacing={1} sx={{ minWidth: { md: 360 } }}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <TextField
+                            size="small"
+                            label="Counted (g)"
+                            value={draft[l.id] ?? ''}
+                            onChange={(e) => setDraft((d) => ({ ...d, [l.id]: e.target.value }))}
+                            disabled={!canCount || busy === l.id}
+                            sx={{ width: 140 }}
+                          />
+                          {canCount && (
+                            <Button size="small" variant="outlined" disabled={busy === l.id} onClick={() => void saveCount(l)}>
+                              {busy === l.id ? 'Saving…' : 'Save'}
+                            </Button>
+                          )}
+                        </Stack>
+                        {canCount && needsDisposition && (
+                          <TextField
+                            select
+                            size="small"
+                            label="Disposition reason"
+                            value={dispDraft[l.id] ?? ''}
+                            onChange={(e) => setDispDraft((d) => ({ ...d, [l.id]: e.target.value }))}
+                            disabled={busy === l.id}
+                            error={!dispDraft[l.id]}
+                            helperText={!dispDraft[l.id] ? 'Required when count differs from system' : ' '}
+                          >
+                            <MenuItem value="">Select reason…</MenuItem>
+                            {DISPOSITIONS.map((d) => <MenuItem key={d.value} value={d.value}>{d.label}</MenuItem>)}
+                          </TextField>
+                        )}
+                        {canCount && !needsDisposition && draftCount !== null && draftCount === l.system_grams && (
+                          <Typography variant="caption" color="success.main">Matches system</Typography>
                         )}
                       </Stack>
                     </Stack>
@@ -302,8 +362,8 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
               })}
             </Paper>
           )}
-          {status === 'submitted' && <Alert severity="warning">Submitted — waiting for admin approval. Approval posts count adjustments for variances.</Alert>}
-          {status === 'approved' && <Alert severity="success">Approved. Count adjustments were posted for any variances.</Alert>}
+          {status === 'submitted' && <Alert severity="warning">Submitted — waiting for admin approval. Approval posts audited stock movements for variances (storage loss or count adjustment, based on disposition).</Alert>}
+          {status === 'approved' && <Alert severity="success">Approved. Audited stock movements were posted for any variances using the recorded disposition.</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>
