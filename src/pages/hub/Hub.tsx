@@ -35,8 +35,22 @@ async function loadHubs(isAdmin: boolean, userId: string) {
   }
 }
 
+interface LotInspection {
+  id: string
+  lot_id: string
+  lot_code: string
+  hub_name: string
+  commodity_name: string
+  condition: string
+  quality_grade: string | null
+  action_required: string | null
+  notes: string | null
+  recorded_by_name: string | null
+  recorded_at: string
+}
+
 async function loadHub(hubId: string) {
-  const [s, l, c, p, t, po, tr, dr] = await Promise.all([
+  const [s, l, c, p, t, po, tr, dr, qi] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
@@ -47,8 +61,9 @@ async function loadHub(hubId: string) {
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('list_hub_transfers', { _hub_id: hubId, _limit: 50 }),
     supabase.rpc('list_farmer_disbursement_requests'),
+    supabase.rpc('list_lot_quality_inspections', { _hub_id: hubId, _limit: 50 }),
   ])
-  const err = [s, l, c, p, t, po, tr, dr].find((r) => r.error)?.error?.message ?? null
+  const err = [s, l, c, p, t, po, tr, dr, qi].find((r) => r.error)?.error?.message ?? null
   return {
     error: err,
     summary: (s.data ?? []) as StockSummaryRow[],
@@ -59,6 +74,7 @@ async function loadHub(hubId: string) {
     payouts: (po.data ?? []) as FarmerPayout[],
     transfers: (tr.data ?? []) as HubTransfer[],
     disbursements: (dr.data ?? []) as FarmerDisbursementRequest[],
+    inspections: (qi.data ?? []) as LotInspection[],
   }
 }
 
@@ -93,6 +109,7 @@ export default function Hub() {
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
   const [transfers, setTransfers] = useState<HubTransfer[]>([])
   const [disbursements, setDisbursements] = useState<FarmerDisbursementRequest[]>([])
+  const [inspections, setInspections] = useState<LotInspection[]>([])
   const [paying, setPaying] = useState<FarmerTotal | null>(null)
   const [releasing, setReleasing] = useState<HubCollection | null>(null)
   const [pricing, setPricing] = useState<HubPayable | null>(null)
@@ -129,6 +146,7 @@ export default function Hub() {
     setPayouts(d.payouts)
     setTransfers(d.transfers)
     setDisbursements(d.disbursements)
+    setInspections(d.inspections)
     setLoading(false)
   }
   const reload = useCallback(async () => { if (hubId) apply(await loadHub(hubId)) }, [hubId])
@@ -551,6 +569,41 @@ export default function Hub() {
           </section>
 
           {hub && <StocktakePanel hub={hub} isAdmin={isAdmin} />}
+
+          <section>
+            <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Quality inspections</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Recent quality inspections recorded for lots at this hub.
+            </Typography>
+            {inspections.length === 0 && !loading ? (
+              <Paper sx={{ p: 3 }}><Typography color="text.secondary">No quality inspections recorded for this hub yet.</Typography></Paper>
+            ) : inspections.length > 0 ? (
+              <Paper>
+                {inspections.map((q, i) => (
+                  <Box key={q.id}>
+                    {i > 0 && <Divider />}
+                    <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'flex-start' }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>{q.lot_code} · {q.commodity_name}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Condition: {q.condition}
+                          {q.quality_grade ? ` · Grade ${q.quality_grade}` : ''}
+                          {q.action_required ? ` · Action: ${q.action_required}` : ''}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {dateTime(q.recorded_at)}{q.recorded_by_name ? ` · ${q.recorded_by_name}` : ''}
+                        </Typography>
+                        {q.notes && <Typography variant="body2">{q.notes}</Typography>}
+                      </Box>
+                      <Chip size="small"
+                        label={q.action_required ?? 'recorded'}
+                        color={q.action_required === 'quarantine' ? 'warning' : q.action_required === 'dispose' ? 'error' : 'default'} />
+                    </Stack>
+                  </Box>
+                ))}
+              </Paper>
+            ) : null}
+          </section>
 
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent deliveries</Typography>
