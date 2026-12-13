@@ -38,7 +38,6 @@ import AdminBulkOffers from '../pages/admin/BulkOffers'
 import AdminTransfers from '../pages/admin/Transfers'
 import AuditorPortal from '../pages/auditor/AuditorPortal'
 import Deposits from '../pages/admin/Deposits'
-import AdminOverview from '../pages/admin/Overview'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
 import AdminPrices from '../pages/admin/Prices'
@@ -193,7 +192,6 @@ export default function App() {
             <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
             <Route path="/auditor" element={guarded(<RequireRole role={['auditor', 'platform_admin']}><AuditorPortal /></RequireRole>)} />
             <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
-            <Route path="/admin/overview" element={adminOnly(<AdminOverview />)} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
             <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />
