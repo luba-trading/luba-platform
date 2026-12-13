@@ -74,7 +74,17 @@ select tests.raises(
 );
 
 -- ---------------------------------------------------------------- maker-checker
-select tests.act_as(1);
+-- The provisioning step is for the Edge Function, which calls it with the service key and
+-- passes the admin it has just verified. A signed-in admin cannot call it from the browser.
+select tests.act_as(2);
+select tests.raises(
+  format($$select public._approve_staff_invite_for_provision(%L::uuid, tests.uid(2))$$, :'invite_id'),
+  '%permission denied%',
+  'an admin cannot call the provisioning step directly from the browser'
+);
+
+-- Called the way the Edge Function calls it, it still enforces two people.
+select tests.act_super();
 select tests.raises(
   format($$select public._approve_staff_invite_for_provision(%L::uuid, tests.uid(1))$$, :'invite_id'),
   '%Somebody else must approve%',
@@ -82,7 +92,6 @@ select tests.raises(
 );
 
 -- ---------------------------------------------------------------- approve + trigger activation
-select tests.act_as(2);
 select tests.ok(
   (select (public._approve_staff_invite_for_provision(:'invite_id'::uuid, tests.uid(2))).status = 'approved'),
   'a different admin can approve the invite'
@@ -90,18 +99,12 @@ select tests.ok(
 
 -- Simulate the edge function creating the auth user: the trigger provisions role/hub.
 select tests.act_super();
-insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+-- Only the columns the local auth.users stub has; the trigger reads email and the metadata.
+insert into auth.users (id, email, raw_user_meta_data)
 values (
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  '00000000-0000-0000-0000-000000000000',
-  'authenticated',
-  'authenticated',
   'staff@example.com',
-  'x',
-  now(),
-  jsonb_build_object('staff_invite_id', :'invite_id'::text, 'full_name', 'Staff One'),
-  now(),
-  now()
+  jsonb_build_object('staff_invite_id', :'invite_id'::text, 'full_name', 'Staff One')
 );
 
 select tests.eq(
