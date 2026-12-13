@@ -75,5 +75,7 @@ select tests.eq(
   'pending disbursement request can be cancelled'
 );
 
-select * from finish();
+select tests.act_super();
+select tests.ok(tests.ledger_balanced(), 'ledger still balances');
+
 rollback;

@@ -49,7 +49,6 @@ export default function StocktakePanel({ hub, isAdmin }: { hub: Hub; isAdmin: bo
   const [openSession, setOpenSession] = useState<StocktakeSession | null>(null)
 
   const load = useCallback(async () => {
-    setLoading(true)
     const { data, error: e } = await supabase.rpc('list_stocktake_sessions', { _hub_id: hub.id, _limit: 50 })
     setError(e?.message ?? null)
     setSessions((data ?? []) as StocktakeSession[])
@@ -178,7 +177,6 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
   const [status, setStatus] = useState<StocktakeStatus>(session.status)
 
   const load = useCallback(async () => {
-    setLoading(true)
     const { data, error: e } = await supabase.rpc('list_stocktake_lines', { _session_id: session.id })
     setError(e?.message ?? null)
     const rows = (data ?? []) as StocktakeLine[]
