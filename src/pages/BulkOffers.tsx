@@ -7,7 +7,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { dateTime, formatKg, formatUGX } from '../lib/format'
 
-type OfferStatus = 'pending' | 'under_review' | 'accepted' | 'rejected' | 'cancelled'
+type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
 
 interface Offer {
   id: string
@@ -19,14 +19,29 @@ interface Offer {
   offered_price_per_kg_ugx: number
   notes: string | null
   admin_note: string | null
+  negotiated_quantity_grams: number | null
+  negotiated_price_per_kg_ugx: number | null
+  negotiation_note: string | null
+  fulfilment_reference: string | null
+}
+
+interface BulkOfferMessage {
+  id: string
+  actor_name: string
+  actor_role: 'admin' | 'buyer'
+  message_type: 'message' | 'counter' | 'status' | 'system'
+  body: string | null
+  quantity_grams: number | null
+  price_per_kg_ugx: number | null
+  created_at: string
 }
 
 interface Commodity { id: string; name: string }
 interface Hub { id: string; name: string }
 
 const statusColor = (s: OfferStatus) => ({
-  pending: 'warning', under_review: 'info', accepted: 'success', rejected: 'error', cancelled: 'default',
-}[s] as 'warning' | 'info' | 'success' | 'error' | 'default')
+  pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
+}[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
 
 async function fetchBulkPage() {
   const [o, c, h] = await Promise.all([
@@ -51,6 +66,10 @@ export default function BulkOffers() {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ commodity_id: '', hub_id: '', quantity_kg: '', price: '', notes: '' })
+  const [active, setActive] = useState<Offer | null>(null)
+  const [messages, setMessages] = useState<BulkOfferMessage[]>([])
+  const [msgBody, setMsgBody] = useState('')
+  const [msgBusy, setMsgBusy] = useState(false)
 
   const apply = useCallback((d: Awaited<ReturnType<typeof fetchBulkPage>>) => {
     setError(d.error)
@@ -97,6 +116,27 @@ export default function BulkOffers() {
     void load()
   }
 
+  const loadMessages = async (offerId: string) => {
+    const { data } = await supabase.rpc('list_bulk_offer_messages', { _offer_id: offerId })
+    setMessages((data ?? []) as BulkOfferMessage[])
+  }
+
+  const openThread = (r: Offer) => {
+    setActive(r)
+    setMsgBody('')
+    void loadMessages(r.id)
+  }
+
+  const postMessage = async () => {
+    if (!active || !msgBody.trim()) return
+    setMsgBusy(true); setError(null)
+    const { error: e } = await supabase.rpc('post_bulk_offer_message', { _offer_id: active.id, _body: msgBody.trim() })
+    setMsgBusy(false)
+    if (e) { setError(e.message); return }
+    setMsgBody('')
+    await loadMessages(active.id)
+  }
+
   const canSubmit = form.commodity_id && Number(form.quantity_kg) > 0 && Number(form.price) > 0
 
   return (
@@ -139,12 +179,13 @@ export default function BulkOffers() {
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{dateTime(r.created_at)}</TableCell>
                   <TableCell>{r.commodity_name}</TableCell>
                   <TableCell>{r.hub_name ?? 'Any'}</TableCell>
-                  <TableCell align="right">{formatKg(r.quantity_grams)}</TableCell>
-                  <TableCell align="right">{formatUGX(r.offered_price_per_kg_ugx)}</TableCell>
+                  <TableCell align="right">{formatKg(r.negotiated_quantity_grams ?? r.quantity_grams)}</TableCell>
+                  <TableCell align="right">{formatUGX(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx)}{r.negotiated_price_per_kg_ugx ? ' *' : ''}</TableCell>
                   <TableCell><Chip size="small" color={statusColor(r.status)} label={r.status.replace('_', ' ')} /></TableCell>
                   <TableCell>{r.admin_note ?? r.notes ?? '—'}</TableCell>
-                  <TableCell align="right">
-                    {(r.status === 'pending' || r.status === 'under_review') && (
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Button size="small" onClick={() => openThread(r)}>View</Button>
+                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating') && (
                       <Button size="small" color="inherit" onClick={() => void cancel(r.id)}>Cancel</Button>
                     )}
                   </TableCell>
@@ -154,6 +195,56 @@ export default function BulkOffers() {
           </Table>
         </TableContainer>
       )}
+
+      <Dialog open={!!active} onClose={() => { if (!msgBusy) { setActive(null); setMessages([]) } }} fullWidth maxWidth="sm">
+        <DialogTitle>Bulk offer</DialogTitle>
+        <DialogContent>
+          {active && (
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <Typography variant="body2"><strong>{active.commodity_name}</strong> · {formatKg(active.quantity_grams)} @ {formatUGX(active.offered_price_per_kg_ugx)}/kg</Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Chip size="small" color={statusColor(active.status)} label={active.status.replace('_', ' ')} />
+                {active.negotiated_price_per_kg_ugx && (
+                  <Typography variant="body2" color="text.secondary">
+                    Negotiated: {formatKg(active.negotiated_quantity_grams ?? active.quantity_grams)} @ {formatUGX(active.negotiated_price_per_kg_ugx)}/kg
+                  </Typography>
+                )}
+              </Stack>
+              {active.admin_note && <Alert severity="info">Admin note: {active.admin_note}</Alert>}
+              {active.negotiation_note && <Alert severity="warning">Negotiation note: {active.negotiation_note}</Alert>}
+              <div>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>Messages / negotiation history</Typography>
+                {messages.length === 0 && <Typography variant="body2" color="text.secondary">No messages yet.</Typography>}
+                <Stack spacing={1}>
+                  {messages.map((m) => (
+                    <Paper key={m.id} variant="outlined" sx={{ p: 1.25, bgcolor: m.actor_role === 'buyer' ? 'grey.50' : 'background.paper' }}>
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          {m.actor_name} ({m.actor_role}){m.message_type === 'counter' ? ' · counter' : m.message_type === 'status' ? ' · status' : ''}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">{dateTime(m.created_at)}</Typography>
+                      </Stack>
+                      {m.message_type === 'counter' && (
+                        <Typography variant="body2">{formatKg(m.quantity_grams ?? 0)} @ {formatUGX(m.price_per_kg_ugx ?? 0)}/kg</Typography>
+                      )}
+                      {m.body && <Typography variant="body2" color="text.secondary">{m.body}</Typography>}
+                    </Paper>
+                  ))}
+                </Stack>
+                {active.status !== 'rejected' && active.status !== 'cancelled' && active.status !== 'fulfilled' && (
+                  <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                    <TextField size="small" label="Message to Luba" value={msgBody} onChange={(e) => setMsgBody(e.target.value)} fullWidth />
+                    <Button variant="outlined" onClick={() => void postMessage()} disabled={msgBusy || !msgBody.trim()}>Send</Button>
+                  </Stack>
+                )}
+              </div>
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { setActive(null); setMessages([]) }}>Close</Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={open} onClose={() => !busy && setOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>New bulk purchase offer</DialogTitle>

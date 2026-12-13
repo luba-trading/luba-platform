@@ -195,10 +195,12 @@ function createDemoClient() {
         case 'fulfil_bulk_offer':
         case 'record_manual_commercial_sale':
         case 'upsert_pricing_rule':
+        case 'post_bulk_offer_message':
           return ok(null)
         case 'list_lot_quality_inspections':
         case 'list_commercial_sales':
         case 'list_pricing_rules':
+        case 'list_bulk_offer_messages':
           return ok([])
         case 'quote_commodity_price':
           return ok([])

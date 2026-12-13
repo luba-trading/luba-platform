@@ -50,6 +50,17 @@ interface CommercialSale {
 
 interface Commodity { id: string; name: string }
 
+interface BulkOfferMessage {
+  id: string
+  actor_name: string
+  actor_role: 'admin' | 'buyer'
+  message_type: 'message' | 'counter' | 'status' | 'system'
+  body: string | null
+  quantity_grams: number | null
+  price_per_kg_ugx: number | null
+  created_at: string
+}
+
 const statusColor = (s: OfferStatus) => ({
   pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
 }[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
@@ -85,6 +96,9 @@ export default function AdminBulkOffers() {
   const [busy, setBusy] = useState(false)
   const [quoteHint, setQuoteHint] = useState<string | null>(null)
   const [quoteBusy, setQuoteBusy] = useState(false)
+  const [messages, setMessages] = useState<BulkOfferMessage[]>([])
+  const [msgLoading, setMsgLoading] = useState(false)
+  const [msgBody, setMsgBody] = useState('')
 
   const load = useCallback(async () => {
     const [offers, salesRes] = await Promise.all([fetchOffers(filter), fetchSales()])
@@ -125,7 +139,8 @@ export default function AdminBulkOffers() {
     })
     setBusy(false)
     if (error) { setError(error.message); return }
-    setActive(null); setNote('')
+    setMsgBody('')
+    await loadMessages(active.id)
     void load()
   }
 
@@ -144,7 +159,8 @@ export default function AdminBulkOffers() {
     })
     setBusy(false)
     if (error) { setError(error.message); return }
-    setActive(null); setNote('')
+    setMsgBody('')
+    await loadMessages(active.id)
     void load()
   }
 
@@ -185,6 +201,34 @@ export default function AdminBulkOffers() {
     const parts = [`Suggested ${formatUGX(q.resolved_price_per_kg_ugx)}/kg (${q.pricing_mode}${q.basis ? `, ${q.basis}` : ''})`]
     if (q.rule_note) parts.push(q.rule_note)
     setQuoteHint(parts.join(' · '))
+  }
+
+  const loadMessages = async (offerId: string) => {
+    setMsgLoading(true)
+    const { data } = await supabase.rpc('list_bulk_offer_messages', { _offer_id: offerId })
+    setMessages((data ?? []) as BulkOfferMessage[])
+    setMsgLoading(false)
+  }
+
+  const openOffer = (r: Offer) => {
+    setActive(r)
+    setNote(r.admin_note ?? '')
+    setNegQty(String((r.negotiated_quantity_grams ?? r.quantity_grams) / 1000))
+    setNegPrice(String(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx))
+    setPayRef(r.fulfilment_reference ?? '')
+    setQuoteHint(null)
+    setMsgBody('')
+    void loadMessages(r.id)
+  }
+
+  const postMessage = async () => {
+    if (!active || !msgBody.trim()) return
+    setBusy(true); setError(null)
+    const { error: e } = await supabase.rpc('post_bulk_offer_message', { _offer_id: active.id, _body: msgBody.trim() })
+    setBusy(false)
+    if (e) { setError(e.message); return }
+    setMsgBody('')
+    await loadMessages(active.id)
   }
 
   return (
@@ -237,7 +281,7 @@ export default function AdminBulkOffers() {
                   <TableCell sx={{ maxWidth: 240 }}>{r.admin_note ?? r.notes ?? '—'}</TableCell>
                   <TableCell align="right">
                     {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'accepted') && (
-                      <Button size="small" variant="outlined" onClick={() => { setActive(r); setNote(r.admin_note ?? ''); setNegQty(String((r.negotiated_quantity_grams ?? r.quantity_grams) / 1000)); setNegPrice(String(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx)); setPayRef(r.fulfilment_reference ?? ''); setQuoteHint(null) }}>Review</Button>
+                      <Button size="small" variant="outlined" onClick={() => openOffer(r)}>Review</Button>
                     )}
                   </TableCell>
                 </TableRow>
@@ -299,7 +343,7 @@ export default function AdminBulkOffers() {
         )}
       </Stack>
 
-      <Dialog open={!!active} onClose={() => !busy && setActive(null)} fullWidth maxWidth="sm">
+      <Dialog open={!!active} onClose={() => { if (!busy) { setActive(null); setMessages([]) } }} fullWidth maxWidth="sm">
         <DialogTitle>Review / negotiate bulk offer</DialogTitle>
         <DialogContent>
           {active && (
@@ -320,6 +364,32 @@ export default function AdminBulkOffers() {
               {quoteHint && <Alert severity="info">{quoteHint}</Alert>}
               <TextField label="Admin note / negotiation note" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} fullWidth />
               <TextField label="Payment/fulfilment reference (for fulfilment)" value={payRef} onChange={(e) => setPayRef(e.target.value)} fullWidth />
+
+              <div>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>Negotiation thread</Typography>
+                {msgLoading && <Typography variant="body2" color="text.secondary">Loading messages…</Typography>}
+                {!msgLoading && messages.length === 0 && <Typography variant="body2" color="text.secondary">No messages yet. Negotiations and status decisions will appear here.</Typography>}
+                <Stack spacing={1}>
+                  {messages.map((m) => (
+                    <Paper key={m.id} variant="outlined" sx={{ p: 1.25, bgcolor: m.actor_role === 'admin' ? 'grey.50' : 'background.paper' }}>
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          {m.actor_name} ({m.actor_role}){m.message_type === 'counter' ? ' · counter' : m.message_type === 'status' ? ' · status' : ''}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">{dateTime(m.created_at)}</Typography>
+                      </Stack>
+                      {m.message_type === 'counter' && (
+                        <Typography variant="body2">{formatKg(m.quantity_grams ?? 0)} @ {formatUGX(m.price_per_kg_ugx ?? 0)}/kg</Typography>
+                      )}
+                      {m.body && <Typography variant="body2" color="text.secondary">{m.body}</Typography>}
+                    </Paper>
+                  ))}
+                </Stack>
+                <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                  <TextField size="small" label="Message to buyer" value={msgBody} onChange={(e) => setMsgBody(e.target.value)} fullWidth />
+                  <Button variant="outlined" onClick={() => void postMessage()} disabled={busy || !msgBody.trim()}>Send</Button>
+                </Stack>
+              </div>
             </Stack>
           )}
         </DialogContent>
