@@ -203,6 +203,7 @@ function createDemoClient() {
         case 'list_bulk_offer_messages':
         case 'list_commercial_sale_allocations':
         case 'list_outright_credit_requests':
+        case 'list_farmer_settlement_adjustments':
           return ok([])
         case 'quote_commodity_price':
           return ok([])
@@ -218,6 +219,7 @@ function createDemoClient() {
         case 'request_farmer_obligation_payment':
         case 'approve_farmer_disbursement':
         case 'cancel_farmer_disbursement_request':
+        case 'record_farmer_settlement_adjustment':
           return ok(null)
         case 'request_hub_transfer':
         case 'approve_hub_transfer':
