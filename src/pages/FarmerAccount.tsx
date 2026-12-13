@@ -20,6 +20,9 @@ interface MyFarmerSettlement {
   consignment_advances_recovered_ugx: number
   consignment_advance_outstanding_ugx: number
   farmer_payouts_paid_ugx: number
+  settlement_deductions_ugx?: number
+  settlement_credits_ugx?: number
+  settlement_adjustments_net_ugx?: number
   net_amount_due_to_farmer_ugx: number
 }
 
@@ -163,10 +166,11 @@ export default function FarmerAccount() {
               <Typography variant="body2">Outright credit recorded: <b>{formatUGX(settlement.outright_credit_recorded_ugx)}</b> · paid {formatUGX(settlement.outright_credit_paid_ugx)} · outstanding {formatUGX(settlement.outright_credit_outstanding_ugx)}</Typography>
               <Typography variant="body2">Consignment advances taken: <b>{formatUGX(settlement.consignment_advances_taken_ugx)}</b> · recovered {formatUGX(settlement.consignment_advances_recovered_ugx)} · outstanding {formatUGX(settlement.consignment_advance_outstanding_ugx)}</Typography>
               <Typography variant="body2">Consignment stock value (priced, still held): <b>{formatUGX(settlement.consignment_priced_value_ugx)}</b>{settlement.consignment_unpriced_lots > 0 ? ` (${settlement.consignment_unpriced_lots} lot(s) not priced yet)` : ''}</Typography>
+              <Typography variant="body2">Settlement adjustments: deductions <b>{formatUGX(settlement.settlement_deductions_ugx ?? 0)}</b> · credits {formatUGX(settlement.settlement_credits_ugx ?? 0)} · net {(settlement.settlement_adjustments_net_ugx ?? 0) >= 0 ? '+' : ''}{formatUGX(settlement.settlement_adjustments_net_ugx ?? 0)}</Typography>
               <Typography variant="body2">Farmer payouts paid (all time): <b>{formatUGX(settlement.farmer_payouts_paid_ugx)}</b></Typography>
               <Divider />
               <Typography variant="body2" color="text.secondary">
-                Net due is based on posted ledger balance. Consignment held value becomes payable when produce is bought out/sold and settled; advances outstanding are recovered in settlement.
+                Net due is the posted ledger balance (source of truth). It reflects outright credits, consignment buyouts, advances/payments, and recorded commissions/charges/adjustments. Consignment held value becomes payable when produce is bought out/sold and settled; advances outstanding are recovered in settlement.
               </Typography>
             </Stack>
           </Paper>
@@ -187,8 +191,8 @@ export default function FarmerAccount() {
                       {dateOnly(l.occurred_at)}{l.reference ? ` · ref ${l.reference}` : ''} · {l.status.replace(/_/g, ' ')}
                     </Typography>
                   </Box>
-                  <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {l.direction === 'advance_to_farmer' ? '− ' : ''}{formatUGX(l.amount_ugx)}
+                  <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: (l.direction === 'advance_to_farmer' || l.direction === 'deduction_from_farmer') ? 'error.main' : 'text.primary' }}>
+                    {(l.direction === 'advance_to_farmer' || l.direction === 'deduction_from_farmer') ? '− ' : l.direction === 'credit_to_farmer' ? '+ ' : ''}{formatUGX(l.amount_ugx)}
                   </Typography>
                 </Stack>
               </Box>
