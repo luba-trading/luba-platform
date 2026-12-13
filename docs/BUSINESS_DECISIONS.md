@@ -497,6 +497,19 @@ Luba should separate operational responsibilities into distinct roles, including
 
 Permissions should be configurable by role and responsibility. Multiple roles may be assigned where authorised, but sensitive financial and stock operations must remain appropriately separated. Broad unrestricted administrator access should be avoided. Sensitive actions must be auditable.
 
+### 11.3 Staff do not trade
+
+Platform administrators, hub managers and auditors run, hold or watch the platform. They set prices, approve deposits and withdrawals, quote buy-backs, release produce and see every investor's holdings, so none of them may also be a customer of the platform.
+
+- Staff cannot buy, sell, list produce for sale, make offers, ask for a buy-back or deposit money. Staff do not hold the investor, corporate investor or bulk buyer roles.
+- Making someone staff removes those roles. A person who later leaves staff is not an investor again until the role is granted as a separate decision.
+- Nobody can be made staff while they still have money in a wallet, produce, a withdrawal in progress or a deposit waiting. The approving administrator is told what is left. They must withdraw, collect or sell it first.
+- Withdrawals and collections stay open to staff, so anyone who held money or produce before this rule can still get it out.
+- Marketing agents are not staff for this purpose. Their conflict is covered by the rule that they cannot earn from their own referrals.
+- Open question: whether staff may also be farmers. A hub manager who delivers produce to the hub they run has the same conflict, but it needs a decision about real people.
+
+The rule is enforced in the database, so it holds however a role is granted, and the screens follow it.
+
 ## 12. Investor verification and account controls
 
 ### 12.1 Know Your Customer (KYC)

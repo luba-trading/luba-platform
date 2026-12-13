@@ -24,6 +24,8 @@ Owner: Luba (client). Lead developer: Chris Mwanja. This code is company propert
 ## Roles
 investor, corporate_investor, farmer, hub_manager, platform_admin, marketing_agent, bulk_buyer, auditor (read-only). Enforce in RLS with helper functions; never trust role claims from the client.
 
+Staff (`platform_admin`, `hub_manager`, `auditor`) never trade and never hold `investor`, `corporate_investor` or `bulk_buyer`. The database enforces it (`_assert_not_staff`, the `guard_staff_roles` trigger on `user_roles`); `src/lib/roles.ts` mirrors the list for the screens. Withdrawals and collections stay open so nobody is stranded. See `docs/BUSINESS_DECISIONS.md` section 11.3.
+
 ## Conventions
 - All schema changes are migrations in `supabase/migrations/`. Never change the database by hand.
 - Verify against the live database state before writing a migration that depends on existing objects.

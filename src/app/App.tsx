@@ -18,6 +18,8 @@ import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { RequireAuth } from '../auth/RequireAuth'
 import { peekIdleSignOutFlag } from '../auth/idle'
 import { RequireRole } from '../auth/RequireRole'
+import { NotForStaff } from '../auth/NotForStaff'
+import { isStaff } from '../lib/roles'
 import SignIn from '../pages/SignIn'
 import Dashboard from '../pages/Dashboard'
 import Market from '../pages/Market'
@@ -84,20 +86,26 @@ function AccountNotice() {
 function Shell({ children }: { children: ReactNode }) {
   const { signOut, profile, hasRole } = useAuth()
   const { pathname } = useLocation()
+  // Staff (admins, hub managers, auditors) run the platform and do not trade, so they
+  // get only the screens for their work: no Home, Market or Wallet.
+  //
   // A farmer who is not staff gets their own tabs. Not Home: that is the
   // investor dashboard — portfolio value, cost, gain — and for somebody who
   // delivers maize it is a screen of zeros. Market stays because the price a
   // farmer is offered is the number that matters to them, and Wallet stays
   // because it is where any money paid to them lands.
-  const staff = hasRole('hub_manager') || hasRole('platform_admin')
-  const nav = [
-    ...(hasRole('farmer') && !staff ? [farmerNav, investorNav[1], investorNav[2]] : investorNav),
-    ...(hasRole('marketing_agent') ? [agentNav] : []),
-    ...(hasRole('bulk_buyer') ? [bulkNav] : []),
-    ...(hasRole('auditor') && !hasRole('platform_admin') ? [auditorNav] : []),
-    ...(staff ? [hubNav] : []),
-    ...(hasRole('platform_admin') ? [adminNav] : []),
-  ]
+  const nav = isStaff(hasRole)
+    ? [
+        ...(hasRole('platform_admin') ? [adminNav] : []),
+        ...(hasRole('hub_manager') || hasRole('platform_admin') ? [hubNav] : []),
+        ...(hasRole('auditor') && !hasRole('platform_admin') ? [auditorNav] : []),
+        ...(hasRole('marketing_agent') ? [agentNav] : []),
+      ]
+    : [
+        ...(hasRole('farmer') ? [farmerNav, investorNav[1], investorNav[2]] : investorNav),
+        ...(hasRole('marketing_agent') ? [agentNav] : []),
+        ...(hasRole('bulk_buyer') ? [bulkNav] : []),
+      ]
   const isActive = (to: string) => (to === adminNav.to ? pathname.startsWith('/admin') : pathname === to)
   const mobile = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -135,6 +143,8 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const guarded = (page: ReactNode) => <RequireAuth><Shell>{page}</Shell></RequireAuth>
+// Screens for trading and for being a customer. Staff are sent to their own work instead.
+const investorOnly = (page: ReactNode) => guarded(<NotForStaff>{page}</NotForStaff>)
 const adminOnly = (page: ReactNode) =>
   guarded(<RequireRole role="platform_admin"><AdminTabs>{page}</AdminTabs></RequireRole>)
 
@@ -147,7 +157,7 @@ function RootRoute() {
   if (loading) {
     return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>
   }
-  if (session) return guarded(<Dashboard />)
+  if (session) return investorOnly(<Dashboard />)
   // Signed out for inactivity: say so on the sign-in screen, as every page did before
   // there was a landing page. Anyone else signed out sees the landing page.
   return peekIdleSignOutFlag() ? <Navigate to="/sign-in" replace /> : <LandingPage />
@@ -169,14 +179,14 @@ export default function App() {
             <Route path="/how-it-works" element={<LandingPage />} />
             <Route path="/commodities" element={<LandingPage />} />
             <Route path="/contact" element={<LandingPage />} />
-            <Route path="/market" element={guarded(<Market />)} />
+            <Route path="/market" element={investorOnly(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />
-            <Route path="/buyback" element={guarded(<Buyback />)} />
-            <Route path="/marketplace" element={guarded(<Marketplace />)} />
+            <Route path="/buyback" element={investorOnly(<Buyback />)} />
+            <Route path="/marketplace" element={investorOnly(<Marketplace />)} />
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
-            <Route path="/kyc" element={guarded(<Kyc />)} />
+            <Route path="/kyc" element={investorOnly(<Kyc />)} />
             <Route path="/farmer" element={guarded(<FarmerAccount />)} />
             <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />
             <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
