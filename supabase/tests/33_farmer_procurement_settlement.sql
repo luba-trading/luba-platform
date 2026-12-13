@@ -15,7 +15,7 @@ select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer A', '0772000001', 'V', 'D') as farmer \gset
 
 -- Outright delivery (100 kg accepted @ 1000 UGX/kg => 100,000 UGX owed).
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1') as lot_id \gset
+select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1')).id as lot_id \gset
 
 -- Record outright credit terms.
 select (public.record_outright_credit(:'lot_id'::uuid, (current_date + 14), 'credit terms', 'CREDIT-1')).id as credit_id \gset

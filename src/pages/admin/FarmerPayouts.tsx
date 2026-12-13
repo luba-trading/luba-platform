@@ -24,16 +24,18 @@ export interface FarmerTotal {
 }
 
 async function loadAll() {
-  const [q, t, lots] = await Promise.all([
+  const [q, t, lots, ob] = await Promise.all([
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('get_farmer_payables'),
     supabase.rpc('list_hub_consignment_payables'),
+    supabase.rpc('list_farmer_obligations', { _limit: 50 }),
   ])
   return {
-    error: (q.error ?? t.error ?? lots.error)?.message ?? null,
+    error: (q.error ?? t.error ?? lots.error ?? ob.error)?.message ?? null,
     payouts: (q.data ?? []) as FarmerPayout[],
     totals: (t.data ?? []) as FarmerTotal[],
     lots: (lots.data ?? []) as HubPayable[],
+    obligations: (ob.data ?? []) as FarmerObligation[],
   }
 }
 
@@ -68,18 +70,12 @@ export default function FarmerPayouts() {
   const [obligations, setObligations] = useState<FarmerObligation[]>([])
   const [showAdvance, setShowAdvance] = useState(false)
 
-  const loadObligations = useCallback(async () => {
-    const { data } = await supabase.rpc('list_farmer_obligations', { _limit: 50 })
-    setObligations((data ?? []) as FarmerObligation[])
-  }, [])
-
-  useEffect(() => { void loadObligations() }, [loadObligations])
-
   const apply = (d: Awaited<ReturnType<typeof loadAll>>) => {
     setError(d.error)
     setPayouts(d.payouts)
     setTotals(d.totals)
     setLots(d.lots)
+    setObligations(d.obligations)
     setLoading(false)
   }
   const reload = useCallback(async () => apply(await loadAll()), [])
@@ -275,13 +271,13 @@ export default function FarmerPayouts() {
         <RecordAdvanceDialog
           farmers={totals}
           onClose={() => setShowAdvance(false)}
-          onDone={() => { setShowAdvance(false); void reload(); void loadObligations() }}
+          onDone={() => { setShowAdvance(false); void reload() }}
         />
       )}
 
       {requesting && (
         <RequestDialog farmer={requesting} onClose={() => setRequesting(null)}
-          onDone={() => { setRequesting(null); void reload(); void loadObligations() }} />
+          onDone={() => { setRequesting(null); void reload() }} />
       )}
       {buying && (
         <BuyOutDialog lots={buying} onClose={() => setBuying(null)}
