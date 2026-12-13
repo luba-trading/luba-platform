@@ -48,6 +48,8 @@ interface CommercialSale {
   created_at: string
 }
 
+interface Commodity { id: string; name: string }
+
 const statusColor = (s: OfferStatus) => ({
   pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
 }[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
@@ -71,6 +73,7 @@ async function fetchSales() {
 export default function AdminBulkOffers() {
   const [rows, setRows] = useState<Offer[]>([])
   const [sales, setSales] = useState<CommercialSale[]>([])
+  const [commodities, setCommodities] = useState<Commodity[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | OfferStatus>('all')
@@ -80,6 +83,8 @@ export default function AdminBulkOffers() {
   const [negPrice, setNegPrice] = useState('')
   const [payRef, setPayRef] = useState('')
   const [busy, setBusy] = useState(false)
+  const [quoteHint, setQuoteHint] = useState<string | null>(null)
+  const [quoteBusy, setQuoteBusy] = useState(false)
 
   const load = useCallback(async () => {
     const [offers, salesRes] = await Promise.all([fetchOffers(filter), fetchSales()])
@@ -101,6 +106,14 @@ export default function AdminBulkOffers() {
     })()
     return () => { alive = false }
   }, [filter])
+
+  useEffect(() => {
+    let alive = true
+    void supabase.from('commodities').select('id,name').order('name').then(({ data }) => {
+      if (alive) setCommodities((data ?? []) as Commodity[])
+    })
+    return () => { alive = false }
+  }, [])
 
   const decide = async (status: OfferStatus) => {
     if (!active) return
@@ -150,6 +163,28 @@ export default function AdminBulkOffers() {
     if (error) { setError(error.message); return }
     setActive(null); setNote(''); setPayRef('')
     void load()
+  }
+
+  const suggestPrice = async () => {
+    if (!active) return
+    const commodity = commodities.find((c) => c.name === active.commodity_name)
+    if (!commodity) { setQuoteHint('Commodity not found for pricing quote.'); return }
+    const kg = Number(negQty)
+    const qtyKg = Number.isFinite(kg) && kg > 0 ? kg : active.quantity_grams / 1000
+    setQuoteBusy(true); setQuoteHint(null)
+    const { data, error: e } = await supabase.rpc('quote_commodity_price', {
+      _channel: 'bulk_buyer',
+      _commodity_id: commodity.id,
+      _quantity_kg: qtyKg,
+    })
+    setQuoteBusy(false)
+    if (e) { setQuoteHint(`Quote failed: ${e.message}`); return }
+    const q = ((data ?? []) as { resolved_price_per_kg_ugx: number | null; pricing_mode: string; basis: string | null; rule_note: string | null }[])[0]
+    if (!q || q.resolved_price_per_kg_ugx == null) { setQuoteHint('No pricing rule/base price available for this commodity.'); return }
+    setNegPrice(String(q.resolved_price_per_kg_ugx))
+    const parts = [`Suggested ${formatUGX(q.resolved_price_per_kg_ugx)}/kg (${q.pricing_mode}${q.basis ? `, ${q.basis}` : ''})`]
+    if (q.rule_note) parts.push(q.rule_note)
+    setQuoteHint(parts.join(' · '))
   }
 
   return (
@@ -202,7 +237,7 @@ export default function AdminBulkOffers() {
                   <TableCell sx={{ maxWidth: 240 }}>{r.admin_note ?? r.notes ?? '—'}</TableCell>
                   <TableCell align="right">
                     {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'accepted') && (
-                      <Button size="small" variant="outlined" onClick={() => { setActive(r); setNote(r.admin_note ?? ''); setNegQty(String((r.negotiated_quantity_grams ?? r.quantity_grams) / 1000)); setNegPrice(String(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx)); setPayRef(r.fulfilment_reference ?? '') }}>Review</Button>
+                      <Button size="small" variant="outlined" onClick={() => { setActive(r); setNote(r.admin_note ?? ''); setNegQty(String((r.negotiated_quantity_grams ?? r.quantity_grams) / 1000)); setNegPrice(String(r.negotiated_price_per_kg_ugx ?? r.offered_price_per_kg_ugx)); setPayRef(r.fulfilment_reference ?? ''); setQuoteHint(null) }}>Review</Button>
                     )}
                   </TableCell>
                 </TableRow>
@@ -276,6 +311,13 @@ export default function AdminBulkOffers() {
                 <TextField label="Negotiated qty (kg)" value={negQty} onChange={(e) => setNegQty(e.target.value)} fullWidth />
                 <TextField label="Negotiated price/kg (UGX)" value={negPrice} onChange={(e) => setNegPrice(e.target.value)} fullWidth />
               </Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Button size="small" variant="outlined" onClick={() => void suggestPrice()} disabled={quoteBusy || busy}>
+                  {quoteBusy ? 'Checking…' : 'Suggest price from rules'}
+                </Button>
+                <Typography variant="caption" color="text.secondary">Uses pricing rules (bulk buyer channel) for this commodity/quantity.</Typography>
+              </Stack>
+              {quoteHint && <Alert severity="info">{quoteHint}</Alert>}
               <TextField label="Admin note / negotiation note" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} fullWidth />
               <TextField label="Payment/fulfilment reference (for fulfilment)" value={payRef} onChange={(e) => setPayRef(e.target.value)} fullWidth />
             </Stack>

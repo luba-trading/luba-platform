@@ -4,7 +4,7 @@ import {
   TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
-import { formatKg, parseKgToGrams } from '../../lib/format'
+import { formatKg, formatUGX, parseKgToGrams } from '../../lib/format'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
 import type { Farmer, Hub, SupplyArrangement } from '../../lib/types'
 import type { CommodityOption } from './Hub'
@@ -32,6 +32,8 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [error, setError] = useState<string | null>(null)
   const [lotCode, setLotCode] = useState<string | null>(null)
   const [registering, setRegistering] = useState(false)
+  const [quoteHint, setQuoteHint] = useState<string | null>(null)
+  const [quoteBusy, setQuoteBusy] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -57,6 +59,26 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
     && (r === 0 || reason.trim() !== '')
     && (arrangement === 'outright' || farmerId !== '')
     && (!outrightCredit || (!!farmerId && priceUgx !== null))
+
+  const suggestPrice = async () => {
+    if (!commodityId) return
+    setQuoteBusy(true); setQuoteHint(null)
+    const qtyKg = total > 0 ? total / 1000 : 1
+    const { data, error: e } = await supabase.rpc('quote_commodity_price', {
+      _channel: 'farmer_purchase',
+      _commodity_id: commodityId,
+      _quantity_kg: qtyKg,
+      _farmer_id: farmerId || null,
+    })
+    setQuoteBusy(false)
+    if (e) { setQuoteHint(`Quote failed: ${e.message}`); return }
+    const q = ((data ?? []) as { resolved_price_per_kg_ugx: number | null; pricing_mode: string; basis: string | null; rule_note: string | null }[])[0]
+    if (!q || q.resolved_price_per_kg_ugx == null) { setQuoteHint('No farmer price/rule available for this commodity.'); return }
+    setPrice(String(q.resolved_price_per_kg_ugx))
+    const parts = [`Suggested ${formatUGX(q.resolved_price_per_kg_ugx)}/kg (${q.pricing_mode}${q.basis ? `, ${q.basis}` : ''})`]
+    if (q.rule_note) parts.push(q.rule_note)
+    setQuoteHint(parts.join(' · '))
+  }
 
   const submit = async () => {
     setBusy(true)
@@ -140,6 +162,15 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
                   inputMode="numeric" error={badPrice} sx={{ flex: 1 }} />
               )}
             </Stack>
+            {arrangement === 'outright' && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Button size="small" variant="text" onClick={() => void suggestPrice()} disabled={quoteBusy || !commodityId}>
+                  {quoteBusy ? 'Checking…' : 'Suggest farmer price'}
+                </Button>
+                <Typography variant="caption" color="text.secondary">Uses farmer pricing rules / current farmer price.</Typography>
+              </Stack>
+            )}
+            {quoteHint && arrangement === 'outright' && <Alert severity="info">{quoteHint}</Alert>}
 
             {arrangement === 'outright' && (
               <>
