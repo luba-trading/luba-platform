@@ -11,7 +11,7 @@ export const isStaff = (hasRole: (role: AppRole) => boolean) => STAFF_ROLES.some
 
 /** The screen a staff member's role exists for, and where they land instead of the investor home. */
 export function staffHome(hasRole: (role: AppRole) => boolean): string {
-  if (hasRole('platform_admin')) return '/admin/deposits'
+  if (hasRole('platform_admin')) return '/admin/overview'
   if (hasRole('hub_manager')) return '/hub'
   return '/auditor'
 }

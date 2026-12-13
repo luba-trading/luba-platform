@@ -38,6 +38,7 @@ import AdminBulkOffers from '../pages/admin/BulkOffers'
 import AdminTransfers from '../pages/admin/Transfers'
 import AuditorPortal from '../pages/auditor/AuditorPortal'
 import Deposits from '../pages/admin/Deposits'
+import AdminOverview from '../pages/admin/Overview'
 import AdminKyc from '../pages/admin/Kyc'
 import AdminWithdrawals from '../pages/admin/Withdrawals'
 import AdminPrices from '../pages/admin/Prices'
@@ -68,7 +69,7 @@ const farmerNav = { to: '/farmer', label: 'My produce', icon: <AgricultureOutlin
 const agentNav = { to: '/referrals', label: 'Referrals', icon: <GroupsOutlined /> }
 const bulkNav = { to: '/bulk-offers', label: 'Bulk offers', icon: <Inventory2Outlined /> }
 const auditorNav = { to: '/auditor', label: 'Audit', icon: <FactCheckOutlined /> }
-const adminNav = { to: '/admin/deposits', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
+const adminNav = { to: '/admin/overview', label: 'Admin', icon: <AdminPanelSettingsOutlined /> }
 
 /** Tells an investor when their account is limited, without saying why (that is for staff). */
 function AccountNotice() {
@@ -191,7 +192,8 @@ export default function App() {
             <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />
             <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
             <Route path="/auditor" element={guarded(<RequireRole role={['auditor', 'platform_admin']}><AuditorPortal /></RequireRole>)} />
-            <Route path="/admin" element={<Navigate to="/admin/deposits" replace />} />
+            <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
+            <Route path="/admin/overview" element={adminOnly(<AdminOverview />)} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
             <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />

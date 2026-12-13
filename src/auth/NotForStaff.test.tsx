@@ -15,7 +15,7 @@ function renderAt(path = '/market') {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/market" element={<NotForStaff><p>Market screen</p></NotForStaff>} />
-        <Route path="/admin/deposits" element={<p>Admin screen</p>} />
+        <Route path="/admin/overview" element={<p>Admin screen</p>} />
         <Route path="/hub" element={<p>Hub screen</p>} />
         <Route path="/auditor" element={<p>Auditor screen</p>} />
       </Routes>

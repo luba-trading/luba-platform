@@ -37,43 +37,45 @@ function renderAt(path: string) {
   )
 }
 
-/** The hrefs AdminTabs offers, in order. */
-const tabHrefs = () =>
-  screen.getAllByRole('tab').map((t) => t.getAttribute('href') ?? '')
+/** Every admin route, kept as a list rather than derived from the component's own groups:
+ * deriving it from the same array the component maps over would pass even if an entry vanished. */
+const ROUTES = [
+  '/admin/overview', '/admin/deposits', '/admin/withdrawals', '/admin/buyback', '/admin/collections',
+  '/admin/farmers', '/admin/transfers', '/admin/referrals', '/admin/bulk-offers', '/admin/kyc',
+  '/admin/roles', '/admin/prices', '/admin/quarantine', '/admin/users', '/admin/reports', '/admin/website',
+]
+
+const hrefs = () => Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
 
 beforeEach(() => vi.clearAllMocks())
 
 describe('AdminTabs', () => {
-  it('offers a tab for every admin route, so no screen is reachable only by typing its URL', () => {
-    renderAt('/admin/deposits')
-    const hrefs = tabHrefs()
-
-    // Kept as a list rather than derived from the module: deriving it from the
-    // same array the component maps over would pass even if the entry vanished.
-    for (const expected of [
-      '/admin/deposits',
-      '/admin/withdrawals',
-      '/admin/buyback',
-      '/admin/collections',
-      '/admin/farmers',
-      '/admin/kyc',
-      '/admin/roles',
-      '/admin/prices',
-      '/admin/quarantine',
-      '/admin/users',
-      '/admin/reports',
-      '/admin/website',
-    ]) {
-      expect(hrefs, `${expected} is missing from the admin tab bar`).toContain(expected)
-    }
+  it.each(ROUTES)('reaches %s from the navigation, so no screen is reachable only by typing its URL', (route) => {
+    renderAt(route)
+    expect(hrefs(), `${route} is missing from the admin navigation`).toContain(route)
   })
 
-  it('marks the tab you are on as selected', () => {
+  it('marks the screen you are on as selected, and only that one', () => {
     renderAt('/admin/buyback')
     const selected = screen.getAllByRole('tab').filter((t) => t.getAttribute('aria-selected') === 'true')
     expect(selected).toHaveLength(1)
     expect(selected[0]).toHaveAttribute('href', '/admin/buyback')
   })
+
+  it('shows the group you are in as the current one', () => {
+    renderAt('/admin/buyback')
+    const current = Array.from(document.querySelectorAll('a[aria-current="page"]'))
+    expect(current).toHaveLength(1)
+    expect(current[0]).toHaveTextContent('Trading & stock')
+  })
+
+  it.each(['/admin/deposits', '/admin/prices', '/admin/kyc', '/admin/reports'])(
+    'keeps the tab row for %s to six screens or fewer, so it stays readable on a phone',
+    (route) => {
+      renderAt(route)
+      expect(screen.getAllByRole('tab').length).toBeLessThanOrEqual(6)
+    },
+  )
 
   it('asks for the buy-back queue, so the badge has a number to show', () => {
     renderAt('/admin/buyback')

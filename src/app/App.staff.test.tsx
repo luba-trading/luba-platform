@@ -23,7 +23,7 @@ vi.mock('../pages/Wallet', () => ({ default: () => <p>WALLET</p> }))
 vi.mock('../pages/Portfolio', () => ({ default: () => <p>PORTFOLIO</p> }))
 vi.mock('../pages/Buyback', () => ({ default: () => <p>BUYBACK</p> }))
 vi.mock('../pages/admin/AdminTabs', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
-vi.mock('../pages/admin/Deposits', () => ({ default: () => <p>ADMIN DEPOSITS</p> }))
+vi.mock('../pages/admin/Overview', () => ({ default: () => <p>ADMIN OVERVIEW</p> }))
 vi.mock('../pages/hub/Hub', () => ({ default: () => <p>HUB SCREEN</p> }))
 vi.mock('../pages/auditor/AuditorPortal', () => ({ default: () => <p>AUDITOR PORTAL</p> }))
 
@@ -53,9 +53,9 @@ describe('staff do not trade, and the screens follow', () => {
   it('an admin lands on the admin screens instead of the investor dashboard', () => {
     auth.roles = ['platform_admin']
     visit('/')
-    expect(screen.getByText('ADMIN DEPOSITS')).toBeInTheDocument()
+    expect(screen.getByText('ADMIN OVERVIEW')).toBeInTheDocument()
     expect(screen.queryByText('DASHBOARD')).not.toBeInTheDocument()
-    expect(window.location.pathname).toBe('/admin/deposits')
+    expect(window.location.pathname).toBe('/admin/overview')
   })
 
   it('an admin sees admin and hub tabs, and no Home, Market or Wallet', () => {
@@ -72,7 +72,7 @@ describe('staff do not trade, and the screens follow', () => {
     auth.roles = ['platform_admin']
     visit('/market')
     expect(screen.queryByText('MARKET')).not.toBeInTheDocument()
-    expect(window.location.pathname).toBe('/admin/deposits')
+    expect(window.location.pathname).toBe('/admin/overview')
   })
 
   it('the buy-back screen is closed to staff too', () => {
