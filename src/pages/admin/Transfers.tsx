@@ -6,6 +6,8 @@ import {
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatKg } from '../../lib/format'
 import type { HubTransfer, HubTransferStatus } from '../../lib/types'
+import { useAuth } from '../../auth/AuthProvider'
+import TransferWriteOff from './TransferWriteOff'
 
 const statusColor = (s: HubTransferStatus) => ({
   requested: 'info',
@@ -26,6 +28,8 @@ async function fetchTransfers(filter: 'all' | HubTransferStatus) {
 }
 
 export default function AdminTransfers() {
+  const { session } = useAuth()
+  const me = session?.user.id ?? ''
   const [rows, setRows] = useState<HubTransfer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +69,7 @@ export default function AdminTransfers() {
         <div>
           <Typography variant="h3" component="h2">Transfers</Typography>
           <Typography variant="body2" color="text.secondary">
-            Inter-warehouse transfer requests. Dispatch/receive are performed by the relevant hub manager (or an admin) from the Hub page; admins can approve or close discrepancies here.
+            Inter-warehouse transfer requests. Dispatch/receive are performed by the relevant hub manager (or an admin) from the Hub page; admins can approve them here, and two admins write off stock that never arrived.
           </Typography>
         </div>
         <TextField select size="small" label="Status" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} sx={{ minWidth: 180 }}>
@@ -130,15 +134,7 @@ export default function AdminTransfers() {
                           </Button>
                         )}
                         {(t.status === 'in_transit' || t.status === 'partially_received') && remaining > 0 && (
-                          <Button size="small" color="warning" disabled={isBusy}
-                            onClick={() => {
-                              const note = window.prompt(`Close ${remaining / 1000} kg as discrepancy. Reason (required):`, '')
-                              if (note == null) return
-                              if (!note.trim()) { setError('A discrepancy reason is required.'); return }
-                              void run(t.id, () => supabase.rpc('close_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note.trim() }))
-                            }}>
-                            Close discrepancy
-                          </Button>
+                          <TransferWriteOff t={t} me={me} busy={isBusy} run={(id, fn) => void run(id, fn)} fail={setError} />
                         )}
                       </Stack>
                     </TableCell>

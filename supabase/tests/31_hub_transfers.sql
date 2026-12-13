@@ -129,7 +129,9 @@ select tests.eq(
   'remaining 10 kg still in transit at source'
 );
 
--- Admin closes remaining 10 kg as discrepancy.
+-- Two admins close the remaining 10 kg as a discrepancy: one proposes, the other confirms.
+select tests.act_as(1);
+select public.propose_hub_transfer_discrepancy(:'transfer_id'::uuid, '10 kg missing on arrival');
 select tests.act_as(2);
 select public.close_hub_transfer_discrepancy(:'transfer_id'::uuid, '10 kg missing on arrival');
 

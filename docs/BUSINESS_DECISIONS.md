@@ -99,6 +99,12 @@ Stock in transit must not be available for sale. A warehouse transfer does not, 
 
 Transfers should support request, approval, dispatch, in-transit status and receipt confirmation. The receiving warehouse records actual received weight and condition. Partial receipts and discrepancies must be supported and investigated.
 
+Built rules for transfers:
+
+- Only Luba-owned stock can be transferred for now. Investor cost basis and farmer consignment payables are kept per lot and do not follow the stock to the lot created at the destination, so moving investor- or farmer-owned stock would leave it unsellable or mis-valued. This lifts when those follow the stock.
+- The same delivery moved to another hub is not a second delivery: farmer reports count original deliveries only.
+- **Writing off stock that never arrived takes two admins.** One admin proposes it, with a reason. A different admin confirms it. Neither may be the person who dispatched or received the transfer. The proposal records the exact quantity, so it cannot be confirmed after the quantity in transit has changed; it has to be withdrawn and proposed again. Any admin can withdraw a proposal.
+
 ### 4.3 Storage loss and stock adjustments
 
 Normal storage loss should be configurable by commodity, warehouse and agreement. The system must distinguish normal loss from exceptional loss, such as theft, fire, water damage, mishandling or unexplained shortages.

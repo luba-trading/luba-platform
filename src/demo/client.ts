@@ -151,6 +151,8 @@ function createDemoClient() {
           return ok(null)
         case 'receive_hub_transfer':
         case 'close_hub_transfer_discrepancy':
+        case 'propose_hub_transfer_discrepancy':
+        case 'withdraw_hub_transfer_discrepancy':
         case 'cancel_hub_transfer':
           return ok(null)
         case 'list_hub_collections':

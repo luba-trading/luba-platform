@@ -4,6 +4,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
+import TransferWriteOff from '../admin/TransferWriteOff'
 import { dateOnly, dateTime, formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
@@ -464,15 +465,8 @@ export default function Hub() {
                             </Button>
                           )}
                           {isAdmin && (t.status === 'in_transit' || t.status === 'partially_received') && remaining > 0 && (
-                            <Button size="small" color="warning" disabled={busy || transferBusy !== null}
-                              onClick={() => {
-                                const note = window.prompt(`Close ${remaining / 1000} kg as a discrepancy. Reason (required):`, '')
-                                if (note == null) return
-                                if (!note.trim()) { setTransferError('A discrepancy reason is required.'); return }
-                                void runTransferAction(t.id, () => supabase.rpc('close_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note.trim() }))
-                              }}>
-                              Close discrepancy
-                            </Button>
+                            <TransferWriteOff t={t} me={userId} busy={busy || transferBusy !== null}
+                              run={(id, fn) => void runTransferAction(id, fn)} fail={setTransferError} />
                           )}
                         </Stack>
                       </Stack>

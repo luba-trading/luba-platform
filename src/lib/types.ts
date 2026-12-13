@@ -330,6 +330,11 @@ export interface HubTransfer {
   cancelled_by: string | null
   cancelled_at: string | null
   cancel_reason: string | null
+  /** A write-off of the stock still in transit is proposed by one admin and confirmed by another. */
+  discrepancy_proposed_by: string | null
+  discrepancy_proposed_at: string | null
+  discrepancy_proposal_note: string | null
+  discrepancy_proposed_grams: number | null
 }
 
 /**
