@@ -55,7 +55,16 @@ export default function StocktakePanel({ hub, isAdmin }: { hub: Hub; isAdmin: bo
     setLoading(false)
   }, [hub.id])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    let active = true
+    void supabase.rpc('list_stocktake_sessions', { _hub_id: hub.id, _limit: 50 }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      setSessions((data ?? []) as StocktakeSession[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [hub.id])
 
   return (
     <section>
@@ -189,7 +198,22 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
     setLoading(false)
   }, [session.id])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    let active = true
+    void supabase.rpc('list_stocktake_lines', { _session_id: session.id }).then(({ data, error: e }) => {
+      if (!active) return
+      setError(e?.message ?? null)
+      const rows = (data ?? []) as StocktakeLine[]
+      setLines(rows)
+      setDraft((prev) => {
+        const next = { ...prev }
+        for (const row of rows) if (next[row.id] === undefined && row.counted_grams !== null) next[row.id] = String(row.counted_grams)
+        return next
+      })
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [session.id])
 
   const saveCount = async (line: StocktakeLine) => {
     const raw = draft[line.id]
