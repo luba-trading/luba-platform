@@ -67,7 +67,7 @@ December. They now sit in the 11 December sequence, right after
 | `20261212100000_storage_loss_cost_basis` | `20261211240400_storage_loss_cost_basis` |
 | `20261212110000_schedules` | `20261211240500_schedules` |
 
-Every migration is now dated 10 or 11 December, and one day's work advances the
+At the time of that move every migration was dated 10 or 11 December, and one day's work advances the
 minute: `2400` → `2401` → `2402` → `2403` → `2404` → `2405`.
 
 ### Production needs one repair, because it applied 20261212090100

@@ -33,6 +33,8 @@ Staff (`platform_admin`, `hub_manager`, `auditor`) never trade and never hold `i
 - Deliver changes as git patches (applied with `git apply --ignore-whitespace`), not full replacement files.
 - Secrets live in `.env.local` (git-ignored) and Supabase secrets. Never commit keys. Never put the service-role key in frontend code.
 - Commit at logical checkpoints with clear messages.
+- Staff screens are lazy-loaded in `App.tsx`; ask for input with `usePrompt()`, not `window.prompt`.
+- Keep `docs/HANDOVER.md` and `docs/RUNBOOK.md` current in the same commit as the change.
 
 ## Business decisions
 `docs/BUSINESS_DECISIONS.md` is the working record of agreed business decisions, deferred features and open matters. Read it before designing any feature. Only items marked **Agreed** are confirmed; anything under "Matters still open" (section 12) or not covered there must be asked, not assumed. If existing code or schema conflicts with an agreed decision, flag it rather than silently changing either. When a new decision is agreed, update that document in the same commit as the code it affects.

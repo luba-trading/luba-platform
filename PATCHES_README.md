@@ -1,5 +1,7 @@
 # Luba patches — what to apply, in order
 
+> **Historical.** Instructions for an early set of patches, kept for reference. Do not apply them again. Current guidance is in [docs/HANDOVER.md](docs/HANDOVER.md).
+
 You already have the storage-loss / cost-basis / scheduling work. Two patches remain
 and they stack on what you have:
 

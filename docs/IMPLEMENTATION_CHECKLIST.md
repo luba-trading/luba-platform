@@ -1,5 +1,7 @@
 # Luba Platform — Master Implementation Checklist
 
+> **Partly out of date.** Migrations added after the review baseline (procurement, stocktaking, quality, pricing, commercial sales, outright credit) are not reflected. Check the code before relying on an unticked line.
+
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
 **Revised:** 13 December 2026 against `39caa2a`. The lines on buy-back, the marketplace, referrals, bulk buyers, the auditor portal, reports, hub transfers, Mobile Money, price alerts and governance were re-checked against the 50 migrations, the routes in `App.tsx`, the RPC calls the screens make and the test files. Other lines were not re-audited; external providers, UAT and production stay unverified.  

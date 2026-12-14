@@ -1,5 +1,7 @@
 # Luba Platform — Codebase Analysis
 
+> **Historical snapshot** of commit `39caa2a` (13 December 2026). File sizes, test counts and gaps have changed since; see [docs/HANDOVER.md](docs/HANDOVER.md).
+
 **Repo:** `github.com/luba-trading/luba-platform` · **Branch:** `main` @ `39caa2a` · **Analyzed:** 13 December 2026 (refreshed from `2673abf`)
 
 ---

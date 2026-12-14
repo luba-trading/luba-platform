@@ -12,6 +12,7 @@ secret or manual step changes.
 npx --yes supabase@2.114.0 db push                     # migrations
 npx --yes supabase@2.114.0 functions deploy dispatch-notifications
 npx --yes supabase@2.114.0 functions deploy check-price-windows
+npx --yes supabase@2.114.0 functions deploy provision-staff-account
 ```
 
 If the project has migrations recorded under older version numbers (it does —
@@ -54,7 +55,7 @@ investors will get the default Supabase sender.
 
 ## 3. Scheduled work
 
-Migration `20261211144921_schedules.sql` creates four jobs (times are UTC;
+Migration `20261211240500_schedules.sql` creates four jobs (times are UTC;
 Kampala is UTC+3 all year):
 
 | Job | When | What it does |
@@ -105,6 +106,9 @@ where a.account_type in ('momo_clearing', 'bank_clearing', 'suspense');
 `notification_outbox_problems` is a view; a healthy platform returns no rows.
 A `failed` row keeps its error text in `last_error` (provider response, or
 "SMS provider not configured").
+
+A row reading **"Delivered, but not recorded"** was sent: do not re-queue it. It means the
+send worked and saving that fact failed. Check the function log for the database error.
 
 ---
 
@@ -181,15 +185,12 @@ before it — see §7).
   audited, and it must say where the figure came from). What they cost, and
   which policy to run at launch, is still a decision for the business.
 - **No generated PDF statement.** The Statement screen is a printable page: use
-  the browser's Save as PDF. Admin → Reports covers Inventory, Revenue and the
-  KYC audit trail. Per-hub stock movement and throughput reports, a dispatch-log
-  screen and an auditor portal are not built; use the queries above in Supabase
-  Studio for the dispatch log in the meantime.
+  the browser's Save as PDF.
 - **Nothing has been delivered by a live provider.** Email needs `RESEND_API_KEY`
   and `LUBA_EMAIL_FROM` (or the webhook equivalents). SMS sends nothing until an
-  aggregator is chosen and `SMS_PROVIDER` and its secrets are set. Investors are
-  not told when a price is published; only admins are alerted when a window is
-  missed.
+  aggregator is chosen and `SMS_PROVIDER` and its secrets are set. Price
+  notifications to investors are queued when a price is published, but none has
+  been delivered through a live provider and investors cannot opt out.
 - **No Mobile Money integration.** `confirm_momo_deposit` exists for a callback
   to call, but there is no aggregator and no callback function. Deposits are bank
   transfers with proof, and payouts are recorded by hand after the money is sent.
