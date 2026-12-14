@@ -50,7 +50,7 @@ export function AttentionList({ items, caughtUp = 'Nothing is waiting on you rig
   return (
     <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
       {waiting.map((q) => (
-        <Paper key={q.to} {...(q.to.startsWith('#') ? { component: 'a', href: q.to } : { component: RouterLink, to: q.to })}
+        <Paper key={q.label} {...(q.to.startsWith('#') ? { component: 'a', href: q.to } : { component: RouterLink, to: q.to })}
           sx={{
             p: 2, display: 'flex', alignItems: 'center', gap: 2, textDecoration: 'none', color: 'inherit',
             borderLeft: '4px solid', borderLeftColor: toneColor[q.tone],

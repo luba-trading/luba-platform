@@ -50,10 +50,10 @@ describe('staff do not trade, and the screens follow', () => {
     expect(tab('Wallet')).toBeInTheDocument()
   })
 
-  it('an admin lands on the admin screens instead of the investor dashboard', () => {
+  it('an admin lands on the admin screens instead of the investor dashboard', async () => {
     auth.roles = ['platform_admin']
     visit('/')
-    expect(screen.getByText('ADMIN OVERVIEW')).toBeInTheDocument()
+    expect(await screen.findByText('ADMIN OVERVIEW')).toBeInTheDocument()
     expect(screen.queryByText('DASHBOARD')).not.toBeInTheDocument()
     expect(window.location.pathname).toBe('/admin/overview')
   })
@@ -91,10 +91,10 @@ describe('staff do not trade, and the screens follow', () => {
     expect(tab('Admin')).not.toBeInTheDocument()
   })
 
-  it('an auditor lands on the auditor portal and sees only the Audit tab', () => {
+  it('an auditor lands on the auditor portal and sees only the Audit tab', async () => {
     auth.roles = ['auditor']
     visit('/')
-    expect(screen.getByText('AUDITOR PORTAL')).toBeInTheDocument()
+    expect(await screen.findByText('AUDITOR PORTAL')).toBeInTheDocument()
     expect(tab('Audit')).toBeInTheDocument()
     expect(tab('Market')).not.toBeInTheDocument()
     expect(tab('Wallet')).not.toBeInTheDocument()

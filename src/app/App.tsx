@@ -32,29 +32,33 @@ import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
 import Referrals from '../pages/Referrals'
-import AdminReferrals from '../pages/admin/Referrals'
 import BulkOffers from '../pages/BulkOffers'
-import AdminBulkOffers from '../pages/admin/BulkOffers'
-import AdminCommercialSales from '../pages/admin/CommercialSales'
-import AdminTransfers from '../pages/admin/Transfers'
-import AuditorPortal from '../pages/auditor/AuditorPortal'
-import Deposits from '../pages/admin/Deposits'
-import AdminOverview from '../pages/admin/Overview'
-import AdminKyc from '../pages/admin/Kyc'
-import AdminWithdrawals from '../pages/admin/Withdrawals'
-import AdminPrices from '../pages/admin/Prices'
 import AdminTabs from '../pages/admin/AdminTabs'
-import AdminQuarantine from '../pages/admin/Quarantine'
-import AdminCollections from '../pages/admin/Collections'
-import AdminFarmerPayouts from '../pages/admin/FarmerPayouts'
-import AdminRoleRequests from '../pages/admin/RoleRequests'
-import AdminBuyback from '../pages/admin/Buyback'
-import AdminUsers from '../pages/admin/Users'
-import AdminReports from '../pages/admin/Reports'
-import AdminWebsite from '../pages/admin/Website'
-import Hub from '../pages/hub/Hub'
-import type { ReactNode } from 'react'
+import { lazy, type ReactNode } from 'react'
 import LandingPage from '../pages/LandingPage'
+import { LazyPage } from './LazyPage'
+
+// Staff screens are downloaded only when somebody opens one, so investors on
+// mobile data do not pay for them.
+const AdminReferrals = lazy(() => import('../pages/admin/Referrals'))
+const AdminBulkOffers = lazy(() => import('../pages/admin/BulkOffers'))
+const AdminCommercialSales = lazy(() => import('../pages/admin/CommercialSales'))
+const AdminTransfers = lazy(() => import('../pages/admin/Transfers'))
+const AuditorPortal = lazy(() => import('../pages/auditor/AuditorPortal'))
+const Deposits = lazy(() => import('../pages/admin/Deposits'))
+const AdminOverview = lazy(() => import('../pages/admin/Overview'))
+const AdminKyc = lazy(() => import('../pages/admin/Kyc'))
+const AdminWithdrawals = lazy(() => import('../pages/admin/Withdrawals'))
+const AdminPrices = lazy(() => import('../pages/admin/Prices'))
+const AdminQuarantine = lazy(() => import('../pages/admin/Quarantine'))
+const AdminCollections = lazy(() => import('../pages/admin/Collections'))
+const AdminFarmerPayouts = lazy(() => import('../pages/admin/FarmerPayouts'))
+const AdminRoleRequests = lazy(() => import('../pages/admin/RoleRequests'))
+const AdminBuyback = lazy(() => import('../pages/admin/Buyback'))
+const AdminUsers = lazy(() => import('../pages/admin/Users'))
+const AdminReports = lazy(() => import('../pages/admin/Reports'))
+const AdminWebsite = lazy(() => import('../pages/admin/Website'))
+const Hub = lazy(() => import('../pages/hub/Hub'))
 
 // The bar stays at three investor tabs so hub and admin roles can add theirs
 // without crowding a small phone. Portfolio and Receipts are reached from Home
@@ -148,7 +152,7 @@ const guarded = (page: ReactNode) => <RequireAuth><Shell>{page}</Shell></Require
 // Screens for trading and for being a customer. Staff are sent to their own work instead.
 const investorOnly = (page: ReactNode) => guarded(<NotForStaff>{page}</NotForStaff>)
 const adminOnly = (page: ReactNode) =>
-  guarded(<RequireRole role="platform_admin"><AdminTabs>{page}</AdminTabs></RequireRole>)
+  guarded(<RequireRole role="platform_admin"><AdminTabs><LazyPage>{page}</LazyPage></AdminTabs></RequireRole>)
 
 /**
  * The root URL is public for signed-out visitors and remains the dashboard
@@ -192,7 +196,7 @@ export default function App() {
             <Route path="/farmer" element={guarded(<FarmerAccount />)} />
             <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />
             <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
-            <Route path="/auditor" element={guarded(<RequireRole role={['auditor', 'platform_admin']}><AuditorPortal /></RequireRole>)} />
+            <Route path="/auditor" element={guarded(<RequireRole role={['auditor', 'platform_admin']}><LazyPage><AuditorPortal /></LazyPage></RequireRole>)} />
             <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
             <Route path="/admin/overview" element={adminOnly(<AdminOverview />)} />
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
@@ -211,7 +215,7 @@ export default function App() {
             <Route path="/admin/bulk-offers" element={adminOnly(<AdminBulkOffers />)} />
             <Route path="/admin/commercial-sales" element={adminOnly(<AdminCommercialSales />)} />
             <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
-            <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><Hub /></RequireRole>)} />
+            <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><LazyPage><Hub /></LazyPage></RequireRole>)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
