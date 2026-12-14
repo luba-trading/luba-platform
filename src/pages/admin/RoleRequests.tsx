@@ -497,7 +497,10 @@ function ApproveInviteDialog({ invite, onClose, onDone }: {
     setBusy(false)
     if (e) {
       // Functions invoke returns a generic error for non-2xx; try to surface body message.
-      const msg = (data as { error?: string } | null)?.error
+      // On a non-2xx reply `data` is empty; the function's message is in the response.
+      const response = (e as { context?: Response }).context
+      const reply = await response?.json?.().catch(() => null) as { error?: string } | null | undefined
+      const msg = reply?.error
       return setError(msg || e.message || 'Could not provision the account')
     }
     const body = data as { error?: string; ok?: boolean } | null

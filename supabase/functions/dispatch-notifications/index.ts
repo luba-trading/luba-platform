@@ -38,17 +38,32 @@ Deno.serve(async (req) => {
 
   let sent = 0
   let failed = 0
+  let unrecorded = 0
   for (const row of (data ?? []) as Row[]) {
     try {
       const msg = render(row.template, row.channel, row.payload)
       const reference = row.channel === 'sms'
         ? await sendSms({ to: row.to_address, body: msg.body })
         : await sendEmail({ to: row.to_address, subject: msg.subject, body: msg.body })
-      const { error: e } = await db.rpc('mark_notification_sent', {
-        _id: row.id, _provider_reference: reference,
-      })
-      if (e) throw new Error(`could not record send: ${e.message}`)
+      // The message has left. From here on, a database problem must not send it again.
+      let recordError = ''
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { error: e } = await db.rpc('mark_notification_sent', {
+          _id: row.id, _provider_reference: reference,
+        })
+        recordError = e?.message ?? ''
+        if (!e) break
+      }
       sent++
+      if (recordError) {
+        // Park it outside the queue: `claim_notifications` never picks up 'failed' rows.
+        unrecorded++
+        const { error: e } = await db.from('notification_outbox').update({
+          status: 'failed', provider_reference: reference,
+          last_error: `Delivered, but not recorded: ${recordError}`,
+        }).eq('id', row.id)
+        if (e) console.error(`notification ${row.id} delivered (${reference}) but not recorded: ${e.message}`)
+      }
     } catch (err) {
       failed++
       await db.rpc('mark_notification_failed', {
@@ -57,5 +72,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return Response.json({ claimed: (data ?? []).length, sent, failed, channels })
+  return Response.json({ claimed: (data ?? []).length, sent, failed, unrecorded, channels })
 })

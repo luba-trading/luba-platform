@@ -2,14 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fake = vi.hoisted(() => ({
-  rpc: vi.fn(), getUser: vi.fn(), createUser: vi.fn(), role: vi.fn(), sms: vi.fn(),
+  rpc: vi.fn(), getUser: vi.fn(), createUser: vi.fn(), role: vi.fn(), sms: vi.fn(), update: vi.fn(),
 }))
 
 vi.mock('npm:@supabase/supabase-js@2', () => ({
   createClient: () => ({
     rpc: fake.rpc,
     auth: { getUser: fake.getUser, admin: { createUser: fake.createUser } },
-    from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: fake.role }) }) }) }),
+    from: () => ({ update: (v: unknown) => ({ eq: () => fake.update(v) }), select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: fake.role }) }) }) }),
   }),
 }))
 vi.mock('../_shared/providers.ts', () => ({ configuredChannels: () => ['sms'], sendSms: fake.sms, sendEmail: vi.fn() }))
@@ -58,6 +58,32 @@ describe('dispatch-notifications sending', () => {
   })
 })
 
+describe('dispatch-notifications recording', () => {
+  const setup = (recordFails: number) => {
+    let left = recordFails
+    fake.rpc.mockImplementation(async (n: string) => {
+      if (n === 'claim_notifications') return { data: [{ id: 'a', channel: 'sms', to_address: '077' }], error: null }
+      return { error: n === 'mark_notification_sent' && left-- > 0 ? { message: 'timeout' } : null }
+    })
+    fake.sms.mockResolvedValue('ref-a')
+    fake.update.mockResolvedValue({ error: null })
+  }
+  const run = async () => (await (await load('dispatch-notifications'))(post(SERVICE))).json()
+
+  it('retries the record without sending twice', async () => {
+    setup(1)
+    expect(await run()).toMatchObject({ sent: 1, failed: 0, unrecorded: 0 })
+    expect(fake.sms).toHaveBeenCalledTimes(1)
+    expect(fake.update).not.toHaveBeenCalled()
+  })
+  it('takes a delivered message out of the queue when it cannot be recorded', async () => {
+    setup(3)
+    expect(await run()).toMatchObject({ sent: 1, failed: 0, unrecorded: 1 })
+    expect(calls()).not.toContain('mark_notification_failed')
+    expect(fake.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed', provider_reference: 'ref-a' }))
+  })
+})
+
 describe('provision-staff-account', () => {
   const good = { invite_id: 'i1', password: 'long-enough' }
   beforeEach(() => {
@@ -87,6 +113,14 @@ describe('provision-staff-account', () => {
     expect((await run(post('jwt', good))).status).toBe(200)
     expect(fake.rpc).toHaveBeenCalledWith('_approve_staff_invite_for_provision', { _invite_id: 'i1', _approver_id: 'admin1' })
     expect(calls()).toContain('_activate_staff_invite')
+  })
+  it('reports an activation failure', async () => {
+    fake.rpc.mockImplementation(async (n: string) => n === '_activate_staff_invite'
+      ? { error: { message: 'boom' } }
+      : { data: { id: 'i1', email: 'a@b.co' }, error: null })
+    const res = await run(post('jwt', good))
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toContain('boom')
   })
   it('marks the invite failed when the account cannot be created', async () => {
     fake.createUser.mockResolvedValue({ data: null, error: { message: 'exists' } })

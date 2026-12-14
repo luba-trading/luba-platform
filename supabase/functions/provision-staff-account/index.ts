@@ -99,10 +99,15 @@ Deno.serve(async (req) => {
   }
 
   // Defensive: ensure invite is activated (trigger should have done this).
-  await admin.rpc('_activate_staff_invite', {
+  const { error: activateError } = await admin.rpc('_activate_staff_invite', {
     _invite_id: inviteId,
     _auth_user_id: created.user.id,
   })
+  if (activateError) {
+    return json({
+      error: `The account was created, but the invite was not marked active: ${activateError.message}. Do not create it again.`,
+    }, 500)
+  }
 
   return json({
     ok: true,
