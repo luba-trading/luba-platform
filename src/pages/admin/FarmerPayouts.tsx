@@ -209,8 +209,10 @@ export default function FarmerPayouts() {
                     </Stack>
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                       {p.status === 'requested' && (
-                        <Button variant="contained" size="small"
-                          onClick={() => setActing({ p, action: 'approve' })}>Approve</Button>
+                        <Button variant="contained" size="small" disabled={p.requested_by === me}
+                          onClick={() => setActing({ p, action: 'approve' })}>
+                          {p.requested_by === me ? 'Waiting for another admin' : 'Approve'}
+                        </Button>
                       )}
                       {p.status === 'approved' && (
                         <Button variant="contained" size="small"
@@ -284,7 +286,9 @@ export default function FarmerPayouts() {
                     <Chip size="small" label="Waiting for approval" color="warning" />
                   </Stack>
                   <Stack direction="row" spacing={1}>
-                    <Button variant="contained" size="small" onClick={() => setActingDisbursement({ r: d, action: 'approve' })}>Approve</Button>
+                    <Button variant="contained" size="small" disabled={d.requested_by === me} onClick={() => setActingDisbursement({ r: d, action: 'approve' })}>
+                          {d.requested_by === me ? 'Waiting for another admin' : 'Approve'}
+                        </Button>
                     <Button color="error" size="small" onClick={() => setActingDisbursement({ r: d, action: 'cancel' })}>Cancel</Button>
                   </Stack>
                 </Stack>
@@ -321,7 +325,9 @@ export default function FarmerPayouts() {
                     <Chip size="small" label="Waiting for approval" color="warning" />
                   </Stack>
                   <Stack direction="row" spacing={1}>
-                    <Button variant="contained" size="small" onClick={() => setActingCredit({ r, action: 'approve' })}>Approve</Button>
+                    <Button variant="contained" size="small" disabled={r.requested_by === me} onClick={() => setActingCredit({ r, action: 'approve' })}>
+                          {r.requested_by === me ? 'Waiting for another admin' : 'Approve'}
+                        </Button>
                     <Button color="error" size="small" onClick={() => setActingCredit({ r, action: 'cancel' })}>Cancel</Button>
                   </Stack>
                 </Stack>

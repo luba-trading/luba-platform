@@ -430,6 +430,7 @@ export type FarmerPayoutStatus = 'requested' | 'approved' | 'paid' | 'cancelled'
  * about to leave the business, so the screen shows it exactly as it will be sent.
  */
 export interface FarmerPayout {
+  requested_by?: string
   id: string
   farmer_name: string
   farmer_phone: string | null

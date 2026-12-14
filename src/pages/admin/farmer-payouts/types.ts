@@ -1,4 +1,5 @@
 export interface OutrightCreditRequest {
+  requested_by?: string
   id: string
   lot_code: string
   farmer_name: string

@@ -55,4 +55,11 @@ describe('farmer payouts', () => {
     expect(db.act).toHaveBeenCalledWith('cancel_farmer_payout', { _payout_id: 'p1', _reason: 'Duplicate' })
     expect(await dialog.findByText('Not allowed')).toBeTruthy()
   })
+  it('does not let the requester approve their own payout', async () => {
+    db.rows = { list_farmer_payouts: [{ ...payout('requested'), requested_by: 'me' }] }
+    render(<FarmerPayouts />)
+    const own = await screen.findByRole('button', { name: 'Waiting for another admin' })
+    expect(own).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', false)
+  })
 })
