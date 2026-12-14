@@ -171,12 +171,13 @@ Negotiated prices should be available for bulk buyers and special agreements. Th
 
 The workflow should support request, margin calculation, authorised review, approval/rejection/revision, a time-limited offer and acceptance that locks the agreed terms. Offers below configured margin thresholds should require higher approval.
 
-**How this is implemented (bulk buyer offers, `20261212150000`, `20261213100000`).** ⚠️ *Smaller than the workflow above, and built before it was agreed.*
+**How this is implemented (bulk buyer offers, updated 15 December 2026).** ⚠️ *Smaller than the workflow above, and partly built before it was agreed.*
 
-- A bulk buyer submits an offer: commodity, optional hub, quantity and a price per kg. They can see its status and cancel it while it is pending or under review.
-- An admin moves it to under review, accepted or rejected; accepting or rejecting needs a note. An admin who also holds the bulk buyer role cannot decide their own offer.
-- **Acceptance is a record.** No stock is reserved, no price is locked against a quantity, no money moves, and there is no margin calculation, counter-price, validity period or higher approval. Fulfilment is left to staff outside the platform.
-- Not built from §6.2: margin calculation, approval thresholds, revision and counter-offer, a time-limited offer, and any link from an accepted offer to stock or a sale.
+- A bulk buyer submits an offer and can cancel it while it is open. Admins can counter with a price and quantity, and both sides see the message thread.
+- Accepting or rejecting needs a note, and an admin cannot decide their own offer.
+- Fulfilment records a commercial sale and, for Luba-owned stock, removes it from the hub. No money moves on the platform.
+- ⚠️ *Gap:* fulfilment does not require acceptance first.
+- Not built from §6.2: margin calculation, approval thresholds and a time-limited offer.
 - Open question: should acceptance reserve stock and lead to a settled sale, and who may accept below a margin floor? Until that is decided, an accepted offer should not be read as a commitment by either side.
 
 ### 6.3 Price history and analytics
@@ -511,7 +512,7 @@ Approval thresholds should be configurable by transaction type and amount. The p
 
 These controls apply particularly to withdrawals, refunds, payment reversals, stock adjustments, financial corrections and other sensitive operations.
 
-**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, and bulk offer decisions (an admin cannot decide their own). Refunds, payment reversals, stock adjustments and financial corrections are not built, so their controls are not either. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
+**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, bulk offer decisions (an admin cannot decide their own), staff account invites, farmer advances and obligation payments, and outright credit. Refunds, payment reversals and financial corrections are not built. Stock variances are handled through stocktake approval. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
 
 ### 11.2 Role-based operational permissions
 

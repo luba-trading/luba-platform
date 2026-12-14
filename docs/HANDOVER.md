@@ -1,7 +1,8 @@
 # Luba Platform — Developer handover
 
 For whoever takes over the code. Running the platform is covered in [RUNBOOK.md](RUNBOOK.md),
-business rules in [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md), and the non-negotiable
+business rules in [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md), recent changes in [CHANGELOG.md](CHANGELOG.md),
+known gaps in [../ANALYSIS.md](../ANALYSIS.md), and the non-negotiable
 architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026.
 
 ## Where things are
@@ -100,6 +101,7 @@ screen tests. No SMS, email or payment provider is exercised.
 
 ## Worth doing next
 
+- Make `fulfil_bulk_offer` require an accepted offer.
 - Component tests for the screens above, money and permissions first.
 - A dialog for the write-off prompts, for consistency.
 - `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.

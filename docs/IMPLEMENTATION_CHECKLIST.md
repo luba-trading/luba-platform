@@ -1,10 +1,8 @@
 # Luba Platform — Master Implementation Checklist
 
-> **Partly out of date.** Migrations added after the review baseline (procurement, stocktaking, quality, pricing, commercial sales, outright credit) are not reflected. Check the code before relying on an unticked line.
-
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
-**Revised:** 13 December 2026 against `39caa2a`. The lines on buy-back, the marketplace, referrals, bulk buyers, the auditor portal, reports, hub transfers, Mobile Money, price alerts and governance were re-checked against the 50 migrations, the routes in `App.tsx`, the RPC calls the screens make and the test files. Other lines were not re-audited; external providers, UAT and production stay unverified.  
+**Revised:** 15 December 2026 against `196e46e`. Procurement, stocktaking, quality, pricing, bulk-offer and testing lines were re-checked against migrations and screen calls. Other lines keep their 13 December review; external providers, UAT and production stay unverified.  
 **Review baseline:** 13 December 2026  
 **Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
 
@@ -27,13 +25,13 @@
 | Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; Mobile Money deposit matching exists in the database only; no provider integration, callback function or deposit screens |
 | Direct investor buy/sell | [x] Quote-based buy/sell and SQL tests exist |
 | Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
-| Hub and stock operations | [~] Delivery, lot ownership, quarantine, collections and transfers between hubs (Luba-owned stock) exist; grading, stocktaking and adjustments remain |
-| Pricing | [~] Price windows, history and emergency override exist; multi-channel pricing remains |
+| Hub and stock operations | [~] Delivery, lots, quarantine, collections, transfers, stocktakes and quality inspections exist; grading and batch genealogy remain |
+| Pricing | [~] Price windows, history, override and pricing rules exist; rules are not applied to investor trades |
 | Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist, including a price alert to every active investor; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen, no live delivery is verified and investors cannot opt out |
-| Reports and analytics | [~] Ten admin and auditor reports with CSV, an auditor portal and a printable monthly statement; PDF, a dashboard and investor-level reports remain |
+| Reports and analytics | [~] Nine report tabs with CSV, an overview, an auditor portal and a printable statement; PDF and investor-level reports remain |
 | Marketplace and buy-back | [~] Wallet-funded buy-back and investor marketplace are built and tested; expiry is not scheduled; Mobile Money and bank funding wait on the provider decision |
-| Referrals and bulk buyers | [~] Both exist as records: referral earnings are calculated (bonus defaults to 0) and nothing is paid; a bulk offer is decided by an admin and settles nothing |
-| Farmer procurement and settlement | [~] Farmer register/delivery intake exist; settlement, credit and consignment lifecycle remain |
+| Referrals and bulk buyers | [~] Referral earnings are calculated only; bulk offers can be negotiated and fulfilled from stock, with no money movement |
+| Farmer procurement and settlement | [~] Payouts, outright credit, advances, adjustments and statements exist; settlement from third-party sales remains |
 | Governance and compliance | [~] Some RLS, audit and maker-checker controls exist; broader governance remains |
 | Production readiness / UAT | [V] Not established by repository CI alone |
 
@@ -118,11 +116,11 @@
 - [x] Farmer payout: request → approval by a different admin → recorded transfer, and buying produce out of consignment (migration `20261211241400`, Admin → Farmers).
 - [x] Inter-warehouse transfer request, approval, dispatch, transit and receipt (`20261212203000_hub_transfers`, 35 checks; Admin → Transfers and the Hub screen). Luba-owned stock only for now: investor cost basis and farmer payables do not follow a lot to another hub.
 - [~] Partial receipt and closing a shortfall are built, and writing off stock that never arrived takes a proposal by one admin and a confirmation by a different one (`20261213100000`). A structured investigation (evidence, assignment, outcome) is not.
-- [ ] Full quality grading, inspection templates/photos, reinspection and dispute history.
+- [~] Quality inspections and recorded loss exist (`20261213193000`); grading templates, photos, reinspection and disputes do not.
 - [ ] Damaged-stock state and disposition workflow.
 - [ ] Configurable normal and exceptional storage losses.
-- [ ] Scheduled/surprise physical stocktaking and reconciliation.
-- [ ] Independently approved stock adjustments.
+- [~] Stocktake count, submit and approval per hub (`20261213190000`, `210000`); nothing schedules them.
+- [~] Stocktake variances need an admin approval and a reason; confirm it must be a different person from the counter.
 - [ ] Batch splitting/merging with traceable genealogy.
 - [x] Hub throughput and stock movement report (`report_stock_movements`, Admin → Reports and the auditor portal; CSV).
 - [ ] Transport, delivery and proof-of-delivery workflow.
@@ -139,8 +137,8 @@
 - [~] Price publication remains a human action; automated price publication is absent.
 - [x] Investor price-change notifications (`20261212170000`): publishing a price queues one SMS and one email per active investor, idempotent per price and recipient. It is one message per commodity per publication with no opt-out or batching (open, §5); delivery depends on provider setup.
 - [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
-- [ ] Grade-, warehouse/location-, quantity-tier- and agreement-specific pricing.
-- [ ] Negotiated offers with margin calculation, approval, expiry and acceptance.
+- [~] Pricing rules exist (`20261213200000`) for suggested quotes; verify which dimensions they cover.
+- [~] Bulk offers have negotiated price and quantity with a message thread; no margin calculation or expiry.
 - [ ] Gross spread/net profitability after storage, handling, financing, loss and fees.
 - [ ] Historical price and channel analytics (daily/weekly/monthly/yearly).
 
@@ -233,7 +231,7 @@
 - [x] Farmer register and hub-level records.
 - [x] Delivery intake records quantities and ownership arrangement.
 - [~] Accepted/rejected/quarantined quantity controls; full quality grading/dispute process remains.
-- [ ] Outright purchase with immediate payment or agreed credit terms.
+- [~] Credit terms with a second admin (`20261213240000`); immediate payment flow needs verification.
 - [x] Farmer payable workflow with paid/outstanding amounts and payment history — `farmer_payable` account, `get_farmer_payables()`, `farmer_payouts` with its status history. **No due date**: whether a settlement deadline exists is an open decision (§5).
 - [x] Farmer settlement approval — three-step payout, and a requester cannot approve their own (§2.10).
 - [x] Hub-side payout panel — what each farmer at this hub is owed, what is already on
@@ -241,12 +239,13 @@
       uses. Approval and sending still need a different admin; a hub manager can ask,
       not pay. A farmer whose lots have no agreed price shows "nothing payable yet"
       with the reason, because being owed nothing *yet* is not being owed zero.
+- [x] Farmer settlement statement and breakdown for admins (`20261213183000`, `270000`).
 - [~] Farmer settlement statements — a farmer sees their own deliveries, amounts owed, what is on its way and every payment with its reference (`/farmer`, migration `20261211241800`); a printable statement for a farmer is not built.
 - [x] Farmer is told when money is sent or a payment is cancelled — `farmer_payout_paid` / `farmer_payout_cancelled`, by SMS to the register number when the farmer has no login.
-- [ ] Consignment advances linked to farmer and consignment.
-- [ ] Recover advances from sale proceeds before commission/charges/final settlement.
-- [ ] Configurable farmer storage and handling charges.
-- [ ] Commission methods: percentage, fixed per kg or negotiated.
+- [x] Consignment advances requested by one admin and approved by another (`20261213180000`).
+- [~] `recover_consignment_advance()` exists with no screen.
+- [~] Charges and deductions can be recorded as adjustments; not configured rates.
+- [~] Commission or charge on buy-out (`20261213280000`); verify the methods supported.
 
 ### 3.3 Quality, grading and acceptance
 
@@ -266,7 +265,7 @@
 - [~] Inter-warehouse transfer with discrepancy handling: built for Luba-owned stock; a shortfall is closed by a two-admin write-off. Investor- and farmer-owned stock cannot be transferred yet.
 - [ ] Damaged-stock state and handling.
 - [ ] Configurable normal versus exceptional storage losses.
-- [ ] Physical stock count and reconciliation with independent approval.
+- [~] Built as stocktake sessions (see §2.5).
 - [ ] Batch splitting/merging and genealogy.
 - [ ] Multi-unit support (kg, tonnes, bags, bulk), packaging and tare history.
 - [ ] Full lot traceability from farmer delivery to final destination.
@@ -379,7 +378,7 @@
 
 - [~] Maker-checker controls for selected sensitive operations: bank deposits, withdrawals, farmer payouts, role changes, transfer write-offs and bulk offers. Stock adjustments, refunds and financial corrections do not exist yet.
 - [ ] Configurable approval thresholds by transaction type and amount.
-- [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, and and, from `20261213100000`, `close_hub_transfer_discrepancy()` (the confirmer differs from the proposer and from whoever dispatched or received the transfer) and `review_bulk_offer()`. Covered by tests in `02`, `16`, `20`, `31` and `33`.
+- [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, the disbursement, outright-credit and staff-invite approvals, and, from `20261213100000`, `close_hub_transfer_discrepancy()` (the confirmer differs from the proposer and from whoever dispatched or received the transfer) and `review_bulk_offer()`. Covered by tests in `02`, `16`, `20`, `31` and `33`.
 - [ ] Additional authoriser above thresholds.
 - [ ] Separate platform administration, finance, warehouse, farmer procurement, investor support and compliance permissions.
 - [x] Staff do not trade (`docs/BUSINESS_DECISIONS.md` §11.3): a role-separation rule in the database.
@@ -436,7 +435,7 @@ The proposal's timeline is a proposed sequence, not evidence that milestones are
 - [~] Weeks 9–11 hub: deliveries, lots, quarantine, collections, farmer payouts and hub transfers exist; grading, stocktaking and independent stock adjustments remain.
 - [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist, and Mobile Money deposit matching exists in the database; MTN/Airtel live integrations, the callback function, deposit screens and reconciliation remain.
 - [~] Weeks 15–17 portfolio/pricing/notifications: price windows, the alert queue, investor price alerts, scheduled storage loss, cost basis and portfolio exist; an SMS aggregator, live delivery and alert controls remain.
-- [~] Weeks 18–20 reports/QA: ten admin and auditor reports with CSV, an auditor portal and a printable monthly statement exist; a generated PDF, a management dashboard, investor-level and reconciliation reports, security testing and load testing remain.
+- [~] Weeks 18–20 reports/QA: nine admin and auditor report tabs with CSV, an auditor portal and a printable monthly statement exist; a generated PDF, a management dashboard, investor-level and reconciliation reports, security testing and load testing remain.
 - [ ] Weeks 21–24 UAT/go-live: signed UAT, staff training, production deployment and live investor/trade acceptance evidence are not present in the reviewed repository.
 
 ## 7. Verification and release gates
@@ -460,10 +459,12 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 - Tests, run on 13 December 2026 at `39caa2a`: the SQL suite is 34 files and 815 checks against a database built from all 50 migrations (`python supabase/tests/run.py`); the frontend has lint clean, Vitest at 15 files and 132 tests, and a successful build. The SQL files cover the ledger, withdrawals, payout destinations, trading, notifications, price windows, storage loss and cost basis, schedules, platform settings, statements, farmers, account status, reports, role maker-checker, buy-back, the marketplace, explicit grants, Mobile Money deposits, the public price board, website content, price alerts, referrals, bulk offers and auditor exports, hub transfers, staff-do-not-trade and the three review gaps.
 - Email is wired (Resend or webhook) and SMS is sent through a generic webhook when `SMS_PROVIDER=webhook` is set. With no provider configured the senders throw, so rows stay queued and visible in `notification_outbox_problems`. No live delivery has been verified.
 - The price-window checker queues alerts; an authorised person still publishes prices.
+- Tests, run on 15 December 2026: SQL 37 files and 855 checks against all 70 migrations; Vitest 24 files and 208 tests; lint clean; build succeeds.
+- `fulfil_bulk_offer()` does not require an accepted offer; fix before relying on bulk sales.
 - Verify README migration references against actual migration filenames when updating documentation.
 - Time is Kampala time. The database runs in UTC, so any date derived for a person — references, "expired on", collection slots, statements — is converted with `at time zone 'Africa/Kampala'`; plain `::date` names the wrong day for anything after 21:00 EAT. On screen, dates and times go through `dateOnly`, `dateTime` and `timeOnly` in `src/lib/format.ts`, which pin the zone, so a handset set elsewhere cannot show a different day from another handset.
 - Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.
-- `ANALYSIS.md` was refreshed against `39caa2a` on 13 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
+- `ANALYSIS.md` was refreshed on 15 December 2026. It is still a point-in-time analysis, so refresh it again before major release decisions.
 - Found while reconciling (13 December 2026): (1) no pg_cron job, Edge Function or screen runs `expire_buyback_matches()` or `expire_listings()`; (2) `update_platform_settings()` is reached from a screen only through the referral bonus, so fees, limits, thresholds and `price_window_minutes` have no settings screen; (3) these functions have no screen: the Mobile Money ones (`initiate_momo_deposit`, `get_my_momo_deposits`, `list_unmatched_deposits`, `resolve_unmatched_deposit`, `cancel_momo_deposit`), `withdraw_listing_offer`, `cancel_role_change`, `update_farmer`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status` and `post_exceptional_loss`. Items (1) and (2) are the ones most likely to matter at launch.
 
 ## 8. Maintenance rules

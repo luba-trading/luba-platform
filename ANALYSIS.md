@@ -1,8 +1,6 @@
 # Luba Platform — Codebase Analysis
 
-> **Historical snapshot** of commit `39caa2a` (13 December 2026). File sizes, test counts and gaps have changed since; see [docs/HANDOVER.md](docs/HANDOVER.md).
-
-**Repo:** `github.com/luba-trading/luba-platform` · **Branch:** `main` @ `39caa2a` · **Analyzed:** 13 December 2026 (refreshed from `2673abf`)
+**Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 15 December 2026, against `main` at `196e46e`
 
 ---
 
@@ -25,8 +23,8 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | Layer | Technology |
 |---|---|
 | Frontend | React 19 + TypeScript 6, Vite 8, MUI 9, React Router 7 |
-| Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`) |
-| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (15 files, 132 tests) and the SQL suite (34 files, 815 checks). A separate manual `Deploy` workflow applies migrations to staging or production after a typed confirmation |
+| Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`, `provision-staff-account`) |
+| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (24 files, 208 tests) and the SQL suite (37 files, 855 checks). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
 
 ## 3. Architecture principles (from `CLAUDE.md`, consistently upheld)
 
@@ -37,7 +35,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
 - **Full audit:** `audit_log` records who did what; ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
-## 4. Database layer (50 migrations)
+## 4. Database layer (70 migrations)
 
 | Migration | Purpose |
 |---|---|
@@ -91,6 +89,26 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261212203000_hub_transfers` | Inter-hub transfers: request, approve, dispatch, receive with partial receipt, close a shortfall as a discrepancy. In-transit stock is unsellable. Luba-owned stock only |
 | `20261212210000_staff_do_not_trade` | Admins, hub managers and auditors cannot buy, sell, list, offer, ask for a buy-back or deposit, and cannot hold investor, corporate investor or bulk buyer roles; nobody becomes staff while money or produce is left in their account |
 | `20261213100000_close_review_gaps` | A referral code can be claimed only by a new account (under 48 hours old, KYC not approved); an admin cannot decide their own bulk offer; writing off in-transit stock needs a proposal by one admin and a confirmation by a different one |
+| `20261213123917_staff_invites` | Staff accounts are invited by one admin and approved by another; no self sign-up for staff |
+| `20261213140000_fix_list_staff_invites` | Fixes an ambiguous column in `list_staff_invites()` |
+| `20261213170000_farmer_procurement_settlement` | Outright credit, consignment advances, obligation payments and advance recovery |
+| `20261213173000_farmer_obligation_cancel_and_self` | Cancelling an obligation (reversing its ledger entry); a farmer can read their own |
+| `20261213180000_farmer_disbursement_approval` | Advances and obligation payments need a second admin |
+| `20261213183000_farmer_settlement_statement` | Farmer settlement statement with timeline lines |
+| `20261213190000_stocktake_reconciliation` | Stocktake sessions per hub: count, submit, approve, cancel |
+| `20261213193000_quality_management` | Lot quality inspections and recorded stock loss |
+| `20261213195000_commercial_marketplace` | Negotiated bulk-offer terms, fulfilment and commercial sale records |
+| `20261213200000_pricing_engine` | Pricing rules and `quote_commodity_price()`; investor trades still use published prices |
+| `20261213210000_stocktake_disposition_workflow` | Stocktake variances need a disposition reason |
+| `20261213220000_bulk_offer_thread` | Bulk offer negotiation messages and counters |
+| `20261213230000_commercial_sale_stock_linkage` | Commercial sales of Luba stock remove it from hub inventory, oldest first |
+| `20261213240000_outright_credit_maker_checker` | Outright credit needs a second admin |
+| `20261213250000_purchase_agreement_terms` | Purchase agreement terms captured on delivery lots |
+| `20261213260000_farmer_settlement_adjustments` | Commissions, charges, deductions and credits on a farmer account |
+| `20261213270000_farmer_settlement_breakdown` | Adjustment breakdown on the settlement statement |
+| `20261213280000_buyout_commission_rule` | Commission or charge applied in the same transaction as a consignment buy-out |
+| `20261213290000_drop_old_receive_delivery_overload` | Removes the superseded `receive_delivery` signature |
+| `20261215090000_list_requester_ids` | Payout and outright-credit lists return the requester id so the screen can disable self-approval |
 
 ### Key flows (server-side)
 
@@ -105,6 +123,9 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Farmer payout:** request, approval by a different admin, then recording the transfer once the money has been sent by hand; the farmer is told by SMS.
 - **Storage loss and charges:** `post_daily_storage_loss` and `post_storage_charges` run on pg_cron; cost leaves the holding with the grams, so realised and unrealised P&L stay separate from cash.
 - **Buy-back:** `request_buyback` reserves the produce, an admin quotes (`quote_buyback`), the investor accepts. A funded offer settles in one transaction; a conditional one waits for its deadline. See gap 1: expiry is not yet scheduled.
+- **Staff accounts:** an admin invites, a different admin approves, and `provision-staff-account` creates the login.
+- **Farmer credit and advances:** requested by one admin, approved by another, then posted to the farmer's ledger account.
+- **Stocktake:** count, submit, then approval records each variance with its reason.
 - **Marketplace:** `create_listing` reserves the grams; a buyer at the same hub offers at or below the asking price; `accept_listing_offer` re-checks the buyer's wallet and the reservation, then moves money, fee, stock and cost basis in one transaction and supersedes competing offers.
 - **Mobile Money deposit (database side):** `initiate_momo_deposit` gives the investor a reference; `reconcile_momo_deposit` credits a matching callback once; anything that does not match is queued and an admin credits it or parks it in suspense with `resolve_unmatched_deposit`. Nothing calls `reconcile_momo_deposit` yet.
 - **Hub transfer:** request, approve, dispatch (grams move to `in_transit`), receive at the destination (new lot with `parent_lot_id`), partial receipt allowed. A shortfall is closed by the two-admin write-off.
@@ -116,36 +137,21 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 
 ```
 src/
-├── app/App.tsx            Routes. Public: landing page (/, /about, /how-it-works, /commodities, /contact),
-│                          /sign-in, /register?ref=CODE. Investor: home, market, buyback, marketplace, kyc;
-│                          wallet, portfolio, receipts, statement. Farmer (/farmer), marketing agent (/referrals),
-│                          bulk buyer (/bulk-offers), auditor (/auditor), hub (/hub). Admin: deposits, withdrawals,
-│                          kyc, prices, quarantine, collections, farmers, users, reports, roles, website,
-│                          referrals, transfers, bulk-offers, buyback
-├── auth/                  AuthProvider (profile, roles, account status, referral claim), RequireAuth,
-│                          RequireRole, NotForStaff, 15-min idle sign-out
-├── lib/                   supabase client, types, format (UGX/kg, Kampala dates), roles (staff list), accountStatus,
-│                          csv (formula-safe export), siteContent, transferWriteOff, useWallet, useMarketData,
-│                          useCollections, usePortfolio, useStatement, depositInstructions
-├── demo/                  Fixture-backed stand-in for the Supabase client (npm run demo, npm run demo:check);
-│                          never in a production build
-├── theme.ts, print.css    MUI theme; print styles for the Statement
-└── pages/
-    ├── LandingPage, PriceBoard, SignIn                    Public (price board reads public_price_board())
-    ├── Dashboard, Market, Wallet, Kyc                     Investor core
-    ├── Portfolio, Receipts, Statement                     Cost, P&L, per-movement receipts, printable month
-    ├── Buyback, Marketplace                               Ask Luba to buy back; list, offer and accept between investors
-    ├── DepositDialog, WithdrawDialog, AddDestinationDialog, TradeDialog, CollectDialog
-    ├── FarmerAccount, Referrals, BulkOffers               Farmer, marketing agent and bulk buyer screens
-    ├── auditor/           AuditorPortal (the admin Reports screen under a read-only banner)
-    ├── admin/             Deposits, Withdrawals (two-admin UX), Kyc, Prices, Quarantine, Collections,
-    │                      FarmerPayouts, RoleRequests, Users, Reports (ten reports, CSV), Website,
-    │                      Referrals, BulkOffers, Buyback, Transfers, TransferWriteOff, ProofDialog
-    └── hub/               Hub (stock, deliveries, collections, consignment payables, transfers), ReceiveDialog,
-                           ReleaseDialog (code entry), RegisterFarmerDialog, FarmerPriceDialog
+├── app/            App.tsx (routes; admin, hub and auditor screens load on demand), Shell, LazyPage
+├── auth/           AuthProvider, route guards, idle sign-out
+├── components/     Shared pieces, including usePrompt (dialogs in place of browser prompts)
+├── lib/            Supabase client, types, formatting, hooks
+├── demo/           Fixture client for npm run demo
+└── pages/          Public, investor, farmer and bulk buyer screens
+    ├── auditor/    Read-only portal
+    ├── admin/      Includes PricingRules, CommercialSales and Overview
+    │   ├── farmer-payouts/   One file per dialog, plus shared types
+    │   └── reports/          One file per report (nine tabs), with CSV
+    └── hub/        Hub, HubOverview, StocktakePanel, quality-loss and other dialogs
+        └── parts/  Transfers list and request dialogs
 ```
 
-Staff see only the screens for their work (no Home, Market or Wallet), and `NotForStaff` sends them away from the trading routes.
+Staff see only the screens for their work, and `NotForStaff` sends them away from trading routes.
 
 ## 6. Security posture
 
@@ -164,21 +170,23 @@ Staff see only the screens for their work (no Home, Market or Wallet), and `NotF
 - CSV exports neutralise values that would run as spreadsheet formulas.
 
 **Gaps and risks**
-1. **Buy-back and marketplace expiry is not scheduled.** `expire_buyback_matches()` and `expire_listings()` are tested and an admin may call `run_buyback_expiry()` or `run_listing_expiry()`, but no pg_cron job runs them (only price alerts, storage loss, storage charges, notification dispatch and Mobile Money expiry are scheduled), no Edge Function calls them and no screen has a button for them. A conditional buy-back past its deadline keeps the produce reserved until someone runs the function by hand; a lapsed listing drops off the market (the listing query filters on `expires_at`) but its grams stay reserved for the same reason. That is the case `BUSINESS_DECISIONS.md` section 8.3 says must not happen. The comment at the top of `20261211242100_buyback.sql` says the function "is scheduled"; it is not.
-2. **No live delivery verified, and price alerts are heavy.** Email is wired and SMS goes through a webhook, but no aggregator is chosen and nothing has been sent in a real environment. Investors are now told about every price publication, with one SMS and one email per commodity to every active investor and no opt-out or frequency control. Five commodities at two windows a day is ten SMS a day to each investor, so the cost and the annoyance are both open.
-3. **Mobile Money is half built.** The database side exists (intents, an idempotent matcher, an exception queue, expiry), but there is no aggregator, no callback Edge Function (the only Edge Functions are `dispatch-notifications` and `check-price-windows`), and no screen for the investor deposit or for the admin unmatched-deposit queue. Deposits are bank transfers with proof; payouts are recorded by hand.
-4. **Prices are still published by a person.** The scheduler alerts admins when a window is missed; it does not publish.
-5. **Cost basis for older holdings is an open decision.** `cost_release_policy` defaults to `strict`; `provisional` lets a sale through at zero cost and overstates profit until the holding is costed. There is no screen for `set_opening_cost()`.
-6. **Staging, UAT and security review are not evidenced.** CI runs the SQL suite, lint, Vitest and the build; local PostgreSQL with a stub is not a Supabase branch. The `Deploy` workflow is manual, and nothing in the repository shows it has been run against staging or production.
-7. **The Supabase project URL is in `.env.example`** (the key is a placeholder). The URL alone is harmless for a publishable key, but it makes RLS the only barrier.
-8. **No explicit rate limiting** in the repo for OTP sign-in, quote creation or referral-code claims; Supabase Auth defaults apply.
-9. **Single-bundle build (544 kB, 168 kB gzip)** triggers Vite's size warning; admin and hub routes could be lazy-loaded.
-10. **`audit_log` coverage** depends on each table having the trigger or each function writing an entry.
-11. **Settings have no screen.** `update_platform_settings()` is reached from the UI only through the referral-bonus screen. Fees, withdrawal limits, the approval threshold, `price_window_minutes`, `cost_release_policy` and the buy-back and marketplace fees change only by calling the function directly.
-12. **Functions with no screen.** Besides the Mobile Money ones and the expiry runners above: `withdraw_listing_offer` (a buyer cannot withdraw their own offer, only a seller can reject it), `cancel_role_change`, `update_farmer`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status` and `post_exceptional_loss`.
-13. **Referral bonus and bulk offers are records only.** The bonus defaults to 0 and is a calculated figure; an accepted bulk offer reserves nothing and settles nothing. Both were built while `BUSINESS_DECISIONS.md` still lists referrals as deferred and describes a fuller bulk-price workflow.
+1. **Buy-back and listing expiry is not scheduled.** Nothing runs `expire_buyback_matches()` or `expire_listings()`, so reserved produce stays reserved. This contradicts `BUSINESS_DECISIONS.md` section 8.3, and the comment in `20261211242100_buyback.sql` saying it is scheduled is wrong.
+2. **A bulk offer can be fulfilled without being accepted.** `fulfil_bulk_offer()` refuses only rejected, cancelled and fulfilled offers, so one admin can fulfil a submitted offer, which removes Luba stock. It has no own-offer check.
+3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
+4. **Mobile Money is half built.** The database side exists; there is no aggregator, callback function or deposit screen.
+5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
+6. **Cost basis for older holdings is undecided**, and `set_opening_cost()` has no screen.
+7. **Staging, UAT and security review are not evidenced.**
+8. **`.env.example` contains the real project URL**, so RLS is the only barrier.
+9. **No explicit rate limiting** for sign-in, quotes or referral claims.
+10. **The first download is still 959 kB (278 kB gzip)** after splitting out staff screens.
+11. **Settings have no screen** beyond the referral bonus.
+12. **Functions with no screen:** the Mobile Money ones, the expiry runners, `withdraw_listing_offer`, `cancel_role_change`, `update_farmer`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status`, `post_exceptional_loss`, `record_manual_commercial_sale`, `cancel_farmer_obligation` and `recover_consignment_advance`.
+13. **Referral earnings are a calculation only.**
+14. **A notification stuck in `sending` is re-claimed every 10 minutes** without checking the attempt limit.
+15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists screens without direct tests.
 
-*Resolved since the last analysis:* there is now an auditor portal (the old gap 10), and investors are told about price changes (part of the old gap 1).
+*Closed since the previous analysis:* route-level code splitting; a CI build that omitted most of the app; browser prompts that acted even when dismissed (two write-off prompts remain and handle dismissal); duplicate notifications when recording a send failed; a silent staff-activation failure; hidden provisioning errors; Approve offered to the requester on payouts, disbursements and outright credit.
 
 ## 7. Code quality assessment
 
@@ -186,10 +194,11 @@ Staff see only the screens for their work (no Home, Market or Wallet), and `NotF
 - **Type safety: high.** Strict TypeScript and shared `types.ts`; casts only at the Supabase boundary.
 - **Validation: dual-layer.** The client mirrors database rules as a convenience; the database is the authority.
 - **Tests: broad.** The SQL suite covers permissions, idempotency, failure paths and conservation of money and stock, and each new rule has a test file. Vitest covers routing, role guards, forms and helpers.
-- **Minor nits (checked at `39caa2a`):**
+- **Minor nits (checked at `196e46e`):**
   - `Prices.tsx` toggles `commodities.is_active` with a direct `update()` from the client, the one place configuration bypasses an RPC.
   - Wallet's `canWithdraw` compares the balance with the fee only; the server enforces the real limits, so this only affects button state.
   - `20261211242100_buyback.sql` describes its expiry function as scheduled when it is not (gap 1).
+  - `Hub.tsx` is still about 590 lines.
 
 ## 8. Proposal promises vs. current implementation
 
@@ -204,47 +213,26 @@ Staff see only the screens for their work (no Home, Market or Wallet), and `NotF
 | User and KYC management | ✅ KYC review, plus account status and restrictions with history |
 | Selling back and investor-to-investor trading | ⚠️ Built and wallet-funded; expiry is not scheduled, and a buyer cannot withdraw an offer on screen |
 | Notifications (email and SMS) | ⚠️ Queued, scheduled and retried, now including a price alert to every investor; email wired, SMS by webhook only; nothing verified live; no opt-out |
-| Reports and analytics | ⚠️ Nine reports with CSV (inventory, revenue, trade volume, KYC audit trail, transaction log, stock movements, farmer settlements, notification dispatch, bulk offers) plus an executive summary; no generated PDF, no management dashboard, no investor P&L or reconciliation reports |
+| Reports and analytics | ⚠️ Nine report tabs with CSV plus an admin overview; no generated PDF, investor P&L or reconciliation reports |
 | Auditor read-only views | ✅ `/auditor` shows the same reports read-only; CSV only |
 | Farmer login | ⚠️ A `/farmer` page shows deliveries, what is owed and payments; farmers still need an account linked by staff |
-| Farmer settlement | ⚠️ Request, different-admin approval and recorded payout, with an SMS to the farmer; the money is sent by hand |
+| Farmer settlement | ⚠️ Payouts, advances, credit and adjustments with a second admin where money is requested; statements; money is sent by hand |
 | Mobile Money deposits and payouts | ⚠️ Deposit intents, matching and an exception queue in the database; no aggregator, callback function or screens; payouts by hand |
 | Marketing agent (refer and earn) | ⚠️ Code, attribution, agent screen and admin screen; earnings are a calculated figure with a default bonus of 0, nothing is paid |
-| Bulk buyer (bulk offers) | ⚠️ Offer, admin decision and status; no negotiated price, margin check, reservation or settlement |
+| Bulk buyer (bulk offers) | ⚠️ Offer, negotiation thread, decision and fulfilment with stock allocation; no money moves and no margin check (gap 2) |
 | Public website | ✅ Landing page with a live price board and admin-editable content (not in the proposal tables, built anyway) |
 | 2FA and "end-to-end encryption" | ⚠️ Email OTP, RLS and private buckets; no TOTP |
 | Real-time sync across modules | ⚠️ Single-transaction RPCs keep data consistent; the UI is reload-based |
 
-**Reading:** everything money- and stock-critical in the proposal is built, and so is most of the growth layer the earlier analysis called missing: buy-back, the marketplace, hub transfers, referrals, bulk offers and the auditor portal. What is left falls in three groups. First, work outside the repository: an SMS aggregator, a Mobile Money aggregator, staging, UAT and a security review. Second, the screens and schedules that finish what is already in the database: scheduled expiry, the deposit screens, a settings screen. Third, business decisions that the code has got ahead of: referral payment, how bulk offers turn into a sale, and how often investors want price alerts.
+**Reading:** the money and stock core of the proposal is built, along with most of the growth and procurement layers. What remains is provider integration and go-live evidence, a few missing schedules and screens, and business decisions the code has got ahead of.
 
-**Tests (verified passing at `39caa2a`, run for this analysis):**
-- SQL: 34 files, 815 checks, applied to a fresh database of all 50 migrations (`python supabase/tests/run.py`).
-- Frontend: lint clean; Vitest 15 files, 132 tests; `npm run build` succeeds (544 kB, 168 kB gzip).
-- SQL `01`–`04`: ledger, withdrawals, payout destinations, trading.
-- `05`, `06`, `08`, `09`: notifications, price-window alerts, schedules, collection and trade messages.
-- `07`, `11`, `14`: storage loss and cost basis, monthly statement, uncosted holdings.
-- `10`: platform settings lockdown.
-- `12`, `13`, `15`, `16`, `19`: farmer payee, prices, payout amounts, payouts, farmer notifications.
-- `17`, `18`: account status and restrictions, admin reports.
-- `20`, `21`: role maker-checker, last-admin guard.
-- `22`, `23`: buy-back and marketplace.
-- `24_data_api_grants`, `25`: explicit grants, including `service_role` function grants.
-- `24_momo_deposits`: Mobile Money deposit intents and the exception queue.
-- `26`, `27`: public price board and website content.
-- `28`: price-change notifications.
-- `29`: referrals, bulk offers and the auditor exports.
-- `30`: summary, stock-movement and farmer-settlement reports.
-- `31`, `32`, `33`: hub transfers, staff do not trade, and the three review gaps.
+**Tests (run 15 December 2026):** lint clean; Vitest 24 files, 208 tests, including Edge Functions; SQL 37 files, 855 checks against all 70 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
 
 ## 9. Summary verdict
 
-A disciplined Phase 1 platform that has grown a second layer quickly. The ledger-first, integer-only, idempotent, RLS-enforced design is still followed closely in SQL and TypeScript, and the places where one person could do too much each need a second person or a guard: withdrawals, farmer payouts, role grants, transfer write-offs, bulk offers, the last admin and platform settings. The newest work (transfers, staff-do-not-trade, the review gaps) came with tests in the same change.
-
-The highest-value next steps, in order:
-1. **Schedule buy-back and listing expiry** (a pg_cron job each, in one small migration with a test), and correct the migration comment. This is the only item where code and an agreed rule disagree today.
-2. **Choose and verify the delivery and payment providers:** an SMS aggregator behind the webhook, and a Mobile Money aggregator with a verified callback function, then build the investor deposit screen and the admin unmatched-deposit queue the database is waiting for.
-3. **Decide how investors are told about prices:** keep one message per commodity, batch per window, or let investors choose. Decide whether prices stay a human action.
-4. **Record the business decisions the code assumed:** referral bonus and when it is paid, and what an accepted bulk offer leads to.
-5. **Decide the cost basis of pre-existing holdings** and the `cost_release_policy` to run at launch, and give admins a settings screen.
-6. **Staging, UAT and a security review**, including RLS tested with each role.
-7. **Route-level code splitting** to clear the bundle warning.
+The ledger-first, integer-only, RLS-enforced design still holds, and the handover work has made the front end easier to change. In order of value:
+1. Require acceptance before a bulk offer can be fulfilled (gap 2).
+2. Schedule buy-back and listing expiry (gap 1).
+3. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
+4. Staging, UAT and a security review with each role.
+5. Record the open business decisions and add a settings screen.

@@ -91,6 +91,38 @@ npx --yes supabase@2.114.0 db push
 | `20261211242200_marketplace` | Investor-to-investor selling: `marketplace_listings` + `listing_offers`, the seller sets the price and the buyer may offer less, both parties must hold the commodity at the same hub, money and ownership move together on acceptance, and a 1% fee falls on the buyer so the seller receives the price in full |
 | `20261211242300_explicit_data_api_grants` | States the Data API privileges outright: `anon` gets nothing, `authenticated` gets SELECT (rows still gated by RLS) and writes only on commodities, hubs and hub_managers, `service_role` gets the standard four. Needed because Supabase no longer grants new tables to these roles by default |
 | `20261211242400_service_role_function_grants` | `service_role` can run the four functions the Edge Functions call (`claim_notifications`, `mark_notification_sent` / `_failed`, `check_price_publication`); they were only callable through Supabase's old default function grant |
+| `20261211242500_momo_deposit_intents` | A deposit starts as an intent with a reference; a provider callback is matched to it idempotently; unmatched, duplicate, late and wrong-amount money goes to an exception queue an admin works by hand |
+| `20261211242600_momo_deposit_fixes` | Grants, matching fixes and the `luba-momo-deposit-expiry` job (every 5 minutes) for the migration above |
+| `20261212120000_public_price_board` | `public_price_board()`: investor buy and sell prices for the landing page, the only price data `anon` can read |
+| `20261212130000_website_content` | One-row `site_content`; admins edit the landing page through `save_site_content()`, visitors read it through `public_site_content()` |
+| `20261212140000_marketing_referrals` | Agent referral codes and sign-up attribution. "Earnings" are activated (KYC-approved) referrals times `referral_bonus_ugx` (default 0) and are calculated for display only; no ledger entry is made |
+| `20261212150000_bulk_buyer_offers` | A bulk buyer submits a quantity and a price per kg; an admin moves it to under review, accepted or rejected (a note is required to decide); the buyer can cancel. Acceptance is a record: no stock is reserved and no money moves |
+| `20261212160000_auditor_exports` | Read-only `report_transaction_log`, `report_notification_dispatch` and `report_bulk_offers` for admins and auditors |
+| `20261212170000_price_change_notifications` | Every price publication queues one SMS and one email per active investor, idempotent per price and recipient |
+| `20261212201108_reports_summary_movements` | Read-only `report_stock_movements`, `report_farmer_settlements` and `report_executive_summary` |
+| `20261212203000_hub_transfers` | Inter-hub transfers: request, approve, dispatch, receive with partial receipt, close a shortfall as a discrepancy. In-transit stock is unsellable. Luba-owned stock only |
+| `20261212210000_staff_do_not_trade` | Admins, hub managers and auditors cannot buy, sell, list, offer, ask for a buy-back or deposit, and cannot hold investor, corporate investor or bulk buyer roles; nobody becomes staff while money or produce is left in their account |
+| `20261213100000_close_review_gaps` | A referral code can be claimed only by a new account (under 48 hours old, KYC not approved); an admin cannot decide their own bulk offer; writing off in-transit stock needs a proposal by one admin and a confirmation by a different one |
+| `20261213123917_staff_invites` | Staff accounts are invited by one admin and approved by another; no self sign-up for staff |
+| `20261213140000_fix_list_staff_invites` | Fixes an ambiguous column in `list_staff_invites()` |
+| `20261213170000_farmer_procurement_settlement` | Outright credit, consignment advances, obligation payments and advance recovery |
+| `20261213173000_farmer_obligation_cancel_and_self` | Cancelling an obligation (reversing its ledger entry); a farmer can read their own |
+| `20261213180000_farmer_disbursement_approval` | Advances and obligation payments need a second admin |
+| `20261213183000_farmer_settlement_statement` | Farmer settlement statement with timeline lines |
+| `20261213190000_stocktake_reconciliation` | Stocktake sessions per hub: count, submit, approve, cancel |
+| `20261213193000_quality_management` | Lot quality inspections and recorded stock loss |
+| `20261213195000_commercial_marketplace` | Negotiated bulk-offer terms, fulfilment and commercial sale records |
+| `20261213200000_pricing_engine` | Pricing rules and `quote_commodity_price()`; investor trades still use published prices |
+| `20261213210000_stocktake_disposition_workflow` | Stocktake variances need a disposition reason |
+| `20261213220000_bulk_offer_thread` | Bulk offer negotiation messages and counters |
+| `20261213230000_commercial_sale_stock_linkage` | Commercial sales of Luba stock remove it from hub inventory, oldest first |
+| `20261213240000_outright_credit_maker_checker` | Outright credit needs a second admin |
+| `20261213250000_purchase_agreement_terms` | Purchase agreement terms captured on delivery lots |
+| `20261213260000_farmer_settlement_adjustments` | Commissions, charges, deductions and credits on a farmer account |
+| `20261213270000_farmer_settlement_breakdown` | Adjustment breakdown on the settlement statement |
+| `20261213280000_buyout_commission_rule` | Commission or charge applied in the same transaction as a consignment buy-out |
+| `20261213290000_drop_old_receive_delivery_overload` | Removes the superseded `receive_delivery` signature |
+| `20261215090000_list_requester_ids` | Payout and outright-credit lists return the requester id so the screen can disable self-approval |
 
 Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted. The **Hub** screen shows consignment produce still owed to each farmer, per lot, and lets a manager agree or change the price. **Admin → Farmers** is the payout queue: what is owed to each farmer, buying produce out of consignment, requests waiting for a second admin, payouts to record as sent, and what has already been paid. **My produce** (`/farmer`) is the farmer's own page — deliveries, what is owed, what is on its way, and every payment with the reference to quote; a farmer who is not staff sees this instead of the investor tabs. **Statement** turns a month into a printable document (money, produce, and where things stood at month end); `print.css` strips the navigation and on-screen controls so it prints as a one-page record. **Admin → Users** searches accounts and applies or lifts a status or restrictions (reason required, history shown); an investor whose account is limited sees a notice on every screen that says what is limited but not why. **Admin → Reports** has Inventory, Revenue, Stock movements, Farmer settlements, Executive summary, KYC audit trail, Transaction log, Notifications and Bulk offers, each with a CSV download that neutralises spreadsheet formulas.
 
