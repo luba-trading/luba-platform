@@ -1,3 +1,4 @@
+import { usePrompt } from '../../components/usePrompt'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
@@ -55,6 +56,7 @@ const who = (r: RoleChangeRequest) => r.user_name || r.user_email || 'Unknown us
  * worse than no button.
  */
 export default function RoleRequests() {
+  const { ask, promptDialog } = usePrompt()
   const [requests, setRequests] = useState<RoleChangeRequest[]>([])
   const [users, setUsers] = useState<AdminUser[]>([])
   const [invites, setInvites] = useState<StaffInvite[]>([])
@@ -88,7 +90,9 @@ export default function RoleRequests() {
   const decidedInvites = invites.filter((i) => i.status !== 'pending').slice(0, 10)
 
   const revokeInvite = async (invite: StaffInvite) => {
-    const reason = window.prompt('Revoke reason (optional):', '') ?? ''
+    const v = await ask('Revoke this invite?', 'Revoke', [{ name: 'reason', label: 'Reason (optional)' }])
+    if (!v) return
+    const reason = v.reason
     const { error: e } = await supabase.rpc('revoke_staff_invite', { _invite_id: invite.id, _reason: reason || null })
     if (e) { setError(e.message); return }
     void reload()
@@ -276,6 +280,7 @@ export default function RoleRequests() {
       {approvingInvite && (
         <ApproveInviteDialog invite={approvingInvite} onClose={() => setApprovingInvite(null)} onDone={() => { setApprovingInvite(null); void reload() }} />
       )}
+      {promptDialog}
     </Stack>
   )
 }

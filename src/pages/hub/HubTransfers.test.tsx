@@ -59,4 +59,16 @@ describe('hub transfers', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Dispatch' }))
     expect(db.act).toHaveBeenCalledWith('dispatch_hub_transfer', { _transfer_id: 't1' })
   })
+  it('does nothing when the person backs out of cancelling', async () => {
+    await show(true, 'requested')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(db.act).not.toHaveBeenCalled()
+  })
+  it('cancels once confirmed', async () => {
+    await show(true, 'requested')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel transfer' }))
+    expect(db.act).toHaveBeenCalledWith('cancel_hub_transfer', { _transfer_id: 't1', _reason: null })
+  })
 })

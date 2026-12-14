@@ -1,3 +1,4 @@
+import { usePrompt } from '../../components/usePrompt'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { supabase } from '../../lib/supabase'
@@ -55,6 +56,7 @@ const statusChip: Record<FarmerPayout['status'], { label: string; color: 'warnin
  * truth and not a convenience.
  */
 export default function FarmerPayouts() {
+  const { ask, promptDialog } = usePrompt()
   const { session } = useAuth()
   const me = session?.user.id
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
@@ -92,6 +94,29 @@ export default function FarmerPayouts() {
     void loadAll().then((d) => { if (active) apply(d) })
     return () => { active = false }
   }, [])
+
+  const requestCredit = async () => {
+    const { data, error: loadError } = await supabase.from('stock_lots')
+      .select('id, lot_code, accepted_grams, hubs(name)')
+      .eq('arrangement', 'outright').not('farmer_id', 'is', null).not('farmer_price_per_kg_ugx', 'is', null)
+      .order('lot_code', { ascending: false }).limit(200)
+    if (loadError) return setError(loadError.message)
+    const lots = (data ?? []) as unknown as { id: string; lot_code: string; accepted_grams: number; hubs: { name: string } | null }[]
+    if (lots.length === 0) return setError('There are no priced outright lots to record credit for.')
+    const v = await ask('Request outright credit', 'Send for approval', [
+      { name: 'lot', label: 'Lot', required: true,
+        options: lots.map((l) => ({ value: l.id, label: `${l.lot_code} · ${l.hubs?.name ?? ''} · ${l.accepted_grams / 1000} kg` })) },
+      { name: 'due', label: 'Due date (optional)', type: 'date' },
+      { name: 'ref', label: 'Reference (optional)' },
+    ])
+    if (!v) return
+    const { error: e } = await supabase.rpc('request_outright_credit', {
+      _lot_id: v.lot, _due_date: v.due || null, _note: 'Requested from admin payouts', _reference: v.ref || null,
+    })
+    if (e) return setError(e.message)
+    setError(null)
+    void reload()
+  }
 
   const open = payouts.filter((p) => p.status === 'requested' || p.status === 'approved')
   const closed = payouts.filter((p) => p.status === 'paid' || p.status === 'cancelled').slice(0, 20)
@@ -316,7 +341,7 @@ export default function FarmerPayouts() {
           </Box>
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" onClick={() => setShowAdvance(true)} disabled={totals.length === 0}>Request advance</Button>
-            <Button variant="outlined" onClick={() => { const id = window.prompt('Outright lot ID (UUID) to request credit terms for:'); if(!id) return; const due=window.prompt('Due date (YYYY-MM-DD, optional):','') ?? ''; const ref=window.prompt('Reference (optional):','') ?? ''; void (async()=>{ const {error}=await supabase.rpc('request_outright_credit',{_lot_id:id.trim(), _due_date: due.trim()||null, _note:'Requested from admin payouts', _reference: ref.trim()||null}); if(error) setError(error.message); else { setError(null); void reload(); } })(); }}>Request outright credit</Button>
+            <Button variant="outlined" onClick={() => void requestCredit()}>Request outright credit</Button>
             <Button variant="outlined" onClick={() => setShowAdjustment(true)} disabled={totals.length === 0}>Record adjustment</Button>
           </Stack>
         </Stack>
@@ -403,6 +428,7 @@ export default function FarmerPayouts() {
           onClose={() => setRequestingObPay(null)}
           onDone={() => { setRequestingObPay(null); void reload() }} />
       )}
+      {promptDialog}
     </Stack>
   )
 }

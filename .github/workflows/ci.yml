@@ -55,6 +55,10 @@ jobs:
       # `npm run build` is `tsc -b && vite build`: typecheck first, then bundle.
       - name: Typecheck and build
         run: npm run build
+        # Placeholders: without them the bundler drops the code that needs Supabase.
+        env:
+          VITE_SUPABASE_URL: https://ci.invalid
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
 
   demo-smoke:
     name: Demo screens render real data

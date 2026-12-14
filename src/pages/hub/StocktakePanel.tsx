@@ -1,3 +1,4 @@
+import { usePrompt } from '../../components/usePrompt'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
@@ -190,6 +191,7 @@ function CreateStocktakeDialog({ hub, onClose, onDone }: { hub: Hub; onClose: ()
 }
 
 function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: StocktakeSession; isAdmin: boolean; onClose: () => void }) {
+  const { ask, promptDialog } = usePrompt()
   const [lines, setLines] = useState<StocktakeLine[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -268,13 +270,16 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
   }
 
   const submitSession = () => void run('submit', 'submitted', () => supabase.rpc('submit_stocktake_session', { _session_id: session.id }))
-  const approveSession = () => {
-    const note = window.prompt('Approval note (optional):', '') ?? ''
+  const approveSession = async () => {
+    const v = await ask('Approve this stocktake?', 'Approve', [{ name: 'note', label: 'Approval note (optional)' }])
+    if (!v) return
+    const note = v.note
     void run('approve', 'approved', () => supabase.rpc('approve_stocktake_session', { _session_id: session.id, _note: note || null }))
   }
-  const cancelSession = () => {
-    const reason = window.prompt('Reason for cancelling this stocktake:')
-    if (!reason) return
+  const cancelSession = async () => {
+    const v = await ask('Cancel this stocktake?', 'Cancel stocktake', [{ name: 'reason', label: 'Reason for cancelling', required: true }])
+    if (!v) return
+    const reason = v.reason
     void run('cancel', 'cancelled', () => supabase.rpc('cancel_stocktake_session', { _session_id: session.id, _reason: reason }))
   }
 
@@ -373,6 +378,7 @@ function StocktakeSessionDialog({ session, isAdmin, onClose }: { session: Stockt
         {canApprove && <Button variant="contained" onClick={approveSession} disabled={!!busy}>Approve & post adjustments</Button>}
         <Button onClick={onClose} disabled={!!busy}>Close</Button>
       </DialogActions>
+      {promptDialog}
     </Dialog>
   )
 }
