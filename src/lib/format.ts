@@ -14,6 +14,20 @@ export const kgToGrams = (kg: number) => Math.round(kg * 1000)
 /** Value of a holding at a per-kg price, rounded down (what a sale would pay before fees). */
 export const valueOf = (grams: number, pricePerKg: number) => Math.floor((grams * pricePerKg) / 1000)
 
+/**
+ * Value of a quantity at a per-kg price, rounded to the nearest shilling. Mirrors
+ * `(_grams * _price_per_kg + 500) / 1000` in `make_listing_offer`, which the marketplace
+ * uses instead of the round-down `valueOf`.
+ */
+export const valueOfNearest = (grams: number, pricePerKg: number) => Math.floor((grams * pricePerKg + 500) / 1000)
+
+/**
+ * Luba's fee on a gross amount, in whole shillings, for a fee in basis points. Mirrors
+ * `(_gross * marketplace_fee_bps + 5000) / 10000` in `make_listing_offer`. The server is the
+ * authority; this only previews what it will charge.
+ */
+export const feeFromBps = (gross: number, bps: number) => Math.floor((gross * bps + 5000) / 10000)
+
 /** "256772123456" → "0772 123 456" */
 export const formatMsisdn = (msisdn: string | null | undefined) =>
   msisdn && /^2567\d{8}$/.test(msisdn) ? `0${msisdn.slice(3, 6)} ${msisdn.slice(6, 9)} ${msisdn.slice(9)}` : msisdn ?? ''

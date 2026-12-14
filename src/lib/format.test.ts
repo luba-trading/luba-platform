@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formatKg, formatMsisdn, formatUGX, kgToGrams, parseAmount, parseKgToGrams, valueOf,
-  withdrawalDestination,
+  feeFromBps, formatKg, formatMsisdn, formatUGX, kgToGrams, parseAmount, parseKgToGrams, valueOf,
+  valueOfNearest, withdrawalDestination,
 } from './format'
 
 describe('parseAmount', () => {
@@ -97,5 +97,22 @@ describe('withdrawalDestination', () => {
     expect(withdrawalDestination({
       ...blank, method: 'bank', bank_name: 'Stanbic', bank_account_name: 'A Farmer', bank_account_number: '9030001',
     })).toBe('Stanbic · A Farmer · 9030001')
+  })
+})
+
+describe('marketplace previews mirror make_listing_offer', () => {
+  it('rounds the gross to the nearest shilling, where valueOf rounds down', () => {
+    // 1,500 g at UGX 1,001/kg = 1,501.5: the server pays 1,502, valueOf says 1,501.
+    expect(valueOfNearest(1500, 1001)).toBe(1502)
+    expect(valueOf(1500, 1001)).toBe(1501)
+    expect(valueOfNearest(50000, 1800)).toBe(90000)
+  })
+
+  it('takes the fee in basis points, rounding half up', () => {
+    expect(feeFromBps(90000, 100)).toBe(900)   // the default 1%
+    expect(feeFromBps(90000, 250)).toBe(2250)  // follows a changed setting
+    expect(feeFromBps(150, 100)).toBe(2)       // 1.5 rounds up
+    expect(feeFromBps(149, 100)).toBe(1)
+    expect(feeFromBps(12345, 0)).toBe(0)       // fee switched off
   })
 })

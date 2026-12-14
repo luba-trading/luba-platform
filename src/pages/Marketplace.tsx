@@ -6,7 +6,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { dateOnly, formatKg, formatUGX, kgToGrams, valueOf } from '../lib/format'
+import { dateOnly, feeFromBps, formatKg, formatUGX, kgToGrams, valueOf, valueOfNearest } from '../lib/format'
 import { brand } from '../theme'
 import type { MarketListing, MyListing, MyOffer } from '../lib/types'
 
@@ -341,11 +341,24 @@ function OfferDialog({ listing, onClose, onDone }: {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Luba's fee comes from platform_settings, so the preview follows what the server will charge.
+  // null while loading or if it cannot be read: the dialog then says so instead of guessing.
+  const [feeBps, setFeeBps] = useState<number | null>(null)
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const { data } = await supabase.from('platform_settings').select('marketplace_fee_bps').limit(1).maybeSingle()
+      const bps = (data as { marketplace_fee_bps: number | null } | null)?.marketplace_fee_bps
+      if (live && typeof bps === 'number') setFeeBps(bps)
+    })()
+    return () => { live = false }
+  }, [])
 
   const grams = kgToGrams(Number(kg.replace(/,/g, '')))
   const perKg = Math.round(Number(price.replace(/,/g, '')))
-  const gross = Number.isFinite(grams) && Number.isFinite(perKg) ? valueOf(grams, perKg) : 0
-  const fee = Math.round((gross * 0.01))
+  const gross = Number.isFinite(grams) && Number.isFinite(perKg) ? valueOfNearest(grams, perKg) : 0
+  const fee = feeBps === null ? null : feeFromBps(gross, feeBps)
   const problem =
     !Number.isFinite(grams) || grams <= 0 ? 'Enter a quantity in kg.'
     : grams > listing.grams ? `That is ${formatKg(listing.grams)} in total.`
@@ -387,8 +400,10 @@ function OfferDialog({ listing, onClose, onDone }: {
             multiline minRows={2}
           />
           <Alert severity="info">
-            You pay {formatUGX(gross + fee)}: {formatUGX(gross)} to the seller and {formatUGX(fee)} to Luba.
-            The money leaves your wallet when they accept, so it has to be there then.
+            {fee === null
+              ? `You pay ${formatUGX(gross)} to the seller, plus Luba's fee.`
+              : `You pay ${formatUGX(gross + fee)}: ${formatUGX(gross)} to the seller and ${formatUGX(fee)} to Luba.`}
+            {' '}The money leaves your wallet when they accept, so it has to be there then.
           </Alert>
         </Stack>
       </DialogContent>

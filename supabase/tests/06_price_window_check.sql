@@ -7,8 +7,12 @@ select tests.make_user(3, 'platform_admin');                      -- email + pho
 select tests.make_user(4);                                        -- investor: never alerted
 update public.profiles set phone = '256772000003' where id = tests.uid(3);
 
-insert into public.commodities (code, name, is_active) values
-  ('MAIZE', 'Maize', true), ('BEANS', 'Beans', true), ('RICE', 'Rice', false);
+-- created_at is pinned: the check only counts commodities that existed at the slot time, so
+-- defaulting to now() makes this test depend on the day it is run.
+insert into public.commodities (code, name, is_active, created_at) values
+  ('MAIZE', 'Maize', true, '2026-12-01 00:00:00+03'),
+  ('BEANS', 'Beans', true, '2026-12-01 00:00:00+03'),
+  ('RICE',  'Rice',  false, '2026-12-01 00:00:00+03');
 select id as maize from public.commodities where code = 'MAIZE' \gset
 select id as beans from public.commodities where code = 'BEANS' \gset
 

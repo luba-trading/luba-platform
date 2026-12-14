@@ -111,6 +111,7 @@ export const journalLines = [
 export const platformSettings = {
   withdrawals_enabled: true, withdrawal_fee_ugx: 2000, withdrawal_min_ugx: 5000,
   withdrawal_max_ugx: 5000000, payout_destination_cooldown_hours: 24, payout_destination_max: 2,
+  marketplace_fee_bps: 100,
 }
 
 export const payoutDestinations = [
