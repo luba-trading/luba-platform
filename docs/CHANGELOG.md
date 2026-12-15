@@ -23,6 +23,7 @@
 - Outright credit is requested by picking a lot, not typing its ID.
 
 **Added**
+- **Agreement terms** admin screen (Platform group) to add, rename, reorder, retire and restore the dropdown options on the Receive delivery form. Hub managers pick payment, quality and delivery terms from those options; a credit payment option raises the credit request with the delivery.
 - Tests for Withdrawals, Deposits, FarmerPayouts, Reports, hub transfers and the three Edge Functions.
 - `docs/HANDOVER.md`.
 
