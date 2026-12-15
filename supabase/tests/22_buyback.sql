@@ -1,6 +1,9 @@
 -- Buying produce back from an investor: funded now, or conditional with a
 -- deadline that is really a deadline.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2);                       -- the investor
@@ -19,7 +22,7 @@ select id as hub2 from public.hubs where code = 'MBL' \gset
 select public.publish_price(:'maize'::uuid, 1050, 1000, null, null);
 -- Stock for the investors to buy: 1,000 kg on the platform's books.
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  1000000, 0, 0, null, 'A', null, null, 'po-1');
+  1000000, 0, 0, null, 'A', null, null, 'po-1', _payment_term_id => :'fixture_cash_term'::uuid);
 select tests.act_super();
 
 -- Investor 2 buys 200 kg at 1,000/kg.
@@ -248,7 +251,7 @@ select tests.act_as(2);
 -- Stock for the fee case, delivered as the admin — receiving is a hub role, and
 -- being signed in as the superuser is not the same as being staff.
 select tests.act_as(1);
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, null, 'A', null, null, 'po-2');
+select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, null, 'A', null, null, 'po-2', _payment_term_id => :'fixture_cash_term'::uuid);
 select tests.act_as(2);
 select (public.create_trade_quote('buy', :'maize'::uuid, :'hub'::uuid, 100000)).id as q2 \gset
 select public.execute_trade_quote(:'q2'::uuid);

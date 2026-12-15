@@ -3,6 +3,9 @@
 -- releases the matching investor cost, the job can never run twice for one day, and
 -- the portfolio separates cost, market value, realised and unrealised.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1); select tests.approve_kyc(1);      -- investor A
 select tests.make_user(2); select tests.approve_kyc(2);      -- investor B
@@ -22,7 +25,7 @@ select tests.act_as(4);
 select public.publish_price(:'maize'::uuid, 2000, 1500, 1000, true, 'test setup');
 select tests.act_as(5);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer F', '0772123456', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 200000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1');
+select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 200000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1', _payment_term_id => :'fixture_cash_term'::uuid);
 select tests.act_super();
 
 -- ---------------------------------------------------------------------

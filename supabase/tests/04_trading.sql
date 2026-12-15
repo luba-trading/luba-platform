@@ -1,6 +1,9 @@
 -- Trading: quotes lock the price, trades move money and stock together and never create
 -- or destroy either, retries do nothing twice, and unverified or unfunded users are stopped.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1); select tests.approve_kyc(1);          -- investor with funds
 select tests.make_user(2); select tests.approve_kyc(2);          -- investor with almost none
@@ -21,7 +24,7 @@ select tests.act_as(4);
 select public.publish_price(:'maize'::uuid, 1800, 1500, 1000, true, 'test setup');
 select tests.act_as(5);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer F', '0772123456', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1');
+select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1', _payment_term_id => :'fixture_cash_term'::uuid);
 select tests.act_super();
 select sum(grams) as stock_before from public.lot_balances \gset
 select tests.eq(:'stock_before'::bigint, 100000::bigint, 'the hub holds the delivered 100 kg');

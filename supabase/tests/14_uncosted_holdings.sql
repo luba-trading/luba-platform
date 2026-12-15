@@ -1,6 +1,9 @@
 -- Stock with no cost basis: it must not be able to stop a sale, a collection or
 -- the storage-loss run, and the platform must be able to find out it exists.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -28,7 +31,7 @@ select tests.act_super();
 -- 200 kg at the hub owned by the platform.
 select tests.act_as(2);
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  200000, 0, 0, null, 'A', null, 1500, 'stock-1')).id as lot \gset
+  200000, 0, 0, null, 'A', null, 1500, 'stock-1', _payment_term_id => :'fixture_cash_term'::uuid)).id as lot \gset
 select tests.act_super();
 
 -- Investor 4 buys normally, so they have a cost basis.

@@ -1,5 +1,8 @@
 -- Investors selling to each other: a listing, an offer, money, then ownership.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');    -- admin
 select tests.make_user(2);                      -- seller
@@ -19,7 +22,7 @@ select id as hub from public.hubs where code = 'KLA' \gset
 select id as maize from public.commodities \gset
 select public.publish_price(:'maize'::uuid, 1050, 1000, null, null);
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  2000000, 0, 0, null, 'A', null, null, 'po-1');
+  2000000, 0, 0, null, 'A', null, null, 'po-1', _payment_term_id => :'fixture_cash_term'::uuid);
 
 -- Both investors get stock at the same hub, so ownership can move without grain
 -- moving: that is the whole reason both sides need a holding there.

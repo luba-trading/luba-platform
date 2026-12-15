@@ -2,6 +2,9 @@
 -- total; revenue and volume match what the trades actually charged and moved; the KYC
 -- trail shows each decision with who made it; date ranges are checked.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1); select tests.approve_kyc(1);          -- investor
 select tests.make_user(2, 'platform_admin');
@@ -20,7 +23,7 @@ select tests.act_as(2);
 select public.publish_price(:'maize'::uuid, 1800, 1500, 1000, true, 'test setup');
 select tests.act_as(4);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer F', '0772123456', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1');
+select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1', _payment_term_id => :'fixture_cash_term'::uuid);
 
 -- Before any trade: all 100 kg is Luba's and available.
 select tests.act_as(3);

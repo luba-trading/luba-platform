@@ -1,6 +1,9 @@
 -- Inter-warehouse transfers: request -> approve -> dispatch -> receive, with maker-checker,
 -- in-transit stock reservation, and discrepancy close.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'platform_admin');      -- second admin (approver / discrepancy closer)
@@ -18,7 +21,7 @@ insert into public.hub_managers (hub_id, user_id) values (:'kla'::uuid, tests.ui
 -- Seed 100 kg at source hub (KLA) as Luba-owned outright stock.
 select tests.act_as(1);
 select public.register_farmer(gen_random_uuid(), :'kla'::uuid, 'Farmer F', '0772000001', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'kla'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'seed-delivery');
+select public.receive_delivery(gen_random_uuid(), :'kla'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'seed-delivery', _payment_term_id => :'fixture_cash_term'::uuid);
 
 select tests.act_super();
 select tests.eq(

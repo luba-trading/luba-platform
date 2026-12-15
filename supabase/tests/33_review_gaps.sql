@@ -1,6 +1,9 @@
 -- Three review gaps closed: referral codes are for sign-up, nobody decides their own bulk
 -- offer, and a transfer write-off takes two admins who did not handle the stock.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'marketing_agent');
 select tests.make_user(2);                                   -- new, KYC pending; claims, then ages
@@ -65,7 +68,7 @@ select tests.eq((select status::text from public.bulk_purchase_offers where id =
 -- ------------------------------------------------ 3. transfer write-offs take two admins
 select tests.act_as(7);
 select public.register_farmer(gen_random_uuid(), :'kla'::uuid, 'Farmer F', '0772000001', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'kla'::uuid, :'maize'::uuid, 'outright', 200000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'seed');
+select public.receive_delivery(gen_random_uuid(), :'kla'::uuid, :'maize'::uuid, 'outright', 200000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'seed', _payment_term_id => :'fixture_cash_term'::uuid);
 
 -- Transfer A: handled by the hub managers.
 select tests.act_as(5);

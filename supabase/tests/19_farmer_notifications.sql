@@ -5,6 +5,9 @@
 --   * one the hub registered, who has no account at all — only a phone number.
 -- The second is the common case, and it is the one that used to get nothing.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_consignment_term from public.agreement_term_options where field = 'payment' and arrangement = 'consignment' and label = 'Settlement after sale' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -34,9 +37,9 @@ select tests.act_super();
 update public.farmers set user_id = tests.uid(4) where id = :'f1'::uuid;
 select tests.act_as(2);
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'po-1');
+  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'po-1', _payment_term_id => :'fixture_consignment_term'::uuid);
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  80000, 0, 0, :'f2'::uuid, 'A', null, null, 'po-2');
+  80000, 0, 0, :'f2'::uuid, 'A', null, null, 'po-2', _payment_term_id => :'fixture_consignment_term'::uuid);
 select tests.act_super();
 
 select tests.act_as(1);

@@ -1,5 +1,8 @@
 -- A bulk offer can be fulfilled only once the buyer and an admin have both accepted the terms.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -15,7 +18,7 @@ select id as maize from public.commodities where code = 'MAIZE' \gset
 -- 100 kg of Luba-owned stock at Kampala.
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer A', '0772000001', 'V', 'D') as farmer \gset
-select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1')).id as lot_id \gset
+select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1', _payment_term_id => :'fixture_cash_term'::uuid)).id as lot_id \gset
 
 select tests.act_as(4);
 select public.submit_bulk_offer(gen_random_uuid(), :'maize'::uuid, :'hub'::uuid, 50000, 1500) as offer \gset

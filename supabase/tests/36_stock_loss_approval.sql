@@ -1,5 +1,8 @@
 -- A stock loss is requested by one person and approved by a different admin.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -13,7 +16,7 @@ select id as maize from public.commodities where code = 'MAIZE' \gset
 
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer A', '0772000001', 'V', 'D') as farmer \gset
-select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1')).id as lot \gset
+select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'out-1', _payment_term_id => :'fixture_cash_term'::uuid)).id as lot \gset
 create function pg_temp.avail() returns bigint language sql as
   $$ select coalesce(sum(grams), 0)::bigint from public.lot_movements where lot_id = (select id from public.stock_lots limit 1) and owner_kind = 'luba' and state = 'available' $$;
 

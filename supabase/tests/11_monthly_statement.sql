@@ -2,6 +2,9 @@
 -- at the end of that month rather than today, and an investor sees only their
 -- own statement.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 select tests.make_user(1);
 select tests.make_user(2);
@@ -73,7 +76,7 @@ insert into public.hub_managers (hub_id, user_id) select id, tests.uid(5) from p
 select tests.act_as(5);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer F', '0772123456', 'V', 'D') as farmer \gset
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  100000, 0, 0, :'farmer'::uuid, 'A', null, 700, 'statement-delivery');
+  100000, 0, 0, :'farmer'::uuid, 'A', null, 700, 'statement-delivery', _payment_term_id => :'fixture_cash_term'::uuid);
 
 select tests.act_as(1);
 select * from public.create_trade_quote('buy', :'maize'::uuid, :'hub'::uuid, 100000) \gset q_

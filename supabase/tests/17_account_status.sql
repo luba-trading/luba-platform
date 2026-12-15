@@ -3,6 +3,9 @@
 -- (including a quote given before the restriction), suspension stops everything, and an
 -- account with money or stock cannot be closed.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 update public.platform_settings set payout_destination_cooldown_hours = 0;
 
@@ -22,7 +25,7 @@ select tests.act_as(2);
 select public.publish_price(:'maize'::uuid, 1800, 1500, 1000, true, 'test setup');
 select tests.act_as(4);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer F', '0772123456', 'V', 'D') as farmer \gset
-select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1');
+select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, 'A', null, 1000, 'ref1', _payment_term_id => :'fixture_cash_term'::uuid);
 
 -- The investor buys 20 kg while the account is in good standing.
 select tests.act_as(1);

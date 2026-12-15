@@ -2,6 +2,9 @@
 -- deposit or hold the investor roles, and nobody becomes staff while they still have
 -- money or produce on the platform. Withdrawals stay open so nobody is stranded.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+
 
 update public.platform_settings set payout_destination_cooldown_hours = 0;  -- destinations usable at once
 
@@ -31,7 +34,7 @@ select tests.act_as(1);
 select public.publish_price(:'maize'::uuid, 2000, 1800, 1000, true, 'setup');
 select tests.act_as(3);
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  200000, 0, 0, null, 'A', null, 1500, 'stock-1')).id as lot \gset
+  200000, 0, 0, null, 'A', null, 1500, 'stock-1', _payment_term_id => :'fixture_cash_term'::uuid)).id as lot \gset
 select tests.act_super();
 insert into public.lot_movements
   (lot_id, movement_group, hub_id, commodity_id, owner_kind, owner_id, state, grams, movement_type, reference)

@@ -1,6 +1,10 @@
 -- Farmer payables: a consignment farmer gets an account without needing a login,
 -- the payable reports what is still owed, and nobody can read another farmer's.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+select id as fixture_consignment_term from public.agreement_term_options where field = 'payment' and arrangement = 'consignment' and label = 'Settlement after sale' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -28,7 +32,7 @@ select tests.eq(
 -- The account appears with the first consignment delivery, in the same transaction.
 select tests.act_as(2);
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'cons-1');
+  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'cons-1', _payment_term_id => :'fixture_consignment_term'::uuid);
 select tests.act_super();
 select tests.eq(
   (select count(*) from public.money_accounts where account_type = 'farmer_payable' and farmer_id = :'f1'::uuid)::int,
@@ -43,7 +47,7 @@ select tests.eq(
 -- A second delivery reuses the same account.
 select tests.act_as(2);
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  50000, 0, 0, :'f1'::uuid, 'A', null, null, 'cons-2');
+  50000, 0, 0, :'f1'::uuid, 'A', null, null, 'cons-2', _payment_term_id => :'fixture_consignment_term'::uuid);
 select tests.act_super();
 select id as lot2 from public.stock_lots where reference = 'cons-2' \gset
 
@@ -64,7 +68,7 @@ select tests.eq(
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Outright Farmer', '0772000222', 'V', 'D') as f2 \gset
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  20000, 0, 0, :'f2'::uuid, 'A', null, 1500, 'out-1');
+  20000, 0, 0, :'f2'::uuid, 'A', null, 1500, 'out-1', _payment_term_id => :'fixture_cash_term'::uuid);
 select tests.act_super();
 select tests.eq(
   (select count(*) from public.money_accounts where account_type = 'farmer_payable' and farmer_id = :'f2'::uuid)::int,
@@ -118,7 +122,7 @@ select tests.raises($$select * from public.get_farmer_payables()$$,
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Linked Farmer', '0772000333', 'V', 'D') as f3 \gset
 select public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  30000, 0, 0, :'f3'::uuid, 'A', null, null, 'cons-3');
+  30000, 0, 0, :'f3'::uuid, 'A', null, null, 'cons-3', _payment_term_id => :'fixture_consignment_term'::uuid);
 select tests.act_super();
 select id as lot3 from public.stock_lots where reference = 'cons-3' \gset
 select tests.act_as(2);

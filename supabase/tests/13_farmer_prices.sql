@@ -1,6 +1,10 @@
 -- Farmer prices: the only route to what a consignment farmer is owed, and the
 -- rules that stop it being set silently or for the wrong produce.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_cash_term from public.agreement_term_options where field = 'payment' and arrangement = 'outright' and label = 'Cash on delivery' \gset
+select id as fixture_consignment_term from public.agreement_term_options where field = 'payment' and arrangement = 'consignment' and label = 'Settlement after sale' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -18,7 +22,7 @@ insert into public.hub_managers (hub_id, user_id) values (:'hub'::uuid, tests.ui
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Price Farmer', '0772000444', 'V', 'D') as f \gset
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  80000, 0, 0, :'f'::uuid, 'A', null, null, 'priced-1')).id as lot \gset
+  80000, 0, 0, :'f'::uuid, 'A', null, null, 'priced-1', _payment_term_id => :'fixture_consignment_term'::uuid)).id as lot \gset
 select tests.act_super();
 
 -- ---------------------------------------------------------------------
@@ -34,7 +38,7 @@ select tests.raises($$update public.stock_lots set farmer_price_per_kg_ugx = 150
 -- ---------------------------------------------------------------------
 select tests.act_as(2);
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'outright',
-  20000, 0, 0, :'f'::uuid, 'A', null, 1200, 'outright-1')).id as outlot \gset
+  20000, 0, 0, :'f'::uuid, 'A', null, 1200, 'outright-1', _payment_term_id => :'fixture_cash_term'::uuid)).id as outlot \gset
 select tests.raises(format('select public.set_farmer_price(%L::uuid, 1500)', :'outlot'),
   '%Only consignment%', 'an outright purchase is already paid — there is no price to agree');
 

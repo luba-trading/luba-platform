@@ -3,6 +3,9 @@
 -- returns numeric, so an aggregate silently produced a fraction and every payout
 -- was a shilling over. These checks pin the exact figures.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_consignment_term from public.agreement_term_options where field = 'payment' and arrangement = 'consignment' and label = 'Settlement after sale' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -26,7 +29,7 @@ select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Opio Samuel', '0
 -- 100 kg exactly at a round price: the case where a fractional division shows up
 -- as one shilling rather than being hidden by rounding.
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'pay-1')).id as lot1 \gset
+  100000, 0, 0, :'f1'::uuid, 'A', null, null, 'pay-1', _payment_term_id => :'fixture_consignment_term'::uuid)).id as lot1 \gset
 select public.set_farmer_price(:'lot1'::uuid, 2000, (now() at time zone 'Africa/Kampala')::date, 'agreed');
 select tests.act_super();
 
@@ -46,7 +49,7 @@ select tests.act_super();
 -- 1,333/kg is 66,650 exactly; 33 kg at 1,333/kg is 43,989 (43,989.0 -> 43,989).
 select tests.act_as(2);
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  50000, 0, 0, :'f1'::uuid, 'A', null, null, 'pay-2')).id as lot2 \gset
+  50000, 0, 0, :'f1'::uuid, 'A', null, null, 'pay-2', _payment_term_id => :'fixture_consignment_term'::uuid)).id as lot2 \gset
 select public.set_farmer_price(:'lot2'::uuid, 1333, (now() at time zone 'Africa/Kampala')::date, 'agreed');
 select tests.eq(
   (select owed_ugx from public.list_hub_consignment_payables(:'hub'::uuid) where lot_id = :'lot2'::uuid),
@@ -63,7 +66,7 @@ select tests.eq(
 -- A holding that was partially sold is valued on what is left.
 select tests.act_as(2);
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  40000, 0, 0, :'f2'::uuid, 'A', null, null, 'pay-3')).id as lot3 \gset
+  40000, 0, 0, :'f2'::uuid, 'A', null, null, 'pay-3', _payment_term_id => :'fixture_consignment_term'::uuid)).id as lot3 \gset
 select public.set_farmer_price(:'lot3'::uuid, 1001, (now() at time zone 'Africa/Kampala')::date, 'agreed');
 select tests.act_super();
 insert into public.lot_movements

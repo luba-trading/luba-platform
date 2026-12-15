@@ -55,6 +55,14 @@ select tests.raises(format($$delete from public.agreement_term_options where id 
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Godwin', '0772909099', 'V', 'D') as farmer \gset
 
+-- Missing payment options are refused for both arrangements, even through the RPC.
+select tests.raises(format($$select public.receive_delivery(gen_random_uuid(), %L, %L, 'outright', 100000, 0, 0, %L, null, null, 3000)$$,
+  :'hub', :'beans', :'farmer'), '%Choose the payment terms%', 'outright requires payment terms');
+select tests.raises(format($$select public.receive_delivery(gen_random_uuid(), %L, %L, 'consignment', 100000, 0, 0, %L)$$,
+  :'hub', :'beans', :'farmer'), '%Choose the payment terms%', 'consignment requires payment terms');
+select tests.eq((select count(*) from public.stock_lots)::int, 0, 'a missing term creates no lot');
+
+
 -- Cash on delivery: no obligation.
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'beans'::uuid, 'outright', 500000, 0, 0, :'farmer'::uuid, null, null, 3000, null,
   null, null, null, null, null, pg_temp.opt('payment', 'outright', 'Cash on delivery'))).id as cash \gset
@@ -107,6 +115,8 @@ select (public.receive_delivery(:'rid'::uuid, :'hub'::uuid, :'beans'::uuid, 'out
   null, null, null, null, null, pg_temp.opt('payment', 'outright', 'Credit 7 days'))).id as first_try \gset
 select tests.eq((public.receive_delivery(:'rid'::uuid, :'hub'::uuid, :'beans'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, null, null, 3000, null,
   null, null, null, null, null, pg_temp.opt('payment', 'outright', 'Credit 7 days'))).id, :'first_try'::uuid, 'a retry returns the same lot');
+select tests.eq((public.receive_delivery(:'rid'::uuid, :'hub'::uuid, :'beans'::uuid, 'outright', 100000, 0, 0, :'farmer'::uuid, null, null, 3000, null)).id,
+  :'first_try'::uuid, 'a retry without terms returns the original lot without making another');
 select tests.eq((select count(*) from public.farmer_credit_requests where lot_id = :'first_try'::uuid)::int, 1, 'a retry raises no second credit request');
 
 rollback;

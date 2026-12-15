@@ -1,6 +1,9 @@
 -- Paying a farmer: the debt is created by buying the produce out of consignment,
 -- the payout cannot exceed it, three people are involved, and the money moves.
 begin;
+-- Explicit payment terms for delivery fixtures.
+select id as fixture_consignment_term from public.agreement_term_options where field = 'payment' and arrangement = 'consignment' and label = 'Settlement after sale' \gset
+
 
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
@@ -21,7 +24,7 @@ insert into public.hub_managers (hub_id, user_id) values (:'hub'::uuid, tests.ui
 select tests.act_as(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Nabirye Sarah', '0772007001', 'V', 'D') as f \gset
 select (public.receive_delivery(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid, 'consignment',
-  200000, 0, 0, :'f'::uuid, 'A', null, null, 'po-1')).id as lot \gset
+  200000, 0, 0, :'f'::uuid, 'A', null, null, 'po-1', _payment_term_id => :'fixture_consignment_term'::uuid)).id as lot \gset
 select public.set_farmer_price(:'lot'::uuid, 1500, (now() at time zone 'Africa/Kampala')::date, 'agreed');
 select tests.act_super();
 

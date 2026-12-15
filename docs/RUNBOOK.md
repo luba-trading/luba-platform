@@ -201,5 +201,6 @@ before it — see §7).
   decides what the delivery does (a credit option raises the credit request itself), so what a
   payment option does cannot be edited: retire it and add a new one. Options are never deleted,
   and "Other (specify)" cannot be retired so a delivery is never blocked.
+- **Payment terms are required for every new delivery.** If the options cannot load or none apply, receiving is blocked until the issue is resolved. Deploy the updated frontend before applying `20261215150000_require_delivery_payment_terms`, and verify both arrangements on staging. Older clients that omit payment terms cannot record new deliveries after the migration; existing lots are not changed.
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.

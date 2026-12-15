@@ -162,6 +162,12 @@ function createDemoClient() {
 
     rpc: (name: string, args: Record<string, unknown> = {}) => {
       switch (name) {
+        case 'list_agreement_term_options':
+          return ok([
+            { id: 'demo-cash', field: 'payment', arrangement: 'outright', commodity_id: null, label: 'Cash on delivery', settlement: 'immediate', credit_days: null, is_other: false, is_active: true, sort_order: 10 },
+            { id: 'demo-credit', field: 'payment', arrangement: 'outright', commodity_id: null, label: 'Credit 30 days', settlement: 'credit', credit_days: 30, is_other: false, is_active: true, sort_order: 20 },
+            { id: 'demo-after-sale', field: 'payment', arrangement: 'consignment', commodity_id: null, label: 'Settlement after sale', settlement: 'after_sale', credit_days: null, is_other: false, is_active: true, sort_order: 10 },
+          ])
         case 'public_site_content':
           return { data: { content: {}, commodities: [] }, error: null }
         // Demo figures only.

@@ -19,6 +19,7 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [commodityId, setCommodityId] = useState(commodities[0]?.id ?? '')
   const [arrangement, setArrangement] = useState<SupplyArrangement>('outright')
   const [options, setOptions] = useState<AgreementTermOption[]>([])
+  const [optionsLoaded, setOptionsLoaded] = useState(false)
   const [optionsError, setOptionsError] = useState<string | null>(null)
   const [paymentTermId, setPaymentTermId] = useState('')
   const [paymentOther, setPaymentOther] = useState('')
@@ -51,11 +52,12 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
     return () => { active = false }
   }, [])
 
-  // The agreement dropdowns. The list is managed by admins; a failure here must not block the delivery.
+  // Payment terms are required; a failed option lookup must block new deliveries.
   useEffect(() => {
     let active = true
     void supabase.rpc('list_agreement_term_options').then(({ data, error: e }) => {
       if (!active) return
+      setOptionsLoaded(true)
       if (e) setOptionsError(e.message)
       else setOptions((data ?? []) as AgreementTermOption[])
     })
@@ -95,6 +97,7 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const otherPayOutright = !!payOpt?.is_other && arrangement === 'outright'
 
   const ready = !!commodityId && !badQty && total > 0 && !badPrice
+    && !!payOpt
     && (!payOpt?.is_other || paymentOther.trim() !== '')
     && (!otherPayOutright || otherSettlement !== '')
     && (!qualityOpt?.is_other || qualityOther.trim() !== '')
@@ -215,13 +218,16 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
             )}
             {quoteHint && arrangement === 'outright' && <Alert severity="info">{quoteHint}</Alert>}
 
-            <Typography variant="subtitle2">Purchase agreement / terms (optional)</Typography>
+            <Typography variant="subtitle2">Purchase agreement / terms</Typography>
             {optionsError && (
-              <Alert severity="warning">The list of agreement terms could not be loaded ({optionsError}). You can still record the delivery without them.</Alert>
+              <Alert severity="error">Payment terms could not be loaded ({optionsError}). A delivery cannot be recorded until they are available. Close and reopen this form to retry, or contact an administrator.</Alert>
+            )}
+            {!optionsError && optionsLoaded && payOptions.length === 0 && (
+              <Alert severity="error">No payment terms are available for this arrangement. Ask an administrator to configure them.</Alert>
             )}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
               <TextField label="Agreement reference" value={agreementReference} onChange={(e) => setAgreementReference(e.target.value)} sx={{ flex: 1 }} />
-              <TermField label="Payment terms" options={payOptions} value={payOpt?.id ?? ''} onChange={setPaymentTermId}
+              <TermField required label="Payment terms" options={payOptions} value={payOpt?.id ?? ''} onChange={setPaymentTermId}
                 otherText={paymentOther} onOtherText={setPaymentOther} otherLabel="Describe the payment terms" />
             </Stack>
             {otherPayOutright && (
@@ -277,16 +283,16 @@ function termText(o: AgreementTermOption, other: string): string {
 }
 
 /** A dropdown of admin-managed options; "Other (specify)" reveals a text box so nobody is blocked mid-delivery. */
-function TermField({ label, options, value, onChange, otherText, onOtherText, otherLabel }: {
+function TermField({ label, options, value, onChange, otherText, onOtherText, otherLabel, required = false }: {
   label: string; options: AgreementTermOption[]; value: string; onChange: (id: string) => void
-  otherText: string; onOtherText: (t: string) => void; otherLabel: string
+  otherText: string; onOtherText: (t: string) => void; otherLabel: string; required?: boolean
 }) {
   const chosen = options.find((o) => o.id === value)
   return (
     <Stack spacing={1.5} sx={{ flex: 1 }}>
-      <TextField select label={label} value={value} onChange={(e) => onChange(e.target.value)}
+      <TextField select label={label} value={value} required={required} onChange={(e) => onChange(e.target.value)}
         disabled={options.length === 0}>
-        <MenuItem value=""><em>Not specified</em></MenuItem>
+        <MenuItem value=""><em>{required ? 'Choose payment terms' : 'Not specified'}</em></MenuItem>
         {options.map((o) => <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>)}
       </TextField>
       {chosen?.is_other && (
