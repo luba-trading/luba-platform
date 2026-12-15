@@ -81,7 +81,7 @@ select tests.raises(format($$select public.review_bulk_offer(%L, 'rejected', 'ch
 select tests.eq((select count(*) from public.admin_list_bulk_offers('accepted'))::int, 1, 'the admin list filters by status');
 
 select tests.act_as(6);
-select tests.raises(format($$select public.cancel_bulk_offer(%L)$$, :'offer'), '%Only pending or under-review%', 'an accepted offer cannot be cancelled');
+select tests.raises(format($$select public.cancel_bulk_offer(%L)$$, :'offer'), '%not been accepted%', 'an accepted offer cannot be cancelled');
 select public.submit_bulk_offer(gen_random_uuid(), :'maize'::uuid, null, 100000, 1400) as offer2 \gset
 select public.cancel_bulk_offer(:'offer2'::uuid);
 select tests.eq((select status::text from public.bulk_purchase_offers where id = :'offer2'::uuid), 'cancelled', 'a pending offer can be cancelled');

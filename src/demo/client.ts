@@ -191,6 +191,9 @@ function createDemoClient() {
         case 'cancel_stocktake_session':
         case 'record_lot_quality_inspection':
         case 'record_stock_loss':
+        case 'request_stock_loss':
+        case 'review_stock_loss':
+        case 'accept_bulk_offer_terms':
         case 'negotiate_bulk_offer':
         case 'fulfil_bulk_offer':
         case 'record_manual_commercial_sale':

@@ -33,4 +33,10 @@ select tests.eq((select count(*) from cron.job where jobname = 'luba-storage-los
 select tests.eq((select count(*) from public.notification_outbox_problems)::bigint, 0::bigint,
   'a fresh outbox has no stuck messages');
 
+-- 6. Expiry of buy-back matches and listings is scheduled.
+select tests.ok((select command from cron.job where jobname = 'luba-buyback-expiry') ilike '%expire_buyback_matches%',
+  'buy-back expiry is scheduled');
+select tests.ok((select command from cron.job where jobname = 'luba-listing-expiry') ilike '%expire_listings%',
+  'listing expiry is scheduled');
+
 rollback;

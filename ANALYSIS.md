@@ -24,7 +24,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 |---|---|
 | Frontend | React 19 + TypeScript 6, Vite 8, MUI 9, React Router 7 |
 | Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`, `provision-staff-account`) |
-| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (24 files, 208 tests) and the SQL suite (38 files). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
+| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (25 files, 211 tests) and the SQL suite (40 files, 883 checks). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
 
 ## 3. Architecture principles (from `CLAUDE.md`, consistently upheld)
 
@@ -35,7 +35,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
 - **Full audit:** `audit_log` records who did what; ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
-## 4. Database layer (71 migrations)
+## 4. Database layer (75 migrations)
 
 | Migration | Purpose |
 |---|---|
@@ -110,6 +110,10 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261213290000_drop_old_receive_delivery_overload` | Removes the superseded `receive_delivery` signature |
 | `20261215090000_list_requester_ids` | Payout and outright-credit lists return the requester id so the screen can disable self-approval |
 | `20261215120000_fulfil_requires_acceptance` | A bulk offer can be fulfilled only once accepted; the decision constraint now lets a fulfilled offer keep its decider |
+| `20261215130000_bulk_offer_buyer_agreement` | Negotiated bulk-offer terms need the buyer's agreement (`buyer_agreed`) before an admin can accept; a counter withdraws it; a buyer may cancel until acceptance |
+| `20261215130100_stock_loss_approval` | Stock losses are requested, then approved by a different admin; direct `record_stock_loss()` is closed to signed-in users |
+| `20261215130200_stocktake_new_stock_check` | Stocktake approval is refused if stock arrived after the snapshot |
+| `20261215130300_expiry_schedules` | Schedules buy-back and listing expiry every 5 minutes |
 
 ### Key flows (server-side)
 
@@ -171,8 +175,8 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 - CSV exports neutralise values that would run as spreadsheet formulas.
 
 **Gaps and risks**
-1. **Buy-back and listing expiry is not scheduled.** Nothing runs `expire_buyback_matches()` or `expire_listings()`, so reserved produce stays reserved. This contradicts `BUSINESS_DECISIONS.md` section 8.3, and the comment in `20261211242100_buyback.sql` saying it is scheduled is wrong.
-2. **Bulk offers can no longer be fulfilled before acceptance** (closed 15 December 2026). Fulfilling an accepted offer also used to fail on a constraint, so the only offers that could be fulfilled were unaccepted ones. Both are fixed in `20261215120000`. Negotiating an offer that is already accepted still fails on the same constraint.
+1. **Buy-back and listing expiry** was never scheduled (closed 15 December 2026, `20261215130300`). The first run settles any backlog of matches and listings already past their deadline. The comment in `20261211242100_buyback.sql` saying it was scheduled was wrong when written.
+2. **Bulk offers can no longer be fulfilled before acceptance, or accepted without the buyer's agreement to negotiated terms** (closed 15 December 2026). Fulfilling an accepted offer also used to fail on a constraint, so the only offers that could be fulfilled were unaccepted ones. Both are fixed in `20261215120000`. Negotiating an offer that is already accepted still fails on the same constraint.
 3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
 4. **Mobile Money is half built.** The database side exists; there is no aggregator, callback function or deposit screen.
 5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
@@ -187,7 +191,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 14. **A notification stuck in `sending` is re-claimed every 10 minutes** without checking the attempt limit.
 15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists screens without direct tests.
 
-*Closed since the previous analysis:* route-level code splitting; a CI build that omitted most of the app; browser prompts that acted even when dismissed (two write-off prompts remain and handle dismissal); duplicate notifications when recording a send failed; a silent staff-activation failure; hidden provisioning errors; Approve offered to the requester on payouts, disbursements and outright credit.
+*Closed since the previous analysis:* buy-back and listing expiry now scheduled; stock losses need a second admin; negotiated bulk-offer terms need the buyer's agreement; stocktake approval refuses stock that arrived after the snapshot; route-level code splitting; a CI build that omitted most of the app; browser prompts that acted even when dismissed (two write-off prompts remain and handle dismissal); duplicate notifications when recording a send failed; a silent staff-activation failure; hidden provisioning errors; Approve offered to the requester on payouts, disbursements and outright credit.
 
 ## 7. Code quality assessment
 
@@ -198,7 +202,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 - **Minor nits (checked at `196e46e`):**
   - `Prices.tsx` toggles `commodities.is_active` with a direct `update()` from the client, the one place configuration bypasses an RPC.
   - Wallet's `canWithdraw` compares the balance with the fee only; the server enforces the real limits, so this only affects button state.
-  - `20261211242100_buyback.sql` describes its expiry function as scheduled when it is not (gap 1).
+  - `20261211242100_buyback.sql` described its expiry function as scheduled before it was (gap 1, now closed).
   - `Hub.tsx` is still about 590 lines.
 
 ## 8. Proposal promises vs. current implementation
@@ -212,7 +216,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 | Storage in regional hubs | ✅ Lots, hub screens, quarantine, collections with codes, scheduled storage loss, transfers between hubs (Luba-owned stock) |
 | Withdraw funds / collect stock | ✅ Both end to end (payouts are recorded by hand) |
 | User and KYC management | ✅ KYC review, plus account status and restrictions with history |
-| Selling back and investor-to-investor trading | ⚠️ Built and wallet-funded; expiry is not scheduled, and a buyer cannot withdraw an offer on screen |
+| Selling back and investor-to-investor trading | ⚠️ Built and wallet-funded; expiry is scheduled, and a buyer cannot withdraw an offer on screen |
 | Notifications (email and SMS) | ⚠️ Queued, scheduled and retried, now including a price alert to every investor; email wired, SMS by webhook only; nothing verified live; no opt-out |
 | Reports and analytics | ⚠️ Nine report tabs with CSV plus an admin overview; no generated PDF, investor P&L or reconciliation reports |
 | Auditor read-only views | ✅ `/auditor` shows the same reports read-only; CSV only |
@@ -227,12 +231,11 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 
 **Reading:** the money and stock core of the proposal is built, along with most of the growth and procurement layers. What remains is provider integration and go-live evidence, a few missing schedules and screens, and business decisions the code has got ahead of.
 
-**Tests (run 15 December 2026):** lint clean; Vitest 24 files, 208 tests, including Edge Functions; SQL 38 files against all 71 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
+**Tests (run 15 December 2026):** lint clean; Vitest 25 files, 211 tests, including Edge Functions; SQL 40 files, 883 checks against all 75 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
 
 ## 9. Summary verdict
 
 The ledger-first, integer-only, RLS-enforced design still holds, and the handover work has made the front end easier to change. In order of value:
-1. Schedule buy-back and listing expiry (gap 1).
-2. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
-3. Staging, UAT and a security review with each role.
-4. Record the open business decisions and add a settings screen.
+1. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
+2. Staging, UAT and a security review with each role.
+3. Record the open business decisions and add a settings screen.

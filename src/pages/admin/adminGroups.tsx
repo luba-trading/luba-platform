@@ -16,6 +16,7 @@ export const adminGroups: NavGroup[] = [
     { to: '/admin/farmers', label: 'Farmers' },
     { to: '/admin/referrals', label: 'Referrals' },
     { to: '/admin/commercial-sales', label: 'Commercial sales' },
+    { to: '/admin/stock-losses', label: 'Stock losses' },
   ] },
   { key: 'trading', label: 'Trading & stock', icon: <Inventory2Outlined />, items: [
     { to: '/admin/prices', label: 'Prices' },

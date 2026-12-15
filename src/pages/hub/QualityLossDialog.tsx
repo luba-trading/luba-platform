@@ -23,6 +23,7 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
   const [grams, setGrams] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
@@ -47,7 +48,7 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
     if (!Number.isFinite(g) || g <= 0) { setBusy(false); setError('Enter a positive quantity (grams).'); return }
     if (!reason.trim()) { setBusy(false); setError('Reason is required.'); return }
     if (ownerKind !== 'luba' && !ownerId.trim()) { setBusy(false); setError('Owner ID is required for farmer/investor stock.'); return }
-    const { error: e } = await supabase.rpc('record_stock_loss', {
+    const { error: e } = await supabase.rpc('request_stock_loss', {
       _lot_id: lotId,
       _owner_kind: ownerKind,
       _owner_id: ownerKind === 'luba' ? null : ownerId.trim(),
@@ -58,7 +59,7 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
     })
     setBusy(false)
     if (e) { setError(e.message); return }
-    onDone()
+    setSent(true)
   }
 
   return (
@@ -67,9 +68,10 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
+          {sent && <Alert severity="success">Sent for approval. The stock stays in place until another admin approves the loss.</Alert>}
           <ToggleButtonGroup exclusive value={mode} onChange={(_, v: Mode | null) => v && setMode(v)} fullWidth color="primary">
             <ToggleButton value="inspection">Quality inspection</ToggleButton>
-            <ToggleButton value="loss">Record loss / damage</ToggleButton>
+            <ToggleButton value="loss">Request loss / damage</ToggleButton>
           </ToggleButtonGroup>
 
           <TextField select label="Lot" value={lotId} onChange={(e) => setLotId(e.target.value)} fullWidth>
@@ -93,7 +95,7 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
             </>
           ) : (
             <>
-              <Alert severity="warning">This posts an audited storage-loss movement and reduces stock. Use only for spoilage, damage, theft, or verified loss.</Alert>
+              <Alert severity="warning">This sends a loss for approval. Stock is removed only when a different admin approves it. Use only for spoilage, damage, theft, or verified loss.</Alert>
               <TextField select label="Owner kind" value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as StockOwnerKind)} fullWidth>
                 <MenuItem value="luba">Luba</MenuItem>
                 <MenuItem value="farmer">Farmer</MenuItem>
@@ -114,9 +116,9 @@ export default function QualityLossDialog({ lots, commodities, onClose, onDone }
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="contained" color={mode === 'loss' ? 'error' : 'primary'} onClick={() => void submit()} disabled={busy}>
-          {busy ? 'Saving…' : mode === 'inspection' ? 'Record inspection' : 'Record loss'}
+        <Button onClick={sent ? onDone : onClose} disabled={busy}>{sent ? 'Close' : 'Cancel'}</Button>
+        <Button variant="contained" color={mode === 'loss' ? 'error' : 'primary'} onClick={() => void submit()} disabled={busy || sent}>
+          {busy ? 'Saving…' : mode === 'inspection' ? 'Record inspection' : 'Request loss approval'}
         </Button>
       </DialogActions>
     </Dialog>

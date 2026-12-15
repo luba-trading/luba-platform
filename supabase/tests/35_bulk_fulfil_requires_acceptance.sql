@@ -1,4 +1,4 @@
--- A bulk offer can be fulfilled only once an admin has accepted it.
+-- A bulk offer can be fulfilled only once the buyer and an admin have both accepted the terms.
 begin;
 
 select tests.make_user(1, 'platform_admin');
@@ -31,6 +31,23 @@ select tests.raises(format($$select public.fulfil_bulk_offer(%L, %L)$$, :'offer'
   'a negotiating offer cannot be fulfilled');
 select tests.eq((select count(*)::int from public.commercial_sales), 0, 'no sale was recorded by the refused attempts');
 
+-- The counter has to be accepted by the buyer, not just by an admin.
+select tests.raises(format($$select public.review_bulk_offer(%L, 'accepted', 'ok')$$, :'offer'), '%buyer must accept%',
+  'an admin cannot accept negotiated terms on the buyer''s behalf');
+select tests.act_as(2);
+select tests.raises(format($$select public.accept_bulk_offer_terms(%L)$$, :'offer'), '%Only bulk buyers%',
+  'only a bulk buyer can accept terms');
+select tests.act_as(4);
+select public.accept_bulk_offer_terms(:'offer'::uuid);
+select tests.act_as(1);
+select tests.raises(format($$select public.fulfil_bulk_offer(%L, %L)$$, :'offer', :'hub'), '%must be accepted%',
+  'an offer the buyer agreed to still needs an admin to accept it');
+select public.negotiate_bulk_offer(:'offer'::uuid, 50, 1300, 'lower');
+select tests.raises(format($$select public.review_bulk_offer(%L, 'accepted', 'ok')$$, :'offer'), '%buyer must accept%',
+  'a new counter needs the buyer to agree again');
+select tests.act_as(4);
+select public.accept_bulk_offer_terms(:'offer'::uuid);
+select tests.act_as(1);
 select public.review_bulk_offer(:'offer'::uuid, 'accepted', 'Agreed');
 select public.fulfil_bulk_offer(:'offer'::uuid, :'hub'::uuid);
 select tests.eq((select status::text from public.bulk_purchase_offers where id = :'offer'::uuid), 'fulfilled',
@@ -39,5 +56,22 @@ select tests.eq((select quantity_grams::bigint from public.commercial_sales limi
   'the sale is for the negotiated quantity');
 select tests.raises(format($$select public.fulfil_bulk_offer(%L, %L)$$, :'offer', :'hub'), '%must be accepted%',
   'an offer cannot be fulfilled twice');
+
+-- A buyer who counters after agreeing withdraws the agreement; a buyer may cancel until acceptance.
+select tests.act_as(4);
+select public.submit_bulk_offer(gen_random_uuid(), :'maize'::uuid, :'hub'::uuid, 10000, 1500) as o2 \gset
+select tests.act_as(1);
+select public.negotiate_bulk_offer(:'o2'::uuid, 10, 1400, 'counter');
+select tests.act_as(4);
+select public.accept_bulk_offer_terms(:'o2'::uuid);
+select tests.eq((select status::text from public.bulk_purchase_offers where id = :'o2'::uuid), 'buyer_agreed',
+  'the buyer''s agreement is recorded');
+select public.post_bulk_offer_message(:'o2'::uuid, 'Can you do less?', 10, 1250);
+select tests.eq((select status::text from public.bulk_purchase_offers where id = :'o2'::uuid), 'negotiating',
+  'a buyer counter withdraws the agreement');
+select public.accept_bulk_offer_terms(:'o2'::uuid);
+select public.cancel_bulk_offer(:'o2'::uuid);
+select tests.eq((select status::text from public.bulk_purchase_offers where id = :'o2'::uuid), 'cancelled',
+  'a buyer can cancel an offer they agreed to, before an admin accepts');
 
 rollback;

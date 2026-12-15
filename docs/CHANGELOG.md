@@ -12,6 +12,11 @@
 
 - Bulk offers can be fulfilled only after acceptance, and an accepted offer can now actually be fulfilled (migration `20261215120000`, test `35`). The Fulfil button is disabled until then.
 
+- Bulk offers: negotiated terms need the buyer's agreement before an admin can accept them, and a buyer can accept in the app (`20261215130000`, test `35`).
+- Stock losses: requested by one person and approved by a different admin, with a new **Stock losses** screen under Money (`20261215130100`, test `36`). The hub dialog now sends a request. Signed-in users can no longer call `record_stock_loss()` directly.
+- Stocktake approval refuses stock that arrived after the snapshot (`20261215130200`, test `37`, the first SQL test for stocktakes).
+- Buy-back and listing expiry run every five minutes (`20261215130300`). The first run releases any reservations already past their deadline.
+
 **Changed**
 - Admin, hub and auditor screens load on demand.
 - `FarmerPayouts`, `Reports` and `Hub` are split into smaller files.
@@ -21,5 +26,5 @@
 - Tests for Withdrawals, Deposits, FarmerPayouts, Reports, hub transfers and the three Edge Functions.
 - `docs/HANDOVER.md`.
 
-**To deploy:** apply the migrations (`Deploy` workflow or `db push`), then deploy
+**To deploy:** apply the migrations (the expiry job's first run will release any overdue reservations, so check the buy-back queue afterwards) (`Deploy` workflow or `db push`), then deploy
 `dispatch-notifications` and `provision-staff-account` by hand.

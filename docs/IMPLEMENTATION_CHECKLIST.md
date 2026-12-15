@@ -29,7 +29,7 @@
 | Pricing | [~] Price windows, history, override and pricing rules exist; rules are not applied to investor trades |
 | Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist, including a price alert to every active investor; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen, no live delivery is verified and investors cannot opt out |
 | Reports and analytics | [~] Nine report tabs with CSV, an overview, an auditor portal and a printable statement; PDF and investor-level reports remain |
-| Marketplace and buy-back | [~] Wallet-funded buy-back and investor marketplace are built and tested; expiry is not scheduled; Mobile Money and bank funding wait on the provider decision |
+| Marketplace and buy-back | [~] Wallet-funded buy-back and investor marketplace are built and tested; expiry is scheduled (`20261215130300`); Mobile Money and bank funding wait on the provider decision |
 | Referrals and bulk buyers | [~] Referral earnings are calculated only; bulk offers can be negotiated and fulfilled from stock, with no money movement |
 | Farmer procurement and settlement | [~] Payouts, outright credit, advances, adjustments and statements exist; settlement from third-party sales remains |
 | Governance and compliance | [~] Some RLS, audit and maker-checker controls exist; broader governance remains |
@@ -80,9 +80,9 @@
 - [x] Investor-to-investor secondary marketplace (`20261211242200_marketplace`, 55 checks); wallet-funded, and both parties must hold the commodity at the same hub.
 - [x] Counteroffers and seller acceptance/rejection: a buyer offers at or below the asking price and the seller accepts or rejects; a seller cannot counter a counter.
 - [x] Luba investor buy-back request and approval workflow (`20261211242100_buyback`, 50 checks).
-- [~] Conditional deferred-settlement buy-back is built; expiry is tested but not scheduled (see §3.8), so a lapsed arrangement keeps the produce reserved until `run_buyback_expiry()` is run by hand.
+- [~] Conditional deferred-settlement buy-back is built; expiry is tested and scheduled every five minutes from 15 December 2026 (see §3.8); before that a lapsed arrangement kept the produce reserved.
 - [~] Bulk buyer offer is built; the negotiated purchase is not: no counter-price, margin check, reservation or settlement.
-- [~] Marketplace payment confirmation and ownership transfer are built and tested; listing expiry is not scheduled (see §3.8).
+- [~] Marketplace payment confirmation and ownership transfer are built and tested; listing expiry is scheduled from 15 December 2026 (see §3.8).
 - [V] Verify concurrency, retries, stale quotes and partial stock cases.
 
 ### 2.4 Module 3 — Portfolio and holdings
@@ -119,8 +119,8 @@
 - [~] Quality inspections and recorded loss exist (`20261213193000`); grading templates, photos, reinspection and disputes do not.
 - [ ] Damaged-stock state and disposition workflow.
 - [ ] Configurable normal and exceptional storage losses.
-- [~] Stocktake count, submit and approval per hub (`20261213190000`, `210000`); nothing schedules them.
-- [~] Stocktake variances need an admin approval and a reason; confirm it must be a different person from the counter.
+- [~] Stocktake count, submit and approval per hub (`20261213190000`, `210000`); approval is refused if stock arrived after the snapshot (`20261215130200`, test `37`); nothing schedules them.
+- [x] Stocktake variances need a reason and approval by a different admin from the submitter (test `37`).
 - [ ] Batch splitting/merging with traceable genealogy.
 - [x] Hub throughput and stock movement report (`report_stock_movements`, Admin → Reports and the auditor portal; CSV).
 - [ ] Transport, delivery and proof-of-delivery workflow.
@@ -138,7 +138,7 @@
 - [x] Investor price-change notifications (`20261212170000`): publishing a price queues one SMS and one email per active investor, idempotent per price and recipient. It is one message per commodity per publication with no opt-out or batching (open, §5); delivery depends on provider setup.
 - [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
 - [~] Pricing rules exist (`20261213200000`) for suggested quotes; verify which dimensions they cover.
-- [~] Bulk offers have negotiated price and quantity with a message thread; no margin calculation or expiry.
+- [~] Bulk offers have negotiated price and quantity with a message thread; the buyer must agree to negotiated terms before an admin accepts (`20261215130000`); no margin calculation or expiry.
 - [ ] Gross spread/net profitability after storage, handling, financing, loss and fees.
 - [ ] Historical price and channel analytics (daily/weekly/monthly/yearly).
 
@@ -316,7 +316,7 @@
       carries the price and `due_at`; a funded row cannot have a deadline and a
       conditional one cannot lack it — a database constraint, not a convention.)
 - [~] Expiry releases reservation, restores availability and leaves ownership with investor.
-      (`expire_buyback_matches()`, plus `run_buyback_expiry()` for an admin to run by hand. **Nothing schedules or calls either**: there is no pg_cron job, Edge Function or screen, so expiry happens only if someone runs the function in SQL; the migration comment saying it is scheduled is wrong.
+      (`expire_buyback_matches()`, plus `run_buyback_expiry()` for an admin to run by hand. **Until 15 December 2026 nothing scheduled or called either**; `20261215130300` now runs it every five minutes.
       Nothing is owed to the investor for a missed date: it is a deadline, not a debt.)
 - [x] Indicative buy-back price and authorised negotiation/approval. (The investor asks
       at their price; only an admin can quote, and the investor must accept the quoted
@@ -334,7 +334,7 @@
       the offer is made *and* again at `accept_listing_offer()`, which moves the money
       and the stock in one transaction; a buyer whose funds have gone blocks the sale.)
 - [~] Reservation release on failed/expired payment. (Withdraw, reject, cancel and
-      `expire_listings()` all return the reserved grams to the seller. `expire_listings()` is not scheduled, like the buy-back expiry above.)
+      `expire_listings()` all return the reserved grams to the seller. `expire_listings()` is scheduled like the buy-back expiry above.)
 - [x] Configurable marketplace transaction fee. (`marketplace_fee_bps`, default 100 =
       1%, charged to the buyer on top of the price so the seller receives it in full.)
 - [~] Funding by Mobile Money or bank: the buy-back and the marketplace are wallet-only until the provider decision (§5).
@@ -431,7 +431,7 @@ The proposal's timeline is a proposed sequence, not evidence that milestones are
 
 - [~] Weeks 1–2 setup/design: repository/database foundations exist; signed-off requirements, infrastructure readiness and approved wireframes need evidence.
 - [~] Weeks 3–5 registration/KYC: core individual KYC exists; phone OTP, all roles and account management incomplete.
-- [~] Weeks 6–8 trading: direct buy/sell, buy-back and the investor marketplace exist with SQL tests; scheduled expiry and downloadable receipts remain.
+- [~] Weeks 6–8 trading: direct buy/sell, buy-back and the investor marketplace exist with SQL tests; downloadable receipts remain; expiry is scheduled.
 - [~] Weeks 9–11 hub: deliveries, lots, quarantine, collections, farmer payouts and hub transfers exist; grading, stocktaking and independent stock adjustments remain.
 - [~] Weeks 12–14 payments: bank proof and withdrawal workflows exist, and Mobile Money deposit matching exists in the database; MTN/Airtel live integrations, the callback function, deposit screens and reconciliation remain.
 - [~] Weeks 15–17 portfolio/pricing/notifications: price windows, the alert queue, investor price alerts, scheduled storage loss, cost basis and portfolio exist; an SMS aggregator, live delivery and alert controls remain.

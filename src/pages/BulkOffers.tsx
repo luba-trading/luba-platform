@@ -7,7 +7,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { dateTime, formatKg, formatUGX } from '../lib/format'
 
-type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
+type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'buyer_agreed' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
 
 interface Offer {
   id: string
@@ -40,7 +40,7 @@ interface Commodity { id: string; name: string }
 interface Hub { id: string; name: string }
 
 const statusColor = (s: OfferStatus) => ({
-  pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
+  pending: 'warning', under_review: 'info', negotiating: 'secondary', buyer_agreed: 'info', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
 }[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
 
 async function fetchBulkPage() {
@@ -70,6 +70,16 @@ export default function BulkOffers() {
   const [messages, setMessages] = useState<BulkOfferMessage[]>([])
   const [msgBody, setMsgBody] = useState('')
   const [msgBusy, setMsgBusy] = useState(false)
+
+  const acceptTerms = async () => {
+    if (!active) return
+    setMsgBusy(true); setError(null)
+    const { error: e } = await supabase.rpc('accept_bulk_offer_terms', { _offer_id: active.id })
+    setMsgBusy(false)
+    if (e) { setError(e.message); return }
+    setActive({ ...active, status: 'buyer_agreed' })
+    void load()
+  }
 
   const apply = useCallback((d: Awaited<ReturnType<typeof fetchBulkPage>>) => {
     setError(d.error)
@@ -185,7 +195,7 @@ export default function BulkOffers() {
                   <TableCell>{r.admin_note ?? r.notes ?? '—'}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <Button size="small" onClick={() => openThread(r)}>View</Button>
-                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating') && (
+                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'buyer_agreed') && (
                       <Button size="small" color="inherit" onClick={() => void cancel(r.id)}>Cancel</Button>
                     )}
                   </TableCell>
@@ -242,6 +252,9 @@ export default function BulkOffers() {
           )}
         </DialogContent>
         <DialogActions>
+          {active?.negotiated_price_per_kg_ugx && (active.status === 'negotiating' || active.status === 'under_review') && (
+            <Button variant="contained" onClick={() => void acceptTerms()} disabled={msgBusy}>Accept these terms</Button>
+          )}
           <Button onClick={() => { setActive(null); setMessages([]) }}>Close</Button>
         </DialogActions>
       </Dialog>

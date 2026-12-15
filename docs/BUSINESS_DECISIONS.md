@@ -176,7 +176,7 @@ The workflow should support request, margin calculation, authorised review, appr
 - A bulk buyer submits an offer and can cancel it while it is open. Admins can counter with a price and quantity, and both sides see the message thread.
 - Accepting or rejecting needs a note, and an admin cannot decide their own offer.
 - Fulfilment records a commercial sale and, for Luba-owned stock, removes it from the hub. No money moves on the platform.
-- Fulfilment requires the offer to be accepted first (`20261215120000`).
+- A negotiated counter needs the buyer's agreement before an admin can accept it; a new counter withdraws it. Fulfilment requires the offer to be accepted first (`20261215120000`, `20261215130000`).
 - Not built from §6.2: margin calculation, approval thresholds and a time-limited offer.
 - Open question: should acceptance reserve stock and lead to a settled sale, and who may accept below a margin floor? Until that is decided, an accepted offer should not be read as a commitment by either side.
 
@@ -270,7 +270,7 @@ If the deadline expires without a completed and funded transaction:
 
 The investor must be informed of the deadline and the conditional nature of the arrangement before accepting it.
 
-⚠️ *Code and decision disagree.* The expiry is written (`expire_buyback_matches()`) and tested, but nothing runs it: there is no scheduled job, and the admin function `run_buyback_expiry()` has no screen. Until it is scheduled, an arrangement past its deadline keeps the produce reserved, which is what the last bullet above says must not happen. The same applies to marketplace listings (section 8.5).
+*Now matches the code (15 December 2026).* The expiry runs every five minutes (`20261215130300`), so an arrangement past its deadline releases the produce, as the last bullet above requires. Marketplace listings expire the same way (section 8.5). The admin function `run_buyback_expiry()` still has no screen.
 
 ### 8.4 Buy-back pricing
 
@@ -355,10 +355,9 @@ Essential platform safeguards remain necessary: verify ownership and available q
   whether that is fair when the buyer did not choose the lot. Left as is for now —
   the alternative (re-costing the lot on transfer) invents a cost the platform never
   incurred.
-- ⚠️ *Gaps found on review (13 December 2026).* `expire_listings()` returns the
-  reserved grams when a listing lapses (14 days by default, `marketplace_listing_days`), but
-  nothing schedules it, so a lapsed listing disappears from the market while its grams stay
-  reserved. And a buyer has no screen to withdraw their own offer (`withdraw_listing_offer()`
+- ⚠️ *Gap found on review (13 December 2026).* `expire_listings()` returns the
+  reserved grams when a listing lapses (14 days by default, `marketplace_listing_days`); it
+  has run every five minutes since 15 December 2026 (`20261215130300`). A buyer still has no screen to withdraw their own offer (`withdraw_listing_offer()`
   exists); it stays open until the seller decides, the listing ends or another offer is accepted.
 
 ### 8.6 Secondary-market payment and ownership transfer
@@ -512,7 +511,7 @@ Approval thresholds should be configurable by transaction type and amount. The p
 
 These controls apply particularly to withdrawals, refunds, payment reversals, stock adjustments, financial corrections and other sensitive operations.
 
-**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, bulk offer decisions (an admin cannot decide their own), staff account invites, farmer advances and obligation payments, and outright credit. Refunds, payment reversals and financial corrections are not built. Stock variances are handled through stocktake approval. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
+**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, stock losses (the requester cannot approve), stocktake approval, bulk offer decisions (an admin cannot decide their own), the buyer's agreement to negotiated bulk-offer terms, staff account invites, farmer advances and obligation payments, and outright credit. Refunds, payment reversals and financial corrections are not built. Stock variances are handled through stocktake approval. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
 
 ### 11.2 Role-based operational permissions
 

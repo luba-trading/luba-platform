@@ -7,7 +7,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatKg, formatUGX } from '../../lib/format'
 
-type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
+type OfferStatus = 'pending' | 'under_review' | 'negotiating' | 'buyer_agreed' | 'accepted' | 'rejected' | 'cancelled' | 'fulfilled'
 
 interface Offer {
   id: string
@@ -63,7 +63,7 @@ interface BulkOfferMessage {
 }
 
 const statusColor = (s: OfferStatus) => ({
-  pending: 'warning', under_review: 'info', negotiating: 'secondary', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
+  pending: 'warning', under_review: 'info', negotiating: 'secondary', buyer_agreed: 'info', accepted: 'success', rejected: 'error', cancelled: 'default', fulfilled: 'success',
 }[s] as 'warning' | 'info' | 'secondary' | 'success' | 'error' | 'default')
 
 const saleStatusColor = (s: CommercialSale['status']) => ({
@@ -250,7 +250,7 @@ export default function AdminBulkOffers() {
         </div>
         <TextField select size="small" label="Status" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} sx={{ minWidth: 180 }}>
           <MenuItem value="all">All</MenuItem>
-          {['pending','under_review','negotiating','accepted','rejected','fulfilled','cancelled'].map((s) => <MenuItem key={s} value={s}>{s.replace('_', ' ')}</MenuItem>)}
+          {['pending','under_review','negotiating','buyer_agreed','accepted','rejected','fulfilled','cancelled'].map((s) => <MenuItem key={s} value={s}>{s.replace('_', ' ')}</MenuItem>)}
         </TextField>
       </Stack>
 
@@ -290,7 +290,7 @@ export default function AdminBulkOffers() {
                   <TableCell><Chip size="small" color={statusColor(r.status)} label={r.status.replace('_', ' ')} /></TableCell>
                   <TableCell sx={{ maxWidth: 240 }}>{r.admin_note ?? r.notes ?? '—'}</TableCell>
                   <TableCell align="right">
-                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'accepted') && (
+                    {(r.status === 'pending' || r.status === 'under_review' || r.status === 'negotiating' || r.status === 'buyer_agreed' || r.status === 'accepted') && (
                       <Button size="small" variant="outlined" onClick={() => openOffer(r)}>Review</Button>
                     )}
                   </TableCell>
@@ -412,7 +412,10 @@ export default function AdminBulkOffers() {
           <Button onClick={() => void decide('under_review')} disabled={busy}>Under review</Button>
           <Button onClick={() => void negotiate()} disabled={busy}>Save negotiation</Button>
           <Button color="error" onClick={() => void decide('rejected')} disabled={busy || !note.trim()}>Reject</Button>
-          <Button color="success" onClick={() => void decide('accepted')} disabled={busy || !note.trim()}>Accept</Button>
+          <Button color="success" onClick={() => void decide('accepted')}
+            disabled={busy || !note.trim() || (!!active?.negotiated_price_per_kg_ugx && active.status !== 'buyer_agreed')}>
+            {active?.negotiated_price_per_kg_ugx && active.status !== 'buyer_agreed' ? 'Waiting for buyer' : 'Accept'}
+          </Button>
           <Button variant="contained" color="success" onClick={() => void fulfil()}
             disabled={busy || !fulfilHubId || active?.status !== 'accepted'}>Fulfil / record sale</Button>
         </DialogActions>

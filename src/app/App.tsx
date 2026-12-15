@@ -49,6 +49,7 @@ const Deposits = lazy(() => import('../pages/admin/Deposits'))
 const AdminOverview = lazy(() => import('../pages/admin/Overview'))
 const AdminKyc = lazy(() => import('../pages/admin/Kyc'))
 const AdminWithdrawals = lazy(() => import('../pages/admin/Withdrawals'))
+const StockLosses = lazy(() => import('../pages/admin/StockLosses'))
 const AdminPrices = lazy(() => import('../pages/admin/Prices'))
 const AdminQuarantine = lazy(() => import('../pages/admin/Quarantine'))
 const AdminCollections = lazy(() => import('../pages/admin/Collections'))
@@ -202,6 +203,7 @@ export default function App() {
             <Route path="/admin/deposits" element={adminOnly(<Deposits />)} />
             <Route path="/admin/kyc" element={adminOnly(<AdminKyc />)} />
             <Route path="/admin/withdrawals" element={adminOnly(<AdminWithdrawals />)} />
+            <Route path="/admin/stock-losses" element={adminOnly(<StockLosses />)} />
             <Route path="/admin/prices" element={adminOnly(<AdminPrices />)} />
             <Route path="/admin/quarantine" element={adminOnly(<AdminQuarantine />)} />
             <Route path="/admin/collections" element={adminOnly(<AdminCollections />)} />
