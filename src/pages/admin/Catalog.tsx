@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Divider, LinearProgress, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
+import HubClosure from './HubClosure'
 
 type Kind = 'hubs' | 'commodities'
 type Item = { id: string; code: string; name: string; district?: string | null; is_active: boolean }
@@ -24,7 +25,6 @@ export default function Catalog({ kind }: Props) {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [district, setDistrict] = useState('')
-  const [changingHub, setChangingHub] = useState<Item | null>(null)
 
   const load = useCallback(async () => {
     const result = await supabase.from(kind).select(isHub ? 'id, code, name, district, is_active' : 'id, code, name, is_active').order('name')
@@ -67,23 +67,11 @@ export default function Catalog({ kind }: Props) {
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save. Please try again.') }
     finally { setBusy(false) }
   }
-  const changeHub = async () => {
-    if (!changingHub || busy) return
-    setBusy(true); setError(null); setMessage(null)
-    try {
-      const { error: e } = await supabase.from('hubs').update({ is_active: !changingHub.is_active }).eq('id', changingHub.id)
-      if (e) { setError(e.message); return }
-      setMessage(`Hub ${changingHub.is_active ? 'deactivated' : 'reactivated'}.`)
-      setChangingHub(null)
-      await load()
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not update the hub. Please try again.') }
-    finally { setBusy(false) }
-  }
 
   return (
     <Stack spacing={3}>
       {loading && <LinearProgress />}
-      {error && editing === null && changingHub === null && <Alert severity="error">{error}</Alert>}
+      {error && editing === null && <Alert severity="error">{error}</Alert>}
       {message && <Alert severity="success">{message}</Alert>}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         <Box sx={{ flex: 1 }}>
@@ -94,7 +82,7 @@ export default function Catalog({ kind }: Props) {
         </Box>
         <Button variant="contained" onClick={() => open('new')}>Add {singular}</Button>
       </Stack>
-      {isHub ? <Alert severity="info">Assign hub managers under People → Roles. Deactivating a hub can affect operations and does not transfer or remove its stock.</Alert>
+      {isHub ? <Alert severity="info">Assign hub managers under People → Roles. Closing a hub requires a different admin and all outstanding work must first be resolved.</Alert>
         : <Alert severity="info">Set prices and open or close trading under <Button component={RouterLink} to="/admin/prices" size="small">Prices</Button>. Website visibility and photos are managed under <Button component={RouterLink} to="/admin/website" size="small">Website</Button>.</Alert>}
       <Paper>
         {!loading && items.length === 0 && <Typography sx={{ p: 2 }}>No {kind} have been set up yet.</Typography>}
@@ -105,7 +93,7 @@ export default function Catalog({ kind }: Props) {
               {isHub && <Typography variant="body2" color="text.secondary">{item.district || 'District not specified'}</Typography>}</Box>
             <Chip size="small" label={isHub ? (item.is_active ? 'Active' : 'Inactive') : (item.is_active ? 'Trading open' : 'Trading closed')} color={item.is_active ? 'success' : 'default'} />
             <Button onClick={() => open(item)} aria-label={`Edit ${item.name}`}>Edit</Button>
-            {isHub && <Button color={item.is_active ? 'warning' : 'primary'} onClick={() => { setError(null); setChangingHub(item) }} aria-label={`${item.is_active ? 'Deactivate' : 'Reactivate'} ${item.name}`}>{item.is_active ? 'Deactivate' : 'Reactivate'}</Button>}
+            {isHub && <HubClosure hub={item} onChanged={() => void load()} />}
           </Stack>
         </Box>)}
       </Paper>
@@ -124,14 +112,7 @@ export default function Catalog({ kind }: Props) {
         <DialogActions><Button disabled={busy} onClick={() => setEditing(null)}>Cancel</Button>
           <Button variant="contained" onClick={() => void save()} disabled={busy || !name.trim() || (editing === 'new' && !validCode)}>Save {singular}</Button></DialogActions>
       </Dialog>
-      <Dialog open={changingHub !== null} onClose={() => { if (!busy) setChangingHub(null) }}>
-        <DialogTitle>{changingHub?.is_active ? 'Deactivate' : 'Reactivate'} hub?</DialogTitle>
-        <DialogContent>{error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}<DialogContentText>{changingHub?.is_active
-          ? `Deactivating ${changingHub.name} hides it from active-hub selection and can interrupt receiving, trading and transfers. It does not move stock or resolve outstanding work. Check inventory and open operations first.`
-          : `Reactivate ${changingHub?.name} so it can be selected for operations again?`}</DialogContentText></DialogContent>
-        <DialogActions><Button disabled={busy} onClick={() => setChangingHub(null)}>Cancel</Button>
-          <Button disabled={busy} color={changingHub?.is_active ? 'warning' : 'primary'} variant="contained" onClick={() => void changeHub()}>{changingHub?.is_active ? 'Deactivate hub' : 'Reactivate hub'}</Button></DialogActions>
-      </Dialog>
+
     </Stack>
   )
 }

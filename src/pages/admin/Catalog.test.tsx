@@ -57,17 +57,6 @@ describe('admin master records', () => {
     expect(db.update).toHaveBeenCalledWith('hubs', { name: 'Jinja Central', district: 'Jinja' })
     expect(db.eq).toHaveBeenCalledWith('id', 'h1')
   })
-  it('requires confirmation before deactivating a hub', async () => {
-    db.rows = [{ id: 'h1', code: 'JIN', name: 'Jinja', district: null, is_active: true }]
-    show('hubs'); const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Deactivate Jinja' }))
-    expect(db.update).not.toHaveBeenCalled()
-    const d = within(screen.getByRole('dialog'))
-    expect(d.getByText(/does not move stock/)).toBeInTheDocument()
-    await user.click(d.getByRole('button', { name: 'Deactivate hub' }))
-    expect(db.update).toHaveBeenCalledWith('hubs', { is_active: false })
-    expect(db.eq).toHaveBeenCalledWith('id', 'h1')
-  })
   it('shows database failures without claiming a save succeeded', async () => {
     db.insert.mockResolvedValue({ error: { message: 'duplicate code' } })
     show('commodities'); const user = userEvent.setup()
