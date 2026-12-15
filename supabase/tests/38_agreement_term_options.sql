@@ -4,7 +4,7 @@ begin;
 select tests.make_user(1, 'platform_admin');
 select tests.make_user(2, 'hub_manager');
 select tests.make_user(3, 'platform_admin');
-select tests.make_user(4, 'investor');
+select tests.make_user(4);   -- signup already grants investor
 
 insert into public.hubs (code, name) values ('MBL', 'Mbale');
 insert into public.hub_managers (hub_id, user_id) select id, tests.uid(2) from public.hubs where code = 'MBL';
@@ -12,7 +12,7 @@ select id as hub from public.hubs where code = 'MBL' \gset
 insert into public.commodities (code, name, is_active) values ('BEANS', 'Beans', true);
 select id as beans from public.commodities where code = 'BEANS' \gset
 
-create function pg_temp.opt(_field text, _arr public.supply_arrangement, _label text) returns uuid language sql as
+create function pg_temp.opt(_field text, _arr public.supply_arrangement, _label text) returns uuid language sql security definer as
   $$ select id from public.agreement_term_options where field = _field and arrangement is not distinct from _arr and label = _label $$;
 
 -- ---- who can see and change the options
@@ -31,7 +31,7 @@ select tests.raises(format($$select public.save_agreement_term_option(null, 'del
 -- ---- the admin adds, renames and retires options
 select tests.act_as(1);
 select (public.save_agreement_term_option(null, 'payment', 'outright', null, 'Credit 60 days', 'credit', 60, 60)).id as c60 \gset
-select tests.ok((select credit_days = 60 and settlement = 'credit' from public.agreement_term_options where id = :'c60'::uuid), 'a credit option is saved with its days');
+select tests.ok((select credit_days = 60 and settlement = 'credit' from public.list_agreement_term_options(true) where id = :'c60'::uuid), 'a credit option is saved with its days');
 select tests.raises($$select public.save_agreement_term_option(null, 'payment', 'outright', null, 'Credit 60 days', 'credit', 60, 1)$$, '%duplicate%',
   'the same option cannot be added twice');
 select tests.raises($$select public.save_agreement_term_option(null, 'payment', 'consignment', null, 'On credit', 'credit', 30, 1)$$, '%outright%',
@@ -48,7 +48,7 @@ select tests.raises(format($$select public.set_agreement_term_option_active(%L, 
 select public.set_agreement_term_option_active(:'c60'::uuid, false);
 select tests.ok(not exists (select 1 from public.list_agreement_term_options() where id = :'c60'::uuid), 'a retired option disappears from the list');
 select tests.ok(exists (select 1 from public.list_agreement_term_options(true) where id = :'c60'::uuid), 'the admin can still see it');
-select tests.raises(format($$delete from public.agreement_term_options where id = %L$$, :'c60'), '%permission denied%|%not allowed%|%cannot%',
+select tests.raises(format($$delete from public.agreement_term_options where id = %L$$, :'c60'), '%permission denied%',
   'options are retired, never deleted');
 
 -- ---- payment terms drive the settlement
