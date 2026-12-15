@@ -44,7 +44,7 @@ const TABLES: Record<string, Row[]> = {
   user_roles: PERSONA === 'staff' ? f.staffRoles : f.investorRoles,
   hubs: f.hubs,
   hub_managers: PERSONA === 'staff' ? f.hubManagers : [],
-  commodities: f.commodities,
+  commodities: f.commodities.map((row) => ({ ...row, is_active: true })),
   current_prices: f.prices,
   site_content: [{ content: {} }],
   holding_balances: f.holdings,
@@ -76,6 +76,21 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
 
   constructor(table: string) { this.table = table }
 
+  // Catalog changes are local to this demo tab and reset when it reloads.
+  async insert(values: Row) {
+    if (this.table !== 'hubs' && this.table !== 'commodities') return { data: null, error: { message: 'Not available in the demo' } }
+    const rows = TABLES[this.table]
+    if (rows.some((r) => r.code === values.code)) return { data: null, error: { message: 'That code is already in use' } }
+    rows.push({ ...values, id: `demo-${++sequence}` })
+    return { data: null, error: null }
+  }
+  update(values: Row) {
+    return { eq: async (column: string, value: unknown) => {
+      if (this.table !== 'hubs' && this.table !== 'commodities') return { data: null, error: { message: 'Not available in the demo' } }
+      for (const row of TABLES[this.table]) if (row[column] === value) Object.assign(row, values)
+      return { data: null, error: null }
+    } }
+  }
   select(columns: string) { void columns; return this }
   eq(column: string, value: unknown) { this.filters.push((r) => r[column] === value); return this }
   is(column: string, value: unknown) { this.filters.push((r) => (r[column] ?? null) === value); return this }

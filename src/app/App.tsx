@@ -60,6 +60,7 @@ const AdminUsers = lazy(() => import('../pages/admin/Users'))
 const AdminReports = lazy(() => import('../pages/admin/Reports'))
 const AdminWebsite = lazy(() => import('../pages/admin/Website'))
 const AdminAgreementTerms = lazy(() => import('../pages/admin/AgreementTerms'))
+const AdminCatalog = lazy(() => import('../pages/admin/Catalog'))
 const Hub = lazy(() => import('../pages/hub/Hub'))
 
 // The bar stays at three investor tabs so hub and admin roles can add theirs
@@ -212,6 +213,8 @@ export default function App() {
             <Route path="/admin/users" element={adminOnly(<AdminUsers />)} />
             <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
+            <Route path="/admin/hubs" element={adminOnly(<AdminCatalog key="hubs" kind="hubs" />)} />
+            <Route path="/admin/commodities" element={adminOnly(<AdminCatalog key="commodities" kind="commodities" />)} />
             <Route path="/admin/website" element={adminOnly(<AdminWebsite />)} />
             <Route path="/admin/agreement-terms" element={adminOnly(<AdminAgreementTerms />)} />
             <Route path="/admin/referrals" element={adminOnly(<AdminReferrals />)} />
