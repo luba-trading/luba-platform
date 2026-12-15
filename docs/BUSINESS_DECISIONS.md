@@ -176,7 +176,7 @@ The workflow should support request, margin calculation, authorised review, appr
 - A bulk buyer submits an offer and can cancel it while it is open. Admins can counter with a price and quantity, and both sides see the message thread.
 - Accepting or rejecting needs a note, and an admin cannot decide their own offer.
 - Fulfilment records a commercial sale and, for Luba-owned stock, removes it from the hub. No money moves on the platform.
-- ⚠️ *Gap:* fulfilment does not require acceptance first.
+- Fulfilment requires the offer to be accepted first (`20261215120000`).
 - Not built from §6.2: margin calculation, approval thresholds and a time-limited offer.
 - Open question: should acceptance reserve stock and lead to a settled sale, and who may accept below a margin floor? Until that is decided, an accepted offer should not be read as a commitment by either side.
 

@@ -24,7 +24,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 |---|---|
 | Frontend | React 19 + TypeScript 6, Vite 8, MUI 9, React Router 7 |
 | Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`, `provision-staff-account`) |
-| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (24 files, 208 tests) and the SQL suite (37 files, 855 checks). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
+| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (24 files, 208 tests) and the SQL suite (38 files). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
 
 ## 3. Architecture principles (from `CLAUDE.md`, consistently upheld)
 
@@ -35,7 +35,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
 - **Full audit:** `audit_log` records who did what; ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
-## 4. Database layer (70 migrations)
+## 4. Database layer (71 migrations)
 
 | Migration | Purpose |
 |---|---|
@@ -109,6 +109,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261213280000_buyout_commission_rule` | Commission or charge applied in the same transaction as a consignment buy-out |
 | `20261213290000_drop_old_receive_delivery_overload` | Removes the superseded `receive_delivery` signature |
 | `20261215090000_list_requester_ids` | Payout and outright-credit lists return the requester id so the screen can disable self-approval |
+| `20261215120000_fulfil_requires_acceptance` | A bulk offer can be fulfilled only once accepted; the decision constraint now lets a fulfilled offer keep its decider |
 
 ### Key flows (server-side)
 
@@ -171,7 +172,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 
 **Gaps and risks**
 1. **Buy-back and listing expiry is not scheduled.** Nothing runs `expire_buyback_matches()` or `expire_listings()`, so reserved produce stays reserved. This contradicts `BUSINESS_DECISIONS.md` section 8.3, and the comment in `20261211242100_buyback.sql` saying it is scheduled is wrong.
-2. **A bulk offer can be fulfilled without being accepted.** `fulfil_bulk_offer()` refuses only rejected, cancelled and fulfilled offers, so one admin can fulfil a submitted offer, which removes Luba stock. It has no own-offer check.
+2. **Bulk offers can no longer be fulfilled before acceptance** (closed 15 December 2026). Fulfilling an accepted offer also used to fail on a constraint, so the only offers that could be fulfilled were unaccepted ones. Both are fixed in `20261215120000`. Negotiating an offer that is already accepted still fails on the same constraint.
 3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
 4. **Mobile Money is half built.** The database side exists; there is no aggregator, callback function or deposit screen.
 5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
@@ -226,13 +227,12 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 
 **Reading:** the money and stock core of the proposal is built, along with most of the growth and procurement layers. What remains is provider integration and go-live evidence, a few missing schedules and screens, and business decisions the code has got ahead of.
 
-**Tests (run 15 December 2026):** lint clean; Vitest 24 files, 208 tests, including Edge Functions; SQL 37 files, 855 checks against all 70 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
+**Tests (run 15 December 2026):** lint clean; Vitest 24 files, 208 tests, including Edge Functions; SQL 38 files against all 71 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
 
 ## 9. Summary verdict
 
 The ledger-first, integer-only, RLS-enforced design still holds, and the handover work has made the front end easier to change. In order of value:
-1. Require acceptance before a bulk offer can be fulfilled (gap 2).
-2. Schedule buy-back and listing expiry (gap 1).
-3. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
-4. Staging, UAT and a security review with each role.
-5. Record the open business decisions and add a settings screen.
+1. Schedule buy-back and listing expiry (gap 1).
+2. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
+3. Staging, UAT and a security review with each role.
+4. Record the open business decisions and add a settings screen.

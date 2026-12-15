@@ -101,7 +101,7 @@ screen tests. No SMS, email or payment provider is exercised.
 
 ## Worth doing next
 
-- Make `fulfil_bulk_offer` require an accepted offer.
+- Negotiating an offer that is already accepted fails on a database constraint; decide whether that should be allowed.
 - Component tests for the screens above, money and permissions first.
 - A dialog for the write-off prompts, for consistency.
 - `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.

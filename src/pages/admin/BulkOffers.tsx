@@ -413,7 +413,8 @@ export default function AdminBulkOffers() {
           <Button onClick={() => void negotiate()} disabled={busy}>Save negotiation</Button>
           <Button color="error" onClick={() => void decide('rejected')} disabled={busy || !note.trim()}>Reject</Button>
           <Button color="success" onClick={() => void decide('accepted')} disabled={busy || !note.trim()}>Accept</Button>
-          <Button variant="contained" color="success" onClick={() => void fulfil()} disabled={busy || !fulfilHubId}>Fulfil / record sale</Button>
+          <Button variant="contained" color="success" onClick={() => void fulfil()}
+            disabled={busy || !fulfilHubId || active?.status !== 'accepted'}>Fulfil / record sale</Button>
         </DialogActions>
       </Dialog>
     </Stack>
