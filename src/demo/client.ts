@@ -168,6 +168,9 @@ function createDemoClient() {
             { id: 'demo-credit', field: 'payment', arrangement: 'outright', commodity_id: null, label: 'Credit 30 days', settlement: 'credit', credit_days: 30, is_other: false, is_active: true, sort_order: 20 },
             { id: 'demo-after-sale', field: 'payment', arrangement: 'consignment', commodity_id: null, label: 'Settlement after sale', settlement: 'after_sale', credit_days: null, is_other: false, is_active: true, sort_order: 10 },
           ])
+        case 'list_notification_problems':
+          // Demo-only sample; never reflects live provider or job health.
+          return ok([{ id: 'demo-notification', created_at: new Date().toISOString(), recipient_name: 'Demo recipient', channel: 'sms', template: 'deposit_credited', status: 'failed', attempts: 5, max_attempts: 5, next_attempt_at: null, claimed_at: null, last_error: 'Demo: provider not configured', provider_reference: null, total_count: 1 }])
         case 'public_site_content':
           return { data: { content: {}, commodities: [] }, error: null }
         // Demo figures only.

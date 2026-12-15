@@ -58,6 +58,7 @@ const AdminRoleRequests = lazy(() => import('../pages/admin/RoleRequests'))
 const AdminBuyback = lazy(() => import('../pages/admin/Buyback'))
 const AdminUsers = lazy(() => import('../pages/admin/Users'))
 const AdminReports = lazy(() => import('../pages/admin/Reports'))
+const NotificationProblems = lazy(() => import('../pages/admin/NotificationProblems'))
 const AdminWebsite = lazy(() => import('../pages/admin/Website'))
 const AdminAgreementTerms = lazy(() => import('../pages/admin/AgreementTerms'))
 const AdminCatalog = lazy(() => import('../pages/admin/Catalog'))
@@ -211,6 +212,7 @@ export default function App() {
             <Route path="/admin/collections" element={adminOnly(<AdminCollections />)} />
             <Route path="/admin/farmers" element={adminOnly(<AdminFarmerPayouts />)} />
             <Route path="/admin/users" element={adminOnly(<AdminUsers />)} />
+            <Route path="/admin/notification-problems" element={adminOnly(<NotificationProblems />)} />
             <Route path="/admin/reports" element={adminOnly(<AdminReports />)} />
             <Route path="/admin/roles" element={adminOnly(<AdminRoleRequests />)} />
             <Route path="/admin/hubs" element={adminOnly(<AdminCatalog key="hubs" kind="hubs" />)} />

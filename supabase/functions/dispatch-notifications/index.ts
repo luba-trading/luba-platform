@@ -3,7 +3,8 @@
 //
 //   claim_notifications()  ->  render  ->  send  ->  mark_notification_sent / _failed
 //
-// The database does the claiming, so two overlapping runs never send the same row twice.
+// Database claims split work between overlapping runs. A timed-out claim may be
+// retried after 10 minutes even if the provider accepted it: delivery is at-least-once.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { render, type Channel, type Payload } from '../_shared/templates.ts'
 import { configuredChannels, sendEmail, sendSms } from '../_shared/providers.ts'
@@ -45,7 +46,8 @@ Deno.serve(async (req) => {
       const reference = row.channel === 'sms'
         ? await sendSms({ to: row.to_address, body: msg.body })
         : await sendEmail({ to: row.to_address, subject: msg.subject, body: msg.body })
-      // The message has left. From here on, a database problem must not send it again.
+      // The provider accepted the message. Try to record that before a stale claim is retried.
+      // If every database write fails, later recovery may still send a duplicate.
       let recordError = ''
       for (let attempt = 0; attempt < 3; attempt++) {
         const { error: e } = await db.rpc('mark_notification_sent', {
