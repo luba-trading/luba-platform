@@ -6,7 +6,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { formatKg, formatUGX, parseKgToGrams } from '../../lib/format'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
-import type { Farmer, Hub, SupplyArrangement } from '../../lib/types'
+import type { AgreementTermOption, Farmer, Hub, SupplyArrangement } from '../../lib/types'
 import type { CommodityOption } from './Hub'
 
 // Mount only while open (see Hub) so each delivery gets a fresh form and request id.
@@ -18,8 +18,16 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [farmers, setFarmers] = useState<Farmer[]>([])
   const [commodityId, setCommodityId] = useState(commodities[0]?.id ?? '')
   const [arrangement, setArrangement] = useState<SupplyArrangement>('outright')
-  const [settlement, setSettlement] = useState<'immediate' | 'credit'>('immediate')
+  const [options, setOptions] = useState<AgreementTermOption[]>([])
+  const [optionsError, setOptionsError] = useState<string | null>(null)
+  const [paymentTermId, setPaymentTermId] = useState('')
+  const [paymentOther, setPaymentOther] = useState('')
+  const [otherSettlement, setOtherSettlement] = useState<'immediate' | 'credit' | ''>('')
   const [dueDate, setDueDate] = useState('')
+  const [qualityTermId, setQualityTermId] = useState('')
+  const [qualityOther, setQualityOther] = useState('')
+  const [deliveryTermId, setDeliveryTermId] = useState('')
+  const [deliveryOther, setDeliveryOther] = useState('')
   const [farmerId, setFarmerId] = useState('')
   const [accepted, setAccepted] = useState('')
   const [quarantined, setQuarantined] = useState('')
@@ -29,9 +37,6 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const [price, setPrice] = useState('')
   const [reference, setReference] = useState('')
   const [agreementReference, setAgreementReference] = useState('')
-  const [paymentTerms, setPaymentTerms] = useState('')
-  const [qualityTerms, setQualityTerms] = useState('')
-  const [deliveryTerms, setDeliveryTerms] = useState('')
   const [agreementNotes, setAgreementNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +48,17 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   useEffect(() => {
     let active = true
     void supabase.rpc('list_farmers').then(({ data }) => { if (active) setFarmers((data ?? []) as Farmer[]) })
+    return () => { active = false }
+  }, [])
+
+  // The agreement dropdowns. The list is managed by admins; a failure here must not block the delivery.
+  useEffect(() => {
+    let active = true
+    void supabase.rpc('list_agreement_term_options').then(({ data, error: e }) => {
+      if (!active) return
+      if (e) setOptionsError(e.message)
+      else setOptions((data ?? []) as AgreementTermOption[])
+    })
     return () => { active = false }
   }, [])
 
@@ -59,8 +75,30 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
   const total = badQty ? 0 : a + q + r
   const priceUgx = price.trim() === '' ? null : Number(price.replace(/[,\s]/g, ''))
   const badPrice = priceUgx !== null && !(Number.isSafeInteger(priceUgx) && priceUgx > 0)
+
+  // Each dropdown only offers what applies to this delivery. A stale pick (the hub manager
+  // switched arrangement or commodity afterwards) simply stops matching and counts as not chosen.
+  const payOptions = options.filter((o) => o.field === 'payment' && o.arrangement === arrangement)
+  const qualityOptions = options.filter((o) => o.field === 'quality'
+    && (o.arrangement === null || o.arrangement === arrangement)
+    && (o.commodity_id === null || o.commodity_id === commodityId))
+  const deliveryOptions = options.filter((o) => o.field === 'delivery' && (o.arrangement === null || o.arrangement === arrangement))
+  const payOpt = payOptions.find((o) => o.id === paymentTermId)
+  const qualityOpt = qualityOptions.find((o) => o.id === qualityTermId)
+  const deliveryOpt = deliveryOptions.find((o) => o.id === deliveryTermId)
+
+  // What the chosen payment term does. The database acts on it: a credit term raises the credit request itself.
+  const settlement = !payOpt ? null
+    : payOpt.is_other ? (arrangement === 'outright' ? (otherSettlement || null) : 'after_sale')
+    : payOpt.settlement
   const outrightCredit = arrangement === 'outright' && settlement === 'credit'
+  const otherPayOutright = !!payOpt?.is_other && arrangement === 'outright'
+
   const ready = !!commodityId && !badQty && total > 0 && !badPrice
+    && (!payOpt?.is_other || paymentOther.trim() !== '')
+    && (!otherPayOutright || otherSettlement !== '')
+    && (!qualityOpt?.is_other || qualityOther.trim() !== '')
+    && (!deliveryOpt?.is_other || deliveryOther.trim() !== '')
     && (r === 0 || reason.trim() !== '')
     && (arrangement === 'outright' || farmerId !== '')
     && (!outrightCredit || (!!farmerId && priceUgx !== null))
@@ -94,22 +132,17 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
       _farmer_id: farmerId || null, _quality_grade: grade || null, _rejection_reason: reason || null,
       _farmer_price_per_kg: arrangement === 'outright' ? priceUgx : null, _reference: reference || null,
       _agreement_reference: agreementReference || null,
-      _payment_terms: paymentTerms || null,
-      _quality_terms: qualityTerms || null,
-      _delivery_terms: deliveryTerms || null,
+      _quality_terms: qualityOpt ? termText(qualityOpt, qualityOther) : null,
+      _delivery_terms: deliveryOpt ? termText(deliveryOpt, deliveryOther) : null,
       _agreement_notes: agreementNotes || null,
+      _payment_term_id: payOpt?.id ?? null,
+      _payment_other_text: payOpt?.is_other ? paymentOther.trim() : null,
+      _other_settlement: otherPayOutright ? otherSettlement : null,
+      _other_due_date: otherPayOutright && otherSettlement === 'credit' && dueDate ? dueDate : null,
     })
     if (e) { setBusy(false); return setError(e.message) }
-    const lot = data as { id?: string; lot_code: string }
-    if (outrightCredit && lot?.id) {
-      const { error: ce } = await supabase.rpc('request_outright_credit', {
-        _lot_id: lot.id,
-        _due_date: dueDate || null,
-        _note: 'Requested at delivery intake',
-        _reference: reference || null,
-      })
-      if (ce) { setBusy(false); return setError(`Delivery recorded (${lot.lot_code}), but credit request was not submitted: ${ce.message}`) }
-    }
+    // A credit term has already raised its credit request inside receive_delivery.
+    const lot = data as { lot_code: string }
     setBusy(false)
     setLotCode(lot.lot_code + (outrightCredit ? ' (credit request submitted for admin approval)' : ''))
     onDone()
@@ -182,30 +215,39 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
             )}
             {quoteHint && arrangement === 'outright' && <Alert severity="info">{quoteHint}</Alert>}
 
-            {arrangement === 'outright' && (
-              <>
-                <ToggleButtonGroup exclusive fullWidth color="primary" value={settlement}
-                  onChange={(_, v: 'immediate' | 'credit' | null) => v && setSettlement(v)}>
+            <Typography variant="subtitle2">Purchase agreement / terms (optional)</Typography>
+            {optionsError && (
+              <Alert severity="warning">The list of agreement terms could not be loaded ({optionsError}). You can still record the delivery without them.</Alert>
+            )}
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <TextField label="Agreement reference" value={agreementReference} onChange={(e) => setAgreementReference(e.target.value)} sx={{ flex: 1 }} />
+              <TermField label="Payment terms" options={payOptions} value={payOpt?.id ?? ''} onChange={setPaymentTermId}
+                otherText={paymentOther} onOtherText={setPaymentOther} otherLabel="Describe the payment terms" />
+            </Stack>
+            {otherPayOutright && (
+              <Stack spacing={1.5}>
+                <ToggleButtonGroup exclusive fullWidth color="primary" value={otherSettlement}
+                  onChange={(_, v: 'immediate' | 'credit' | null) => setOtherSettlement(v ?? '')}>
                   <ToggleButton value="immediate">Paid now</ToggleButton>
                   <ToggleButton value="credit">On credit</ToggleButton>
                 </ToggleButtonGroup>
-                {settlement === 'credit' && (
-                  <Stack spacing={1.5}>
-                    <Alert severity="info">A credit request will be submitted for this outright lot (amount owed = accepted kg × agreed price). A different admin must approve it before the obligation is posted. A farmer and agreed price are required.</Alert>
-                    <TextField label="Due date (optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                  </Stack>
+                {otherSettlement === 'credit' && (
+                  <TextField label="Due date (optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
                 )}
-              </>
+              </Stack>
             )}
-
-            <Typography variant="subtitle2">Purchase agreement / terms (optional)</Typography>
+            {outrightCredit && (
+              <Alert severity="info">
+                A credit request will be submitted with this delivery (amount owed = accepted kg × agreed price).
+                A different admin must approve it before the obligation is posted. A farmer and agreed price are required.
+                {payOpt && !payOpt.is_other && payOpt.credit_days ? ` Due in ${payOpt.credit_days} days.` : ''}
+              </Alert>
+            )}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              <TextField label="Agreement reference" value={agreementReference} onChange={(e) => setAgreementReference(e.target.value)} sx={{ flex: 1 }} />
-              <TextField label="Payment terms" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} placeholder={arrangement === 'outright' ? 'e.g. cash on delivery / credit 30 days' : 'e.g. settlement after sale'} sx={{ flex: 1 }} />
-            </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              <TextField label="Quality terms" value={qualityTerms} onChange={(e) => setQualityTerms(e.target.value)} placeholder="e.g. max 13% moisture" sx={{ flex: 1 }} />
-              <TextField label="Delivery terms" value={deliveryTerms} onChange={(e) => setDeliveryTerms(e.target.value)} placeholder="e.g. delivered to hub" sx={{ flex: 1 }} />
+              <TermField label="Quality terms" options={qualityOptions} value={qualityOpt?.id ?? ''} onChange={setQualityTermId}
+                otherText={qualityOther} onOtherText={setQualityOther} otherLabel="Describe the quality terms" />
+              <TermField label="Delivery terms" options={deliveryOptions} value={deliveryOpt?.id ?? ''} onChange={setDeliveryTermId}
+                otherText={deliveryOther} onOtherText={setDeliveryOther} otherLabel="Describe the delivery terms" />
             </Stack>
             <TextField label="Agreement notes" value={agreementNotes} onChange={(e) => setAgreementNotes(e.target.value)} multiline minRows={2} />
             <TextField label="Delivery note or weighbridge ref (optional)" value={reference}
@@ -226,5 +268,30 @@ export default function ReceiveDialog({ hub, commodities, onClose, onDone }: Pro
         <RegisterFarmerDialog hub={hub} onClose={() => setRegistering(false)} onRegistered={(id) => void farmerRegistered(id)} />
       )}
     </Dialog>
+  )
+}
+
+/** What goes on the lot for a quality or delivery term: the label, or what the hub manager typed under "Other". */
+function termText(o: AgreementTermOption, other: string): string {
+  return o.is_other ? `Other: ${other.trim()}` : o.label
+}
+
+/** A dropdown of admin-managed options; "Other (specify)" reveals a text box so nobody is blocked mid-delivery. */
+function TermField({ label, options, value, onChange, otherText, onOtherText, otherLabel }: {
+  label: string; options: AgreementTermOption[]; value: string; onChange: (id: string) => void
+  otherText: string; onOtherText: (t: string) => void; otherLabel: string
+}) {
+  const chosen = options.find((o) => o.id === value)
+  return (
+    <Stack spacing={1.5} sx={{ flex: 1 }}>
+      <TextField select label={label} value={value} onChange={(e) => onChange(e.target.value)}
+        disabled={options.length === 0}>
+        <MenuItem value=""><em>Not specified</em></MenuItem>
+        {options.map((o) => <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>)}
+      </TextField>
+      {chosen?.is_other && (
+        <TextField label={otherLabel} value={otherText} onChange={(e) => onOtherText(e.target.value)} />
+      )}
+    </Stack>
   )
 }

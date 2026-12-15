@@ -198,6 +198,21 @@ export interface AdminWithdrawal extends Withdrawal {
 }
 
 export type SupplyArrangement = 'outright' | 'consignment'
+
+/** One choice in a purchase-agreement dropdown (from list_agreement_term_options). */
+export interface AgreementTermOption {
+  id: string
+  field: 'payment' | 'delivery' | 'quality'
+  arrangement: SupplyArrangement | null   // null = offered for both
+  commodity_id: string | null             // quality only: null = every commodity
+  commodity_name: string | null
+  label: string
+  settlement: 'immediate' | 'credit' | 'after_sale' | 'advance_then_sale' | null
+  credit_days: number | null
+  is_other: boolean                       // the "Other (specify)" safety valve
+  sort_order: number
+  is_active: boolean
+}
 export type StockOwnerKind = 'luba' | 'farmer' | 'investor'
 export type StockState = 'available' | 'reserved' | 'quarantined' | 'in_transit'
 

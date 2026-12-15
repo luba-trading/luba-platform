@@ -194,5 +194,11 @@ before it — see §7).
 - **No Mobile Money integration.** `confirm_momo_deposit` exists for a callback
   to call, but there is no aggregator and no callback function. Deposits are bank
   transfers with proof, and payouts are recorded by hand after the money is sent.
+- **No screen yet to manage agreement terms.** Hub managers pick payment, quality and
+  delivery terms from dropdowns on the Receive delivery form. The options live in
+  `agreement_term_options` and an admin changes them through `save_agreement_term_option()`
+  and `set_agreement_term_option_active()`; there is no admin screen for it yet. A payment
+  option decides what the delivery does (a credit option raises the credit request itself),
+  and "Other (specify)" is always offered so a delivery is never blocked.
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.
