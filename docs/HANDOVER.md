@@ -62,7 +62,6 @@ No component test imports these screen files directly (some may be exercised thr
 - `Dashboard.tsx`
 - `FarmerAccount.tsx`
 - `Market.tsx`
-- `Marketplace.tsx`
 - `Portfolio.tsx`
 - `PriceBoard.tsx`
 - `Receipts.tsx`
