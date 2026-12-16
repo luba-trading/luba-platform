@@ -56,9 +56,7 @@ most of the app, so its size figures mean nothing. CI sets placeholders.
 
 No component test imports these screen files directly (some may be exercised through a parent):
 
-- `AddDestinationDialog.tsx`
 - `BulkOffers.tsx`
-- `CollectDialog.tsx`
 - `Dashboard.tsx`
 - `FarmerAccount.tsx`
 - `Market.tsx`
