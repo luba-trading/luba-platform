@@ -1,6 +1,6 @@
 # Luba Platform — Codebase Analysis
 
-**Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 15 December 2026, against `main` at `196e46e`
+**Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 16 December 2026, against `main` at `88fef6f` plus the internal-helper grants and write-off dialog fixes in the 16 December changelog entry
 
 ---
 
@@ -24,7 +24,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 |---|---|
 | Frontend | React 19 + TypeScript 6, Vite 8, MUI 9, React Router 7 |
 | Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`, `provision-staff-account`) |
-| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (25 files, 211 tests) and the SQL suite (40 files, 883 checks). A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
+| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (31 files, 241 tests) and the SQL suite (44 files, 951 checks). A scheduled `keep-alive` workflow pings the Free-plan Supabase project twice a day. A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
 
 ## 3. Architecture principles (from `CLAUDE.md`, consistently upheld)
 
@@ -35,7 +35,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
 - **Full audit:** `audit_log` records who did what; ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
-## 4. Database layer (75 migrations)
+## 4. Database layer (80 migrations)
 
 | Migration | Purpose |
 |---|---|
@@ -114,6 +114,11 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261215130100_stock_loss_approval` | Stock losses are requested, then approved by a different admin; direct `record_stock_loss()` is closed to signed-in users |
 | `20261215130200_stocktake_new_stock_check` | Stocktake approval is refused if stock arrived after the snapshot |
 | `20261215130300_expiry_schedules` | Schedules buy-back and listing expiry every 5 minutes |
+| `20261215140000_agreement_term_options` | Admin-managed agreement terms and payment-driven delivery settlement |
+| `20261215150000_require_delivery_payment_terms` | Requires payment terms for new deliveries; historical lots and idempotent retries are unchanged |
+| `20261215160000_hub_deactivation_controls` | Two-admin hub deactivation, live outstanding-work checks and protections against concurrent new work |
+| `20261215170000_notification_retry_monitoring` | Enforces retry limits on stale claims and adds an admin problems list |
+| `20261215170100_internal_function_grants` | Revokes `anon` and `authenticated` execute on three internal helpers that had been missed, including `_allocate_commercial_sale`, which wrote to the stock ledger with no caller check |
 
 ### Key flows (server-side)
 
@@ -171,6 +176,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 - Account restrictions are enforced where the row is created, so no function can skip them.
 - Grants are explicit, and a test (`24_data_api_grants`) pins the maximum `anon` and `authenticated` can reach.
 - The only data `anon` can read is `public_price_board()` and `public_site_content()`.
+- Internal helpers (underscore-prefixed `SECURITY DEFINER` functions) are not executable by `anon` or `authenticated`, and `41_internal_function_grants` fails if a new one is added without its revoke.
 - Idempotency keys on state-changing flows; idle sign-out and screen-level role guards.
 - CSV exports neutralise values that would run as spreadsheet formulas.
 
@@ -184,14 +190,17 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 7. **Staging, UAT and security review are not evidenced.**
 8. **`.env.example` contains the real project URL**, so RLS is the only barrier.
 9. **No explicit rate limiting** for sign-in, quotes or referral claims.
-10. **The first download is still 959 kB (278 kB gzip)** after splitting out staff screens.
+10. **The first download is still 961 kB (279 kB gzip)** after splitting out staff screens. Investor screens and MUI are in the entry chunk; most users are on phones.
 11. **Settings have no screen** beyond the referral bonus.
 12. **Functions with no screen:** the Mobile Money ones, the expiry runners, `withdraw_listing_offer`, `cancel_role_change`, `update_farmer`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status`, `post_exceptional_loss`, `record_manual_commercial_sale`, `cancel_farmer_obligation` and `recover_consignment_advance`.
 13. **Referral earnings are a calculation only.**
-14. **A notification stuck in `sending` is re-claimed every 10 minutes** without checking the attempt limit.
-15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists screens without direct tests.
+14. ~~A notification stuck in `sending` is re-claimed every 10 minutes without checking the attempt limit.~~ Closed 15 December 2026 (`20261215170000`, test `40`); a stale claim now counts against the limit and its delivery outcome is treated as unknown.
+15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists screens without direct tests (17 of 24 top-level pages have component tests).
+16. **Edge Function bearer check is not constant-time.** `check-price-windows` and `dispatch-notifications` compare the service-role key with `!==`. Low risk, easy to harden. `provision-staff-account` allows any origin in CORS, which is acceptable because it requires an admin's token.
+17. **Free-plan pausing.** Supabase pauses a Free project with too little activity over a week. `.github/workflows/keep-alive.yml` calls `public_price_board()` twice a day (runbook, section 3a). That lowers the risk but is not a guarantee; the Pro plan is never paused and adds daily backups.
+18. **No local Supabase stack.** There is no `supabase/config.toml`, so Edge Functions are tested with fakes and the SQL with pgserver, never together against a real Supabase.
 
-*Closed since the previous analysis:* buy-back and listing expiry now scheduled; stock losses need a second admin; negotiated bulk-offer terms need the buyer's agreement; stocktake approval refuses stock that arrived after the snapshot; route-level code splitting; a CI build that omitted most of the app; browser prompts that acted even when dismissed (two write-off prompts remain and handle dismissal); duplicate notifications when recording a send failed; a silent staff-activation failure; hidden provisioning errors; Approve offered to the requester on payouts, disbursements and outright credit.
+*Closed since the previous analysis:* buy-back and listing expiry now scheduled; stock losses need a second admin; negotiated bulk-offer terms need the buyer's agreement; stocktake approval refuses stock that arrived after the snapshot; route-level code splitting; a CI build that omitted most of the app; browser prompts that acted even when dismissed (the last two, on the transfer write-off screen, are now dialogs, 16 December 2026); `_allocate_commercial_sale` and two assert helpers being executable by `anon` or `authenticated` (`20261215170100`, test `41`); duplicate notifications when recording a send failed; a silent staff-activation failure; hidden provisioning errors; Approve offered to the requester on payouts, disbursements and outright credit.
 
 ## 7. Code quality assessment
 
@@ -199,8 +208,8 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 - **Type safety: high.** Strict TypeScript and shared `types.ts`; casts only at the Supabase boundary.
 - **Validation: dual-layer.** The client mirrors database rules as a convenience; the database is the authority.
 - **Tests: broad.** The SQL suite covers permissions, idempotency, failure paths and conservation of money and stock, and each new rule has a test file. Vitest covers routing, role guards, forms and helpers.
-- **Minor nits (checked at `196e46e`):**
-  - `Prices.tsx` toggles `commodities.is_active` with a direct `update()` from the client, the one place configuration bypasses an RPC.
+- **Minor nits (checked at `88fef6f`):**
+  - `Prices.tsx`, `Catalog.tsx` and `Website.tsx` write `commodities` and `hubs` directly from the client rather than through an RPC. Admin-only RLS (`is_admin()`) protects them and neither table is a ledger, but they bypass the audit-by-function pattern used elsewhere.
   - Wallet's `canWithdraw` compares the balance with the fee only; the server enforces the real limits, so this only affects button state.
   - `20261211242100_buyback.sql` described its expiry function as scheduled before it was (gap 1, now closed).
   - `Hub.tsx` is still about 590 lines.
@@ -231,7 +240,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 
 **Reading:** the money and stock core of the proposal is built, along with most of the growth and procurement layers. What remains is provider integration and go-live evidence, a few missing schedules and screens, and business decisions the code has got ahead of.
 
-**Tests (run 15 December 2026):** lint clean; Vitest 25 files, 211 tests, including Edge Functions; SQL 40 files, 883 checks against all 75 migrations; `npm run build` succeeds with placeholder variables (main chunk 959 kB, 278 kB gzip).
+**Tests (run 16 December 2026):** lint clean; `npm audit` 0 vulnerabilities; Vitest 31 files, 241 tests, including Edge Functions; SQL 44 files, 951 checks against all 80 migrations; `npm run build` succeeds with placeholder variables (main chunk 961 kB, 279 kB gzip).
 
 ## 9. Summary verdict
 

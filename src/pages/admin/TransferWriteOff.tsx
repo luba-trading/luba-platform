@@ -1,4 +1,5 @@
 import { Button, Stack, Typography } from '@mui/material'
+import { usePrompt } from '../../components/usePrompt'
 import { supabase } from '../../lib/supabase'
 import { formatKg } from '../../lib/format'
 import { writeOffState } from '../../lib/transferWriteOff'
@@ -17,20 +18,27 @@ export default function TransferWriteOff({ t, me, busy, run, fail }: {
   run: (id: string, fn: () => Result) => void
   fail: (message: string) => void
 }) {
+  const { ask, promptDialog } = usePrompt()
   const remaining = t.dispatched_grams - t.received_grams - t.discrepancy_grams
   const { proposed, blocked } = writeOffState(t, me)
 
   if (!proposed) {
     return (
-      <Button size="small" color="warning" disabled={busy || blocked !== null} title={blocked ?? undefined}
-        onClick={() => {
-          const note = window.prompt(`Propose writing off ${formatKg(remaining)} as lost in transit. A different admin must confirm it. Reason (required):`, '')
-          if (note == null) return
-          if (!note.trim()) { fail('A discrepancy reason is required.'); return }
-          run(t.id, () => supabase.rpc('propose_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note.trim() }))
-        }}>
-        Propose write-off
-      </Button>
+      <>
+        <Button size="small" color="warning" disabled={busy || blocked !== null} title={blocked ?? undefined}
+          onClick={async () => {
+            const v = await ask(
+              `Propose writing off ${formatKg(remaining)} as lost in transit`, 'Propose write-off',
+              [{ name: 'note', label: 'Reason (required). A different admin must confirm it.', required: true }])
+            if (!v) return
+            const note = v.note?.trim()
+            if (!note) { fail('A discrepancy reason is required.'); return }
+            run(t.id, () => supabase.rpc('propose_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note }))
+          }}>
+          Propose write-off
+        </Button>
+        {promptDialog}
+      </>
     )
   }
 
@@ -43,11 +51,14 @@ export default function TransferWriteOff({ t, me, busy, run, fail }: {
       </Typography>
       <Stack direction="row" spacing={1}>
         <Button size="small" color="warning" variant="contained" disabled={busy || blocked !== null || stale} title={blocked ?? undefined}
-          onClick={() => {
-            const note = window.prompt(`Confirm writing off ${formatKg(remaining)}. Reason (required):`, t.discrepancy_proposal_note ?? '')
-            if (note == null) return
-            if (!note.trim()) { fail('A discrepancy reason is required.'); return }
-            run(t.id, () => supabase.rpc('close_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note.trim() }))
+          onClick={async () => {
+            const v = await ask(
+              `Confirm writing off ${formatKg(remaining)}`, 'Confirm write-off',
+              [{ name: 'note', label: 'Reason (required)', required: true, initial: t.discrepancy_proposal_note ?? '' }])
+            if (!v) return
+            const note = v.note?.trim()
+            if (!note) { fail('A discrepancy reason is required.'); return }
+            run(t.id, () => supabase.rpc('close_hub_transfer_discrepancy', { _transfer_id: t.id, _note: note }))
           }}>
           Confirm write-off
         </Button>
@@ -56,6 +67,7 @@ export default function TransferWriteOff({ t, me, busy, run, fail }: {
           Withdraw
         </Button>
       </Stack>
+      {promptDialog}
     </Stack>
   )
 }

@@ -1,6 +1,11 @@
 # Changelog
 
-## 16 December 2026 — keep-alive for the Free-plan project
+## 16 December 2026 — internal helper grants, write-off dialogs and keep-alive
+
+**Fixed**
+- `_allocate_commercial_sale(uuid)` could be called by any `anon` or signed-in client through the Data API. It is `SECURITY DEFINER`, writes to `lot_movements` and checks nothing about the caller, so anyone holding the id of a fulfilled, unallocated sale could have triggered its stock allocation. It and two assert helpers (`_assert_transfer_actor`, `_staff_invite_assert_admin`) are now revoked from `public`, `anon` and `authenticated` (migration `20261215170100`). Every caller is itself `SECURITY DEFINER`, so nothing that worked stops working.
+- New test `41_internal_function_grants` fails if any underscore-prefixed `SECURITY DEFINER` helper is executable by `anon` or `authenticated`, so the next one cannot be missed.
+- The transfer write-off screen asked for its reason with `window.prompt`, against the convention in CLAUDE.md. It now uses `usePrompt()`, so the reason is required in the dialog and backing out does nothing (`TransferWriteOff.test.tsx`).
 
 **Added**
 - `.github/workflows/keep-alive.yml`: calls `public_price_board()` twice a day so the Supabase Free-plan project is not paused for inactivity, and fails (GitHub emails) if the project is unreachable. Needs the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository secrets. See runbook section 3a.
