@@ -71,7 +71,6 @@ No component test imports these screen files directly (some may be exercised thr
 - `Wallet.tsx`
 - `admin/AgreementTerms.tsx`
 - `admin/BulkOffers.tsx`
-- `admin/Buyback.tsx`
 - `admin/Collections.tsx`
 - `admin/CommercialSales.tsx`
 - `admin/Overview.tsx`
@@ -102,5 +101,6 @@ screen tests. No SMS, email or payment provider is exercised.
 
 - Negotiating an offer that is already accepted fails on a database constraint; decide whether that should be allowed.
 - Component tests for the screens above, money and permissions first.
+- Admin buy-back quote form (`admin/Buyback.tsx`): it never checks the “Pay within, days” field, so an empty or zero value is sent to `quote_buyback`; and it computes a reason for every refusal but shows only a red field, so the admin is not told why Send is off. Both are pinned by `it.fails` tests in `Buyback.test.tsx`; turn them into ordinary tests when fixed.
 - A dialog for the write-off prompts, for consistency.
 - `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.
