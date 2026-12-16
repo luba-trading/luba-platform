@@ -1,0 +1,81 @@
+name: Keep alive
+
+# The Supabase Free plan pauses a project that gets too little database activity
+# over a week. This sends a small real request twice a day so that does not
+# happen, and fails loudly (GitHub emails the repository's watchers) if the
+# project is already paused or unreachable.
+#
+# It calls public.public_price_board(): read-only, already granted to `anon`,
+# and it runs a real query against the commodity and price tables. It needs the
+# public anon key only, never the service-role key, and writes nothing.
+#
+# Setup: Settings → Secrets and variables → Actions → add SUPABASE_URL
+# (https://<project-ref>.supabase.co) and SUPABASE_ANON_KEY.
+#
+# Notes:
+#  - Scheduled workflows run only from the default branch.
+#  - GitHub can delay scheduled runs by several minutes at busy times, so the
+#    minute is deliberately off the hour.
+#  - GitHub stops scheduled workflows in a public repository after 60 days
+#    without repository activity. Re-enable it under the Actions tab if that
+#    ever happens.
+#  - This lowers the risk of a pause; it is not a guarantee. The Pro plan is
+#    never paused (docs/RUNBOOK.md, section 3a).
+
+on:
+  schedule:
+    - cron: "17 5,17 * * *"   # 05:17 and 17:17 UTC (08:17 and 20:17 Kampala)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call public_price_board()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::SUPABASE_URL and SUPABASE_ANON_KEY must be set as repository secrets."
+            exit 1
+          fi
+
+          base="${SUPABASE_URL%/}"
+          status=$(curl --silent --show-error \
+            --retry 3 --retry-delay 10 --retry-all-errors --max-time 30 \
+            --request POST "$base/rest/v1/rpc/public_price_board" \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            --output body.json --write-out '%{http_code}')
+
+          if [ "$status" != "200" ]; then
+            echo "::error::Supabase answered HTTP $status. The project may be paused: open the dashboard and press Resume project."
+            head -c 500 body.json || true
+            exit 1
+          fi
+
+          if ! jq -e 'type == "array"' body.json > /dev/null; then
+            echo "::error::Supabase answered 200 but the body was not the expected JSON array."
+            head -c 500 body.json || true
+            exit 1
+          fi
+
+          rows=$(jq 'length' body.json)
+          {
+            echo "### Supabase is awake"
+            echo "public_price_board() returned $rows row(s) at $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+          } >> "$GITHUB_STEP_SUMMARY"

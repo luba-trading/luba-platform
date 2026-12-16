@@ -1,5 +1,10 @@
 # Changelog
 
+## 16 December 2026 — keep-alive for the Free-plan project
+
+**Added**
+- `.github/workflows/keep-alive.yml`: calls `public_price_board()` twice a day so the Supabase Free-plan project is not paused for inactivity, and fails (GitHub emails) if the project is unreachable. Needs the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository secrets. See runbook section 3a.
+
 ## 15 December 2026 — handover tidy-up and bulk-offer fix
 
 **Fixed**

@@ -84,6 +84,27 @@ select jobname, status, return_message, start_time
 
 The migration prints a notice during `db push` saying which jobs it created.
 
+### 3a. Keeping the Free-plan project awake
+
+Supabase pauses a Free-plan project that gets too little database activity over
+a week. The pg_cron jobs above run inside the database and are not a reliable
+way to prevent that, so `.github/workflows/keep-alive.yml` sends a real request
+from outside twice a day (05:17 and 17:17 UTC). It calls the read-only
+`public_price_board()` with the anon key and fails if the answer is not HTTP 200
+and a JSON array.
+
+- **Setup, once:** add repository secrets `SUPABASE_URL` (`https://<project-ref>.supabase.co`)
+  and `SUPABASE_ANON_KEY`. Then run it once by hand from the Actions tab (**Keep alive → Run workflow**) and confirm it is green.
+- **If it goes red:** the project is probably paused or the keys changed. Open the
+  Supabase dashboard and press **Resume project** (a paused project can be
+  restored for a limited time, so do not leave it). Then re-run the workflow.
+- **If GitHub disables it:** scheduled workflows stop after 60 days without
+  repository activity in a public repository. Re-enable it from the Actions tab.
+- **Limits:** this lowers the risk of a pause; it is not a guarantee. Move the
+  project to the Pro plan before real investor money is held. Pro projects are
+  never paused and have daily backups, which the ledgers need. Remove the workflow
+  then, or leave it as a cheap uptime check.
+
 ---
 
 ## 4. Daily checks (5 minutes)

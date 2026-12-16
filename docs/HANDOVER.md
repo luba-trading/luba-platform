@@ -50,6 +50,7 @@ most of the app, so its size figures mean nothing. CI sets placeholders.
 - **Migrations:** the manual `Deploy` workflow in GitHub Actions (choose the environment, type
   `apply`), or `db push` as in the runbook.
 - **Edge Functions:** not covered by that workflow. Deploy each one by hand (runbook, section 1).
+- **Keep-alive:** `keep-alive.yml` pings the Free-plan Supabase project twice a day so it is not paused. It needs the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository secrets (runbook, section 3a).
 
 ## What the tests do not cover
 
