@@ -68,7 +68,6 @@ No component test imports these screen files directly (some may be exercised thr
 - `Referrals.tsx`
 - `SignIn.tsx`
 - `Statement.tsx`
-- `Wallet.tsx`
 - `admin/AgreementTerms.tsx`
 - `admin/BulkOffers.tsx`
 - `admin/Collections.tsx`
