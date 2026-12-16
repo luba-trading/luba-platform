@@ -58,10 +58,8 @@ No component test imports these screen files directly (some may be exercised thr
 
 - `AddDestinationDialog.tsx`
 - `BulkOffers.tsx`
-- `Buyback.tsx`
 - `CollectDialog.tsx`
 - `Dashboard.tsx`
-- `DepositDialog.tsx`
 - `FarmerAccount.tsx`
 - `Market.tsx`
 - `Marketplace.tsx`

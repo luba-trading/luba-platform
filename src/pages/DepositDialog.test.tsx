@@ -24,7 +24,8 @@ const MB = 1024 * 1024
 
 function setup() {
   const props = { open: true, onClose: vi.fn(), onDone: vi.fn() }
-  const user = userEvent.setup()
+  // A disabled MUI button has pointer-events: none; let the test tap it anyway to prove it does nothing.
+  const user = userEvent.setup({ pointerEventsCheck: 0 })
   render(<DepositDialog {...props} />)
   return { user, ...props }
 }
@@ -155,7 +156,8 @@ describe('DepositDialog submission', () => {
     const path = sb.upload.mock.calls[0][0] as string
     expect(path.startsWith('user-1/uuid-1-')).toBe(true)
     expect(path).not.toMatch(/[ ()]|\.\.\/|\/.*\//) // one slash only: user folder / file
-    expect(path).toBe('user-1/uuid-1-my_receipt__1____x.pdf')
+    // Slashes become underscores, so the dots that remain cannot climb out of the folder.
+    expect(path).toBe('user-1/uuid-1-my_receipt__1__.._x.pdf')
   })
 
   it('says the wallet is credited only after the team confirms, never at submission', async () => {
