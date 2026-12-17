@@ -74,7 +74,7 @@ function Header() {
         Login
       </Button>
       <Button component={RouterLink} to="/register" variant="contained" sx={{ bgcolor: green, '&:hover': { bgcolor: greenMid } }}>
-        Get started
+        Start trading
       </Button>
     </Stack>
   )
@@ -168,7 +168,7 @@ export default function LandingPage() {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
               <Button component={RouterLink} to="/register" variant="contained" size="large" endIcon={<ArrowForward />}
                 sx={{ px: 3, py: 1.5, bgcolor: gold, color: green, fontWeight: 800, '&:hover': { bgcolor: '#E8B950' } }}>
-                Get started with Luba
+                Start trading
               </Button>
               <Button component="a" href="#how-it-works" variant="outlined" size="large"
                 sx={{ px: 3, py: 1.5, borderColor: 'rgba(255,255,255,.65)', color: '#fff', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,.08)' } }}>

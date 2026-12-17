@@ -21,7 +21,7 @@ describe('LandingPage', () => {
   it('sends the call-to-action buttons to sign-up and sign-in', () => {
     setup()
     const hrefOf = (name: RegExp) => screen.getAllByRole('link', { name }).map((a) => a.getAttribute('href'))
-    expect(hrefOf(/^Get started/)).toContain('/register')
+    expect(hrefOf(/^Start trading$/)).toContain('/register')
     expect(hrefOf(/^Create an account$/)).toEqual(['/register'])
     expect(hrefOf(/^Login$/)).toContain('/sign-in')
   })

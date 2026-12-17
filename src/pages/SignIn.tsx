@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Link as RouterLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { IDLE_MINUTES, markActive, takeIdleSignOutFlag } from '../auth/idle'
@@ -82,10 +82,18 @@ export default function SignIn() {
       <Paper sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 400 }}>
         <Stack spacing={2.5}>
           <div>
+            <Link component={RouterLink} to="/" underline="hover" variant="body2" sx={{ display: 'inline-block', mb: 1.5 }}>
+              ← Back to home
+            </Link>
             <Typography variant="h1">Luba</Typography>
             <Typography color="text.secondary">
               {isRegister ? 'Create your Luba account to access the marketplace.' : 'Buy, store and sell real farm produce.'}
             </Typography>
+            {isRegister && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Verify your identity after signing up to unlock trading.
+              </Typography>
+            )}
             {refCode && isRegister && (
               <Alert severity="success">Referral code <strong>{refCode}</strong> will be linked to your account after you sign in.</Alert>
             )}
