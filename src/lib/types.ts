@@ -873,3 +873,32 @@ export interface MyOffer {
   message: string | null
   created_at: string
 }
+
+/** What a visitor says their enquiry is about (`contact_enquiries.topic`). */
+export type EnquiryTopic = 'farmer_supplier' | 'investor' | 'bulk_buyer' | 'account_support' | 'other'
+export type EnquiryStatus = 'new' | 'answered' | 'closed'
+
+/** One answer given to an enquiry. `email` replies are queued for sending; the others record a call or chat. */
+export interface EnquiryReply {
+  id: string
+  created_at: string
+  via: 'email' | 'phone' | 'whatsapp'
+  body: string
+  by: string
+}
+
+/** One row of the admin Enquiries list (`list_contact_enquiries`). */
+export interface ContactEnquiry {
+  id: string
+  created_at: string
+  name: string
+  email: string | null
+  phone: string | null
+  topic: EnquiryTopic
+  message: string
+  status: EnquiryStatus
+  from_member: boolean
+  handled_by_name: string | null
+  handled_at: string | null
+  replies: EnquiryReply[]
+}

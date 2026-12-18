@@ -124,6 +124,10 @@ from public.money_accounts a
 where a.account_type in ('momo_clearing', 'bank_clearing', 'suspense');
 ```
 
+Open **Admin → People → Enquiries**: the badge is the number of contact-page messages nobody has
+answered. An email answer is only delivered once the email provider is set up (section 2); until
+then it is saved on the enquiry and sits in the queue, visible under Notification problems.
+
 `notification_outbox_problems` is a view; a healthy platform returns no rows.
 A `failed` row keeps its error text in `last_error` (provider response, or
 "SMS provider not configured").
@@ -225,5 +229,16 @@ before it — see §7).
 - **Payment terms are required for every new delivery.** If the options cannot load or none apply, receiving is blocked until the issue is resolved. Deploy the updated frontend before applying `20261215150000_require_delivery_payment_terms`, and verify both arrangements on staging. Older clients that omit payment terms cannot record new deliveries after the migration; existing lots are not changed.
 - **Hub closure:** Admin → Platform → Hubs → Manage closure. One admin requests with a reason; a different admin approves only after all reported blockers are resolved. The database rechecks during approval. Checks cover stock (including reserved, quarantined and in transit), open transfers, collections, stocktakes, stock losses, buy-backs, listings, bulk offers, commercial sales, staff invites, farmer payouts, credit/disbursement requests, obligations and non-zero payable accounts of farmers registered at or who have delivered to the hub. Farmer balances are global, so debt arising at another hub also blocks closure. A requester can cancel; another admin can reject with a reason. An admin may reactivate an inactive hub. Records are not deleted. Before production, test on a populated Supabase staging branch and examine external/manual commitments not represented by these tables; the software cannot check those. Apply migration `20261215160000` before deploying the new frontend; older clients can no longer directly change hub active status.
 - **Notification problems:** Admin → Platform → Notification problems shows failed notifications, pending retries and claims stuck over 10 minutes (up to 100; the full dispatch report is under Reports → Notifications). Refresh manually; this is not an alert or proof that providers and cron are healthy. `claim_notifications` parks exhausted pending/stale attempts as failed. A stale claim has an unknown delivery outcome: check provider records and the provider reference before any manual intervention. Retries can duplicate a message if a provider accepted it before a worker crashed or failed to record success; there is no resend button. Investigate provider configuration and pg_cron/Edge Function logs as well as the queue.
+- **Contact enquiries:** the public form calls `submit_contact_enquiry()`, which limits a source
+  address to 5 an hour, one email or phone to 3, and the whole platform to 200 (the values are in the
+  function; change them with a new migration). The source address comes from the `x-forwarded-for`
+  header and is stored only as a hash; a caller can forge that header, so treat the per-address limit as
+  a speed bump (the per-email/phone and total limits do not depend on it). If the form reports "we are receiving a lot of messages" to
+  everybody, the 200 an hour total has been used: look at `select created_at, topic, left(message, 60)
+  from contact_enquiries order by created_at desc limit 50;` and close the spam from the Enquiries
+  screen. Enquiries and replies cannot be deleted; closing is the way to clear them. They hold names,
+  emails, phone numbers and what people wrote, and the audit log keeps a copy: there is no retention or
+  erasure process yet (BUSINESS_DECISIONS section 14, item 16). Answers by phone or WhatsApp are
+  records only: nothing is sent from the platform.
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.

@@ -117,6 +117,21 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
       email: `A payment of ${ugx(p.amount_ugx)} that had been started for you was cancelled, so no money was sent.${reason(p.reason) ? `\n\nReason: ${reason(p.reason)}` : ''}\n\nIf you were expecting this money, contact your hub.`,
     }
   },
+
+  // An admin's answer to a message sent through the Contact page. The sender has no
+  // account, so there is no app to point at; the quoted original is what tells them
+  // which of their messages this answers. Email only: the dispatcher never gets an
+  // SMS row for an enquiry, but a template has to supply both, and this is the line
+  // a person would read if one ever did.
+  enquiry_reply: (p) => {
+    const quoted = String(p.original ?? '').trim().split('\n').map((l) => `> ${l}`).join('\n')
+    const name = String(p.name ?? '').trim()
+    return {
+      subject: 'Our reply to your message',
+      sms: 'Luba: we have replied to your message. Please check your email.',
+      email: `${name ? `Hello ${name},` : 'Hello,'}\n\n${String(p.reply ?? '').trim()}\n\nYour message to us:\n${quoted}\n\nIf you need anything else, send us another message from the Contact page on our website.`,
+    }
+  },
 }
 
 export function render(template: string, channel: Channel, payload: Payload): Rendered {

@@ -36,6 +36,7 @@ import BulkOffers from '../pages/BulkOffers'
 import AdminTabs from '../pages/admin/AdminTabs'
 import { lazy, type ReactNode } from 'react'
 import LandingPage from '../pages/LandingPage'
+import ContactPage from '../pages/ContactPage'
 import { LazyPage } from './LazyPage'
 
 // Staff screens are downloaded only when somebody opens one, so investors on
@@ -60,6 +61,7 @@ const AdminUsers = lazy(() => import('../pages/admin/Users'))
 const AdminReports = lazy(() => import('../pages/admin/Reports'))
 const NotificationProblems = lazy(() => import('../pages/admin/NotificationProblems'))
 const AdminWebsite = lazy(() => import('../pages/admin/Website'))
+const AdminEnquiries = lazy(() => import('../pages/admin/Enquiries'))
 const AdminAgreementTerms = lazy(() => import('../pages/admin/AgreementTerms'))
 const AdminCatalog = lazy(() => import('../pages/admin/Catalog'))
 const Hub = lazy(() => import('../pages/hub/Hub'))
@@ -188,7 +190,7 @@ export default function App() {
             <Route path="/about" element={<LandingPage />} />
             <Route path="/how-it-works" element={<LandingPage />} />
             <Route path="/commodities" element={<LandingPage />} />
-            <Route path="/contact" element={<LandingPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="/market" element={investorOnly(<Market />)} />
             <Route path="/wallet" element={guarded(<Wallet />)} />
             <Route path="/portfolio" element={guarded(<Portfolio />)} />
@@ -218,6 +220,7 @@ export default function App() {
             <Route path="/admin/hubs" element={adminOnly(<AdminCatalog key="hubs" kind="hubs" />)} />
             <Route path="/admin/commodities" element={adminOnly(<AdminCatalog key="commodities" kind="commodities" />)} />
             <Route path="/admin/website" element={adminOnly(<AdminWebsite />)} />
+            <Route path="/admin/enquiries" element={adminOnly(<AdminEnquiries />)} />
             <Route path="/admin/agreement-terms" element={adminOnly(<AdminAgreementTerms />)} />
             <Route path="/admin/referrals" element={adminOnly(<AdminReferrals />)} />
             <Route path="/admin/transfers" element={adminOnly(<AdminTransfers />)} />

@@ -30,6 +30,7 @@ export const adminGroups: NavGroup[] = [
     { to: '/admin/kyc', label: 'Identity checks' },
     { to: '/admin/roles', label: 'Roles' },
     { to: '/admin/users', label: 'Users' },
+    { to: '/admin/enquiries', label: 'Enquiries' },
   ] },
   { key: 'platform', label: 'Platform', icon: <SettingsOutlined />, items: [
     { to: '/admin/reports', label: 'Reports' },

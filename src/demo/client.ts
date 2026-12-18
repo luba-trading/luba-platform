@@ -171,6 +171,15 @@ function createDemoClient() {
         case 'list_notification_problems':
           // Demo-only sample; never reflects live provider or job health.
           return ok([{ id: 'demo-notification', created_at: new Date().toISOString(), recipient_name: 'Demo recipient', channel: 'sms', template: 'deposit_credited', status: 'failed', attempts: 5, max_attempts: 5, next_attempt_at: null, claimed_at: null, last_error: 'Demo: provider not configured', provider_reference: null, total_count: 1 }])
+        case 'list_contact_enquiries':
+          // Demo-only sample. Sending and answering are not modelled, so those calls report that.
+          return ok([{
+            id: 'demo-enquiry', created_at: new Date().toISOString(), name: 'Demo visitor', email: 'visitor@example.com',
+            phone: '0700 000000', topic: 'bulk_buyer', message: 'Demo: we would like a monthly quote for maize.',
+            status: 'new', from_member: false, handled_by_name: null, handled_at: null, replies: [],
+          }])
+        case 'count_new_contact_enquiries':
+          return ok(1)
         case 'public_site_content':
           return { data: { content: {}, commodities: [] }, error: null }
         // Demo figures only.

@@ -1,23 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined'
 import ArrowForward from '@mui/icons-material/ArrowForward'
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined'
-import MenuIcon from '@mui/icons-material/Menu'
 import ShowChartOutlined from '@mui/icons-material/ShowChartOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
-import {
-  Box, Button, Container, Divider, Drawer, Grid, IconButton, Paper, Stack,
-  Typography, useMediaQuery,
-} from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { Box, Button, Container, Grid, Paper, Stack, Typography } from '@mui/material'
 import PriceBoard from './PriceBoard'
 import { commodityImage, useSiteContent, websiteImageUrl } from '../lib/siteContent'
+import { SiteFooter, SiteHeader, cream, gold, green, greenMid } from '../components/SiteChrome'
 
-const green = '#123D2D'
-const greenMid = '#246447'
-const cream = '#F7F6EF'
-const gold = '#D8A43B'
 
 const audiences = [
   {
@@ -44,64 +36,13 @@ const audiences = [
     title: 'Bulk buyers',
     description: 'Connect with agricultural supply and discover produce for wholesale and business requirements.',
     detail: 'Make an enquiry',
-    href: '/contact',
+    href: '/contact?topic=bulk_buyer',
     icon: <StorefrontOutlined sx={{ fontSize: 30 }} />,
     image: '/images/bulk-beans.jpg',
     imageAlt: 'A scoop of beans over open sacks of produce',
     imagePosition: 'center',
   },
 ]
-
-function Header() {
-  const theme = useTheme()
-  const mobile = useMediaQuery(theme.breakpoints.down('md'))
-  const [menuOpen, setMenuOpen] = useState(false)
-  const links = [
-    ['About', '/about'],
-    ['How it works', '/how-it-works'],
-    ['Commodities', '/commodities'],
-    ['Contact', '/contact'],
-  ]
-  const nav = (
-    <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2.5, md: 3 }} sx={{ alignItems: { xs: 'stretch', md: 'center' } }}>
-      {links.map(([label, href]) => (
-        <Typography key={href} component={RouterLink} to={href} onClick={() => setMenuOpen(false)}
-          sx={{ color: green, textDecoration: 'none', fontWeight: 600, fontSize: '.93rem', '&:hover': { color: greenMid } }}>
-          {label}
-        </Typography>
-      ))}
-      <Button component={RouterLink} to="/sign-in" variant="outlined" color="inherit" sx={{ borderColor: '#B9C9BE', color: green }}>
-        Login
-      </Button>
-      <Button component={RouterLink} to="/register" variant="contained" sx={{ bgcolor: green, '&:hover': { bgcolor: greenMid } }}>
-        Start trading
-      </Button>
-    </Stack>
-  )
-  return (
-    <Box component="header" sx={{ bgcolor: 'rgba(255,255,255,.96)', borderBottom: '1px solid #E8E8DF', position: 'relative', zIndex: 2 }}>
-      <Container maxWidth="lg">
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minHeight: 78 }}>
-          <Box component={RouterLink} to="/" sx={{ textDecoration: 'none', color: green, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: '12px 12px 12px 3px', bgcolor: green, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 20 }}>L</Box>
-            <Box>
-              <Typography sx={{ fontWeight: 800, letterSpacing: '.13em', lineHeight: 1.1, fontSize: 19 }}>LUBA</Typography>
-              <Typography sx={{ color: '#68786D', letterSpacing: '.13em', fontSize: 9, fontWeight: 700 }}>COMMODITY TRADING</Typography>
-            </Box>
-          </Box>
-          {mobile ? (
-            <>
-              <IconButton aria-label="Open navigation" onClick={() => setMenuOpen(true)}><MenuIcon /></IconButton>
-              <Drawer anchor="right" open={menuOpen} onClose={() => setMenuOpen(false)}>
-                <Box sx={{ width: 280, p: 3, pt: 6 }}>{nav}</Box>
-              </Drawer>
-            </>
-          ) : nav}
-        </Stack>
-      </Container>
-    </Box>
-  )
-}
 
 function AudienceCard({ item }: { item: typeof audiences[number] }) {
   const action = item.href.startsWith('#')
@@ -136,7 +77,6 @@ export default function LandingPage() {
       '/about': 'about',
       '/how-it-works': 'how-it-works',
       '/commodities': 'commodities',
-      '/contact': 'contact',
     }
     const section = sectionByPath[pathname]
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -144,7 +84,7 @@ export default function LandingPage() {
 
   return (
     <Box sx={{ bgcolor: '#fff', color: '#203128', overflow: 'hidden' }}>
-      <Header />
+      <SiteHeader />
       {announcement && (
         <Box role="status" sx={{ bgcolor: gold, color: green, textAlign: 'center', fontWeight: 700, py: 1.25, px: 2 }}>{announcement}</Box>
       )}
@@ -281,25 +221,7 @@ export default function LandingPage() {
         </Container>
       </Box>
 
-      <Box component="footer" sx={{ bgcolor: '#0B2B20', color: 'rgba(255,255,255,.75)', py: 4 }}>
-        <Container maxWidth="lg">
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}
-            sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' } }}>
-            <Box>
-              <Typography sx={{ color: '#fff', fontWeight: 800, letterSpacing: '.15em' }}>LUBA</Typography>
-              <Typography variant="body2">Connecting agriculture to opportunity.</Typography>
-            </Box>
-            <Stack direction="row" spacing={2.5} sx={{ flexWrap: 'wrap' }}>
-              <Typography component={RouterLink} to="/about" sx={{ color: 'inherit', textDecoration: 'none' }}>About</Typography>
-              <Typography component={RouterLink} to="/how-it-works" sx={{ color: 'inherit', textDecoration: 'none' }}>How it works</Typography>
-              <Typography component={RouterLink} to="/contact" sx={{ color: 'inherit', textDecoration: 'none' }}>Contact</Typography>
-              <Typography component={RouterLink} to="/sign-in" sx={{ color: 'inherit', textDecoration: 'none' }}>Login</Typography>
-            </Stack>
-          </Stack>
-          <Divider sx={{ borderColor: 'rgba(255,255,255,.16)', my: 2.5 }} />
-          <Typography variant="caption">© {new Date().getFullYear()} Luba Commodity Trading. All rights reserved.</Typography>
-        </Container>
-      </Box>
+      <SiteFooter />
     </Box>
   )
 }

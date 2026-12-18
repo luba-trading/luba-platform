@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 export type AdminCounts = Record<string, number>
 
 async function fetchCounts(): Promise<AdminCounts> {
-  const [k, w, q, c, rr, bb, bo, tr, dep, fp, fd, sl] = await Promise.all([
+  const [k, w, q, c, rr, bb, bo, tr, dep, fp, fd, sl, enq] = await Promise.all([
     supabase.from('kyc_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
     supabase.rpc('list_quarantined_lots'),
@@ -18,6 +18,7 @@ async function fetchCounts(): Promise<AdminCounts> {
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('list_farmer_disbursement_requests'),
     supabase.rpc('list_stock_loss_requests'),
+    supabase.rpc('count_new_contact_enquiries'),
   ])
   const payoutsOpen = (fp.data as { status?: string }[] | null)
     ?.filter((p) => p.status === 'requested' || p.status === 'approved').length ?? 0
@@ -36,6 +37,8 @@ async function fetchCounts(): Promise<AdminCounts> {
     '/admin/deposits': dep.count ?? 0,
     '/admin/farmers': payoutsOpen + disbursementsOpen,
     '/admin/stock-losses': (sl.data as { status?: string }[] | null)?.filter((r) => r.status === 'pending').length ?? 0,
+    // Enquiries nobody has answered yet; the function returns a plain number.
+    '/admin/enquiries': typeof enq.data === 'number' ? enq.data : 0,
   }
 }
 

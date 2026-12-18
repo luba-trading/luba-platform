@@ -13,7 +13,7 @@ architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026.
 | `src/pages/` | Investor, farmer and public screens |
 | `src/pages/admin/` | Admin screens. `farmer-payouts/` holds that screen's dialogs; `reports/` has one file per report |
 | `src/pages/hub/` | Hub screen. `parts/` holds the transfers list and request dialogs |
-| `src/components/` | Shared pieces, including `usePrompt.tsx` |
+| `src/components/` | Shared pieces, including `usePrompt.tsx` and `SiteChrome.tsx` (the public header, footer and colours used by the landing and contact pages) |
 | `src/auth/`, `src/lib/` | Sign-in state; Supabase client, types, formatting |
 | `src/demo/` | Fixture data for `npm run demo` |
 | `supabase/migrations/` | Every schema change, applied in filename order |
