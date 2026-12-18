@@ -22,7 +22,7 @@
 | Area | Assessment |
 |---|---|
 | Authentication and KYC | [~] Core flows exist; phone OTP and complete account controls remain incomplete |
-| Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; Mobile Money deposit matching exists in the database only; no provider integration, callback function or deposit screens |
+| Wallet and withdrawals | [~] Ledger and controlled withdrawals exist; Mobile Money deposit matching and its screens are built; no provider integration or callback function, so the investor option stays off |
 | Direct investor buy/sell | [x] Quote-based buy/sell and SQL tests exist |
 | Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
 | Hub and stock operations | [~] Delivery, lots, quarantine, collections, transfers, stocktakes and quality inspections exist; grading and batch genealogy remain |
@@ -152,7 +152,7 @@
 - [x] Withdrawal approval and payout separated; approver cannot record own payout.
 - [x] Higher-value additional approval; confirm threshold against approved policy.
 - [x] Failed/rejected/cancelled withdrawal paths return held funds in tested flows.
-- [~] Mobile Money deposit intents, matching, an exception queue and expiry exist in the database and are tested (`24_momo_deposits`, 52 checks); there is no provider integration, no callback Edge Function and no screen.
+- [~] Mobile Money deposit intents, matching, an exception queue and expiry exist in the database and are tested (`24_momo_deposits`, 52 checks); there is no provider integration and no callback Edge Function. The screens exist (see below); the investor option is switched on with `VITE_MOMO_DEPOSITS_ENABLED=true` once both are live.
 - [ ] Airtel Money integration.
 - [ ] Production MTN MoMo/aggregator integration and verified callbacks.
 - [ ] Automated bank statement/API confirmation.
@@ -348,9 +348,11 @@
   idempotent callback. Unmatched, duplicated, late and wrong-amount deposits go to an
   exception queue an admin works by hand; nothing is credited to a guess. Money in without
   a provider call is still unsigned off by the aggregator (see below).
-- [ ] Deposit screens: the investor deposit page and the admin unmatched-deposit queue have
-  database functions (`initiate_momo_deposit`, `get_my_momo_deposits`,
-  `list_unmatched_deposits`, `resolve_unmatched_deposit`) but no UI yet.
+- [x] Deposit screens: Wallet → Add money → Mobile Money (`MomoDepositDialog`) starts a deposit and
+  shows the reference to quote; **Your Mobile Money deposits** (`MomoDeposits`) lists waiting and
+  expired ones and cancels a waiting one; Admin → Deposits → **Mobile Money not matched**
+  (`UnmatchedDeposits`) places a payment by crediting an investor or holding it in suspense, and
+  the tab badge counts open ones. Hidden from investors until `VITE_MOMO_DEPOSITS_ENABLED=true`.
 - [ ] Split payments across wallet and external method.
 - [ ] Partial/failed-payment lifecycle.
 - [ ] Refund/reversal with reason, approval, original-transaction link and audit trail.

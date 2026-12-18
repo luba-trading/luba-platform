@@ -193,7 +193,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 1. **Buy-back and listing expiry** was never scheduled (closed 15 December 2026, `20261215130300`). The first run settles any backlog of matches and listings already past their deadline. The comment in `20261211242100_buyback.sql` saying it was scheduled was wrong when written.
 2. **Bulk offers can no longer be fulfilled before acceptance, or accepted without the buyer's agreement to negotiated terms** (closed 15 December 2026). Fulfilling an accepted offer also used to fail on a constraint, so the only offers that could be fulfilled were unaccepted ones. Both are fixed in `20261215120000`. Negotiating an offer that is already accepted still fails on the same constraint.
 3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
-4. **Mobile Money is half built.** The database side exists; there is no aggregator, callback function or deposit screen.
+4. **Mobile Money is half built.** The database side and the screens exist; there is no aggregator or callback function, so the investor option is off.
 5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
 6. **Cost basis for older holdings is undecided**, and `set_opening_cost()` has no screen.
 7. **Staging, UAT and security review are not evidenced.**
@@ -243,7 +243,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 | Auditor read-only views | ✅ `/auditor` shows the same reports read-only; CSV only |
 | Farmer login | ⚠️ A `/farmer` page shows deliveries, what is owed and payments; farmers still need an account linked by staff |
 | Farmer settlement | ⚠️ Payouts, advances, credit and adjustments with a second admin where money is requested; statements; money is sent by hand |
-| Mobile Money deposits and payouts | ⚠️ Deposit intents, matching and an exception queue in the database; no aggregator, callback function or screens; payouts by hand |
+| Mobile Money deposits and payouts | ⚠️ Deposit intents, matching and an exception queue in the database; investor and admin screens built (off until the aggregator and callback exist); payouts by hand |
 | Marketing agent (refer and earn) | ⚠️ Code, attribution, agent screen and admin screen; earnings are a calculated figure with a default bonus of 0, nothing is paid |
 | Bulk buyer (bulk offers) | ⚠️ Offer, negotiation thread, decision and fulfilment with stock allocation; no money moves and no margin check (gap 2) |
 | Public website | ✅ Landing page with a live price board (active commodities only) and admin-editable content, plus a Contact page with an enquiry form and admin answer flow (not in the proposal tables, built anyway) |
@@ -257,7 +257,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 ## 9. Summary verdict
 
 The ledger-first, integer-only, RLS-enforced design still holds, and the handover work has made the front end easier to change. In order of value:
-1. Choose and verify the SMS and Mobile Money providers, then build the deposit screens.
+1. Choose and verify the SMS and Mobile Money providers, then build the callback function and switch the deposit screens on.
 2. Staging, UAT and a security review with each role.
 3. Record the open business decisions and add a settings screen.
 4. Run one real two-account marketplace trade on the live database, and keep its result.

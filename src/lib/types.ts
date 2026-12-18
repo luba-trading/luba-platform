@@ -99,6 +99,44 @@ export interface BankDepositRequest {
   created_at: string
 }
 
+export type MomoDepositStatus = 'awaiting_payment' | 'paid' | 'expired' | 'cancelled'
+
+/** An investor's Mobile Money deposit intent (get_my_momo_deposits). */
+export interface MomoDeposit {
+  id: string
+  amount_ugx: number
+  momo_network: 'MTN' | 'AIRTEL'
+  momo_number: string
+  reference: string
+  status: MomoDepositStatus
+  expires_at: string
+  created_at: string
+  matched_at: string | null
+}
+
+/** The limits initiate_momo_deposit() enforces, read so the form can say them first. */
+export interface MomoDepositSettings {
+  deposits_enabled: boolean
+  momo_deposit_min_ugx: number
+  momo_deposit_max_ugx: number
+  momo_deposit_intent_minutes: number
+}
+
+/** Money that reached the aggregator without matching a deposit (list_unmatched_deposits). */
+export interface UnmatchedMomoDeposit {
+  id: string
+  provider: string
+  provider_reference: string
+  amount_ugx: number
+  payer_number: string | null
+  payer_name: string | null
+  reason: string
+  status: 'open' | 'resolved'
+  arrived_at: string
+  resolution_note: string | null
+  resolved_by_name: string | null
+}
+
 export type JournalEntryType =
   | 'deposit' | 'withdrawal' | 'trade_buy' | 'trade_sell' | 'fee'
   | 'farmer_cashout' | 'adjustment' | 'reversal' | 'storage_charge' | 'market_trade'

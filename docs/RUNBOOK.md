@@ -220,9 +220,14 @@ before it — see §7).
   aggregator is chosen and `SMS_PROVIDER` and its secrets are set. Price
   notifications to investors are queued when a price is published, but none has
   been delivered through a live provider and investors cannot opt out.
-- **No Mobile Money integration.** `confirm_momo_deposit` exists for a callback
-  to call, but there is no aggregator and no callback function. Deposits are bank
+- **No Mobile Money integration.** `reconcile_momo_deposit` exists for a callback
+  to call, but there is no aggregator and no callback function. The investor screens
+  are built and hidden: set `VITE_MOMO_DEPOSITS_ENABLED=true` only after both are live,
+  or investors would start deposits that nothing can match. Deposits are bank
   transfers with proof, and payouts are recorded by hand after the money is sent.
+  Once the callback runs, payments that match no deposit appear under Admin → Deposits →
+  **Mobile Money not matched**; place each one the same day (credit the investor it
+  belongs to, or hold it in suspense until refunded).
 - **Agreement terms are managed under Admin → Platform → Agreement terms.** Hub managers pick
   payment, quality and delivery terms from dropdowns on the Receive delivery form. Admins add,
   rename, reorder, retire and restore the options on that screen (it calls

@@ -180,6 +180,9 @@ function createDemoClient() {
           }])
         case 'count_new_contact_enquiries':
           return ok(1)
+        case 'list_unmatched_deposits':
+        case 'get_my_momo_deposits':
+          return ok([])
         case 'public_site_content':
           return { data: { content: {}, commodities: [] }, error: null }
         // Demo figures only.

@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
+  LinearProgress, Paper, Stack, Typography,
+} from '@mui/material'
 import { useWallet } from '../lib/useWallet'
 import { brand } from '../theme'
 import { Link as RouterLink } from 'react-router-dom'
@@ -7,6 +10,9 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { dateTime, formatUGX, withdrawalDestination } from '../lib/format'
 import DepositDialog from './DepositDialog'
+import MomoDepositDialog from './MomoDepositDialog'
+import MomoDeposits from './MomoDeposits'
+import { momoDepositsEnabled } from '../lib/depositInstructions'
 import WithdrawDialog from './WithdrawDialog'
 import AddDestinationDialog from './AddDestinationDialog'
 import { marketTradeLabel } from '../lib/marketLabels'
@@ -36,6 +42,9 @@ export default function Wallet() {
   const { balance, lines, requests, withdrawals, settings, destinations, loading, error, reload } = useWallet()
   const { profile } = useAuth()
   const [depositing, setDepositing] = useState(false)
+  const [choosingMethod, setChoosingMethod] = useState(false)
+  const [momoDepositing, setMomoDepositing] = useState(false)
+  const [momoVersion, setMomoVersion] = useState(0)
   const [withdrawing, setWithdrawing] = useState(false)
   const [addingDestination, setAddingDestination] = useState(false)
   const [destinationError, setDestinationError] = useState<string | null>(null)
@@ -69,7 +78,9 @@ export default function Wallet() {
         <Typography color="text.secondary">Wallet balance</Typography>
         <Typography variant="h2" component="p" sx={{ mb: 2 }}>{formatUGX(balance)}</Typography>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" onClick={() => setDepositing(true)}>Add money</Button>
+          <Button variant="contained" onClick={() => (momoDepositsEnabled ? setChoosingMethod(true) : setDepositing(true))}>
+            Add money
+          </Button>
           <Button variant="outlined" onClick={() => setWithdrawing(true)} disabled={!canWithdraw}>Withdraw</Button>
         </Stack>
         {!verified && (
@@ -146,6 +157,8 @@ export default function Wallet() {
         </section>
       )}
 
+      <MomoDeposits refreshKey={momoVersion} />
+
       {openRequests.length > 0 && (
         <section>
           <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Your deposit requests</Typography>
@@ -213,6 +226,26 @@ export default function Wallet() {
       {addingDestination && settings && (
         <AddDestinationDialog cooldownHours={settings.payout_destination_cooldown_hours}
           onClose={() => setAddingDestination(false)} onDone={() => void reload()} />
+      )}
+      {choosingMethod && (
+        <Dialog open onClose={() => setChoosingMethod(false)} fullWidth maxWidth="xs">
+          <DialogTitle>Add money</DialogTitle>
+          <DialogContent>
+            <Stack spacing={1.5} sx={{ pt: 1 }}>
+              <Button variant="contained" onClick={() => { setChoosingMethod(false); setMomoDepositing(true) }}>
+                Mobile Money
+              </Button>
+              <Button variant="outlined" onClick={() => { setChoosingMethod(false); setDepositing(true) }}>
+                Bank transfer
+              </Button>
+            </Stack>
+          </DialogContent>
+          <DialogActions><Button onClick={() => setChoosingMethod(false)}>Cancel</Button></DialogActions>
+        </Dialog>
+      )}
+      {momoDepositing && (
+        <MomoDepositDialog onClose={() => setMomoDepositing(false)}
+          onDone={() => { setMomoVersion((v) => v + 1); void reload() }} />
       )}
       {depositing && <DepositDialog open onClose={() => setDepositing(false)} onDone={() => void reload()} />}
     </Stack>

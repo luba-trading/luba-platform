@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 export type AdminCounts = Record<string, number>
 
 async function fetchCounts(): Promise<AdminCounts> {
-  const [k, w, q, c, rr, bb, bo, tr, dep, fp, fd, sl, enq] = await Promise.all([
+  const [k, w, q, c, rr, bb, bo, tr, dep, um, fp, fd, sl, enq] = await Promise.all([
     supabase.from('kyc_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('withdrawal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'approved']),
     supabase.rpc('list_quarantined_lots'),
@@ -15,6 +15,7 @@ async function fetchCounts(): Promise<AdminCounts> {
     supabase.from('bulk_purchase_offers').select('id', { count: 'exact', head: true }).in('status', ['pending', 'under_review', 'buyer_agreed']),
     supabase.from('hub_transfers').select('id', { count: 'exact', head: true }).eq('status', 'requested'),
     supabase.from('bank_deposit_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.rpc('list_unmatched_deposits'),
     supabase.rpc('list_farmer_payouts'),
     supabase.rpc('list_farmer_disbursement_requests'),
     supabase.rpc('list_stock_loss_requests'),
@@ -34,7 +35,9 @@ async function fetchCounts(): Promise<AdminCounts> {
     '/admin/buyback': (bb.data as { status?: string }[] | null)?.filter((r) => r.status === 'open').length ?? 0,
     '/admin/bulk-offers': bo.count ?? 0,
     '/admin/transfers': tr.count ?? 0,
-    '/admin/deposits': dep.count ?? 0,
+    // Bank proofs to confirm, plus Mobile Money that matched no deposit and needs placing.
+    '/admin/deposits': (dep.count ?? 0)
+      + ((um.data as { status?: string }[] | null)?.filter((u) => u.status === 'open').length ?? 0),
     '/admin/farmers': payoutsOpen + disbursementsOpen,
     '/admin/stock-losses': (sl.data as { status?: string }[] | null)?.filter((r) => r.status === 'pending').length ?? 0,
     // Enquiries nobody has answered yet; the function returns a plain number.

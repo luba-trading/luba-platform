@@ -28,6 +28,16 @@ vi.mock('./DepositDialog', () => ({
     <div role="dialog" aria-label="deposit"><button onClick={onDone}>deposit done</button><button onClick={onClose}>deposit close</button></div>
   ),
 }))
+vi.mock('./MomoDeposits', () => ({ default: () => null }))
+vi.mock('./MomoDepositDialog', () => ({
+  default: ({ onClose, onDone }: { onClose: () => void; onDone: () => void }) => (
+    <div role="dialog" aria-label="momo deposit"><button onClick={onDone}>momo done</button><button onClick={onClose}>momo close</button></div>
+  ),
+}))
+const flags = vi.hoisted(() => ({ momo: false }))
+vi.mock('../lib/depositInstructions', () => ({
+  get momoDepositsEnabled() { return flags.momo },
+}))
 vi.mock('./WithdrawDialog', () => ({
   default: (p: { balance: number; settings: WithdrawalSettings; destinations: PayoutDestination[]; onAddDestination: () => void; onClose: () => void; onDone: () => void }) => (
     <div role="dialog" aria-label="withdraw">
@@ -100,6 +110,7 @@ beforeEach(() => {
   rpc.mockReset().mockResolvedValue({ data: null, error: null })
   reload.mockReset().mockResolvedValue(undefined)
   auth.kyc = 'approved'
+  flags.momo = false
 })
 
 describe('The balance and who may withdraw', () => {
@@ -371,5 +382,38 @@ describe('Transactions', () => {
     setup({ lines: [line(1, 100, 0, null)] })
     expect(screen.getByText('Transaction')).toBeInTheDocument()
     expect(screen.getByText('+UGX 100')).toBeInTheDocument()
+  })
+})
+
+describe('Choosing how to add money', () => {
+  it('opens the bank dialog straight away while Mobile Money is off', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Add money' }))
+    expect(screen.getByRole('dialog', { name: 'deposit' })).toBeInTheDocument()
+  })
+
+  it('offers both methods once Mobile Money is on', async () => {
+    flags.momo = true
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Add money' }))
+    await user.click(screen.getByRole('button', { name: 'Mobile Money' }))
+    expect(screen.getByRole('dialog', { name: 'momo deposit' })).toBeInTheDocument()
+  })
+
+  it('still reaches the bank dialog when Mobile Money is on', async () => {
+    flags.momo = true
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Add money' }))
+    await user.click(screen.getByRole('button', { name: 'Bank transfer' }))
+    expect(screen.getByRole('dialog', { name: 'deposit' })).toBeInTheDocument()
+  })
+
+  it('reloads the wallet when a Mobile Money deposit is started', async () => {
+    flags.momo = true
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Add money' }))
+    await user.click(screen.getByRole('button', { name: 'Mobile Money' }))
+    await user.click(screen.getByRole('button', { name: 'momo done' }))
+    expect(reload).toHaveBeenCalled()
   })
 })

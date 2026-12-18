@@ -6,6 +6,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatUGX } from '../../lib/format'
 import ProofDialog from './ProofDialog'
+import UnmatchedDeposits from './UnmatchedDeposits'
 import type { AdminDepositRequest } from '../../lib/types'
 
 const RECENT_LIMIT = 20
@@ -101,6 +102,8 @@ export default function Deposits() {
           </Paper>
         )}
       </section>
+
+      <UnmatchedDeposits />
 
       {recent.length > 0 && (
         <section>

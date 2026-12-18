@@ -1,5 +1,17 @@
 # Changelog
 
+## 19 December 2026 — Mobile Money deposit screens
+
+**Added**
+- **Add money → Mobile Money.** The investor chooses MTN or Airtel, gives the number they will pay from and an amount inside the limits in platform settings, and gets a reference to quote, the amount and the time it is valid until (`initiate_momo_deposit`). A retry of the same click is the same deposit. A refusal from the database (one deposit at a time, deposits switched off) is shown on the form.
+- **Your Mobile Money deposits** on Wallet: waiting and expired deposits, with **Cancel deposit** (`cancel_momo_deposit`). A deposit past its time reads as expired before the five-minute job marks it, matching how the database decides when a payment arrives.
+- **Mobile Money not matched** under Admin → Deposits (`list_unmatched_deposits`, `resolve_unmatched_deposit`): the payer, the reason it did not match, and **Place** to credit an investor (searched by name, email or phone) or hold the money in suspense, with a required note. Admins cannot place money into their own wallet (the database refuses it and the screen shows why). The Deposits tab badge now counts open unmatched payments as well as bank proofs.
+- `VITE_MOMO_DEPOSITS_ENABLED` (default off), optional `VITE_MOMO_PAYTO_NUMBER` and `VITE_MOMO_PAYTO_NAME`.
+
+**Not done**
+- The aggregator and the callback Edge Function that calls `reconcile_momo_deposit`. **Leave `VITE_MOMO_DEPOSITS_ENABLED` off until both are live**, or investors start deposits that nothing can match.
+- A second admin approving placements, proving the investor controls the number, and the posting that clears suspense once a refund is sent (listed in migration `20261211242600`).
+
 ## 18 December 2026 — marketplace follow-ups
 
 **Fixed**
