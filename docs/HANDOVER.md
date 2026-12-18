@@ -96,5 +96,5 @@ screen tests. No SMS, email or payment provider is exercised.
 - Admin buy-back quote form (`admin/Buyback.tsx`): it never checks the “Pay within, days” field, so an empty or zero value is sent to `quote_buyback`; and it computes a reason for every refusal but shows only a red field, so the admin is not told why Send is off. Both are pinned by `it.fails` tests in `Buyback.test.tsx`; turn them into ordinary tests when fixed.
 - Investor bulk offer form (`BulkOffers.tsx`): `submit` makes a new request id on every call, so a retry after a lost reply is recorded as a second offer. The other money dialogs keep one id per form. Pinned by an `it.fails` test in `BulkOffers.test.tsx`; turn it into an ordinary test when fixed.
 - A dialog for the write-off prompts, for consistency.
-- Marketplace: no live two-account trade has been run; the SQL and screen tests are the only evidence it works end to end.
+- Marketplace: no live two-account trade has been run; the SQL and screen tests are the only evidence it works end to end. `docs/LIVE_TRADE_CHECKLIST.md` is the script for running one.
 - `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.

@@ -208,7 +208,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 16. **Edge Function bearer check is not constant-time.** `check-price-windows` and `dispatch-notifications` compare the service-role key with `!==`. Low risk, easy to harden. `provision-staff-account` allows any origin in CORS, which is acceptable because it requires an admin's token.
 17. **Free-plan pausing.** Supabase pauses a Free project with too little activity over a week. `.github/workflows/keep-alive.yml` calls `public_price_board()` twice a day (runbook, section 3a). That lowers the risk but is not a guarantee; the Pro plan is never paused and adds daily backups.
 18. **No local Supabase stack.** There is no `supabase/config.toml`, so Edge Functions are tested with fakes and the SQL with pgserver, never together against a real Supabase.
-19. **The marketplace has never been traded live.** No two-account trade has run on a real Luba database; the SQL and screen tests are the only evidence it works end to end.
+19. **The marketplace has never been traded live.** No two-account trade has run on a real Luba database; the SQL and screen tests are the only evidence it works end to end. `docs/LIVE_TRADE_CHECKLIST.md` is the script for running one.
 20. **Rejected-stock questions are open.** Salvage proceeds, who bears the loss on rejected outright-purchase stock, and quantities rejected at the delivery desk are not covered (`docs/BUSINESS_DECISIONS.md` section 3.1).
 21. **Staff alerts and enquiry replies are email only.** A phone or WhatsApp answer to an enquiry is recorded, not sent.
 
