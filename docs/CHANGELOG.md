@@ -8,6 +8,9 @@
 - **Mobile Money not matched** under Admin → Deposits (`list_unmatched_deposits`, `resolve_unmatched_deposit`): the payer, the reason it did not match, and **Place** to credit an investor (searched by name, email or phone) or hold the money in suspense, with a required note. Admins cannot place money into their own wallet (the database refuses it and the screen shows why). The Deposits tab badge now counts open unmatched payments as well as bank proofs.
 - `VITE_MOMO_DEPOSITS_ENABLED` (default off), optional `VITE_MOMO_PAYTO_NUMBER` and `VITE_MOMO_PAYTO_NAME`.
 
+**Changed**
+- **A correct payment that arrives after the deposit's time is credited** (migration `20261219090000`). `reconcile_momo_deposit()` used to send every late payment to the unmatched queue. A hosted checkout page can outlive our 60-minute window and a top-up has no price to go stale, so each slow payer would have become manual work. It now credits a payment that quotes a reference we issued, for exactly the amount asked, on a deposit that was neither paid nor cancelled. Everything else still goes to the queue: a different amount, a paid or cancelled deposit, an unknown reference, and a payment with no reference (the paying-number fallback still only considers a deposit that is waiting and in time). Test `24` now has 64 checks (was 52); the two that asserted "late goes to the queue" assert the opposite, and new ones cover a late wrong amount, a cancelled deposit, number-only matching and a repeated callback.
+
 **Not done**
 - The aggregator and the callback Edge Function that calls `reconcile_momo_deposit`. **Leave `VITE_MOMO_DEPOSITS_ENABLED` off until both are live**, or investors start deposits that nothing can match.
 - A second admin approving placements, proving the investor controls the number, and the posting that clears suspense once a refund is sent (listed in migration `20261211242600`).

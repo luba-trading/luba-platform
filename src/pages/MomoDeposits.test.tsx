@@ -49,7 +49,7 @@ describe('MomoDeposits', () => {
     render(<MomoDeposits refreshKey={0} />)
     expect(await screen.findByText('Expired')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel deposit' })).not.toBeInTheDocument()
-    expect(screen.getByText(/already paid, contact Luba support/)).toBeInTheDocument()
+    expect(screen.getByText(/still credited when we receive it/)).toBeInTheDocument()
   })
 
   it('hides paid and cancelled deposits', async () => {

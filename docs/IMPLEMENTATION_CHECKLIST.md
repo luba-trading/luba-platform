@@ -152,7 +152,7 @@
 - [x] Withdrawal approval and payout separated; approver cannot record own payout.
 - [x] Higher-value additional approval; confirm threshold against approved policy.
 - [x] Failed/rejected/cancelled withdrawal paths return held funds in tested flows.
-- [~] Mobile Money deposit intents, matching, an exception queue and expiry exist in the database and are tested (`24_momo_deposits`, 52 checks); there is no provider integration and no callback Edge Function. The screens exist (see below); the investor option is switched on with `VITE_MOMO_DEPOSITS_ENABLED=true` once both are live.
+- [~] Mobile Money deposit intents, matching, an exception queue and expiry exist in the database and are tested (`24_momo_deposits`, 64 checks; a correct payment after the deposit's time is credited, `20261219090000`); there is no provider integration and no callback Edge Function. The screens exist (see below); the investor option is switched on with `VITE_MOMO_DEPOSITS_ENABLED=true` once both are live.
 - [ ] Airtel Money integration.
 - [ ] Production MTN MoMo/aggregator integration and verified callbacks.
 - [ ] Automated bank statement/API confirmation.

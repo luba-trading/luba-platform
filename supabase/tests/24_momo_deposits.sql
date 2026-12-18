@@ -219,29 +219,77 @@ select tests.eq((select public.expire_momo_deposit_intents())::int >= 1, true, '
 select tests.eq((select status::text from public.momo_deposit_intents where id = :'d6'::uuid),
   'expired', 'it is expired rather than left waiting forever');
 
--- Money arriving after expiry is unmatched, not swallowed.
+-- A correct payment that arrives after the deposit's time is credited: the hosted
+-- payment page can outlive our window, and a top-up has no price to go stale.
+select tests.act_super();
+select (select tests.balance(2))::bigint as before6 \gset
 select public.reconcile_momo_deposit('MTN', 'MP240009', 11000, '256772123456', null,
-  (select reference from public.momo_deposit_intents where id = :'d6'::uuid));
-select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240009'),
-  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d6'::uuid)
-    || ' expired on ' || (select to_char(expires_at at time zone 'Africa/Kampala', 'DD Mon YYYY')
-                            from public.momo_deposit_intents where id = :'d6'::uuid),
-  'a late payment goes to the queue, and says the deposit had expired');
+  (select reference from public.momo_deposit_intents where id = :'d6'::uuid)) as late6 \gset
+select tests.ok(:'late6'::uuid is not null, 'an exact payment after the deposit expired is credited');
+select tests.eq((select status::text from public.momo_deposit_intents where id = :'d6'::uuid),
+  'paid', 'and the expired deposit is closed as paid');
+select tests.eq((select tests.balance(2))::bigint, :'before6'::bigint + 11000, 'the money reached the wallet');
+select tests.eq((select count(*) from public.unmatched_momo_deposits where provider_reference = 'MP240009')::int, 0,
+  'and nothing was parked for an admin');
+select tests.eq(
+  (select public.reconcile_momo_deposit('MTN', 'MP240009', 11000, '256772123456', null,
+     (select reference from public.momo_deposit_intents where id = :'d6'::uuid))),
+  :'late6'::uuid, 'the same late callback arriving again returns the same entry');
+select tests.eq((select tests.balance(2))::bigint, :'before6'::bigint + 11000, 'and does not pay twice');
 
--- Expiry is the clock, not the sweeper: a deposit past its time is refused even when
--- the job that marks it expired has not run yet.
+-- Expiry is not the sweeper either: the same holds when the job that marks a deposit
+-- expired has not run yet.
 select tests.act_as(2);
 select public.initiate_momo_deposit(gen_random_uuid(), 9000, 'MTN', '0772123456') as d7 \gset
 select tests.act_super();
 update public.momo_deposit_intents set expires_at = now() - interval '2 hours' where id = :'d7'::uuid;
-select coalesce(public.reconcile_momo_deposit('MTN', 'MP240010', 9000, '256772123456', null,
-    (select reference from public.momo_deposit_intents where id = :'d7'::uuid))::text, 'none') as late7 \gset
-select tests.ok(:'late7' = 'none', 'a deposit past its time is not credited before the sweeper runs');
-select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240010'),
-  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d7'::uuid)
-    || ' expired on ' || (select to_char(expires_at at time zone 'Africa/Kampala', 'DD Mon YYYY')
-                            from public.momo_deposit_intents where id = :'d7'::uuid),
-  'and the queue says why');
+select public.reconcile_momo_deposit('MTN', 'MP240010', 9000, '256772123456', null,
+    (select reference from public.momo_deposit_intents where id = :'d7'::uuid)) as late7 \gset
+select tests.ok(:'late7'::uuid is not null, 'a late exact payment is credited before the sweeper has run');
+select tests.eq((select status::text from public.momo_deposit_intents where id = :'d7'::uuid),
+  'paid', 'and closes that deposit');
+
+-- Lateness alone is never the reason money goes to the queue. Everything else still is.
+select tests.act_as(2);
+select public.initiate_momo_deposit(gen_random_uuid(), 7000, 'MTN', '0772123456') as d8 \gset
+select tests.act_super();
+update public.momo_deposit_intents set expires_at = now() - interval '3 hours' where id = :'d8'::uuid;
+select coalesce(public.reconcile_momo_deposit('MTN', 'MP240012', 8000, '256772123456', null,
+    (select reference from public.momo_deposit_intents where id = :'d8'::uuid))::text, 'none') as wrong8 \gset
+select tests.ok(:'wrong8' = 'none', 'a late payment of the wrong amount is not credited');
+select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240012'),
+  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d8'::uuid)
+    || ' was for 7000 but 8000 arrived',
+  'and the queue says the amount was wrong, not that it was late');
+select tests.eq((select status::text from public.momo_deposit_intents where id = :'d8'::uuid),
+  'awaiting_payment', 'and the deposit is left as it was');
+
+-- A number alone does not revive an expired deposit. Investor 5 has no other deposit,
+-- so nothing else could be the match.
+select tests.act_super();
+select tests.make_user(5);
+select tests.approve_kyc(5);
+select tests.act_as(5);
+select public.initiate_momo_deposit(gen_random_uuid(), 5000, 'AIRTEL', '0701000555') as d8b \gset
+select tests.act_super();
+update public.momo_deposit_intents set expires_at = now() - interval '3 hours' where id = :'d8b'::uuid;
+select coalesce(public.reconcile_momo_deposit('AIRTEL', 'MP240013', 5000, '256701000555', null, null)::text, 'none') as nonum \gset
+select tests.ok(:'nonum' = 'none',
+  'a late payment with no reference is not matched to an expired deposit by number alone');
+select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240013'),
+  'No deposit waiting from 256701000555', 'and the queue says nothing was waiting');
+
+select tests.act_as(2);
+select public.initiate_momo_deposit(gen_random_uuid(), 6000, 'MTN', '0772123456') as d9 \gset
+select public.cancel_momo_deposit(:'d9'::uuid);
+select tests.act_super();
+select coalesce(public.reconcile_momo_deposit('MTN', 'MP240014', 6000, '256772123456', null,
+    (select reference from public.momo_deposit_intents where id = :'d9'::uuid))::text, 'none') as canc9 \gset
+select tests.ok(:'canc9' = 'none', 'a payment for a cancelled deposit is not credited, however soon it arrives');
+select tests.eq((select reason from public.unmatched_momo_deposits where provider_reference = 'MP240014'),
+  'Deposit ' || (select reference from public.momo_deposit_intents where id = :'d9'::uuid)
+    || ' was cancelled by the investor',
+  'and the queue says it was cancelled');
 
 -- A second payment quoting a deposit that is already paid is not credited twice.
 select coalesce(public.reconcile_momo_deposit('MTN', 'MP240011', 50000, '256772123456', null,

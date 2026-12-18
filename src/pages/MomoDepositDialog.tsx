@@ -104,9 +104,9 @@ export default function MomoDepositDialog({ onClose, onDone }: Props) {
               )}
             </Box>
             <Typography variant="body2" color="text.secondary">
-              Your wallet is credited when we receive the payment. A different amount, or a payment made
-              after the time above, is held for our team to review instead of being credited. You can
-              follow this deposit, or cancel it, under Wallet.
+              Your wallet is credited when we receive the payment. A payment of a different amount is
+              held for our team to review instead of being credited. You can follow this deposit, or
+              cancel it, under Wallet.
             </Typography>
             {error && <Alert severity="warning">{error}</Alert>}
           </Stack>

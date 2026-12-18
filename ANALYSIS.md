@@ -79,6 +79,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261211242400_service_role_function_grants` | Execute grants for the functions the Edge Functions call as `service_role` |
 | `20261211242500_momo_deposit_intents` | A deposit starts as an intent with a reference; a provider callback is matched to it idempotently; unmatched, duplicate, late and wrong-amount money goes to an exception queue an admin works by hand |
 | `20261211242600_momo_deposit_fixes` | Grants, matching fixes and the `luba-momo-deposit-expiry` job (every 5 minutes) for the migration above |
+| `20261219090000_momo_late_payment_credit` | A payment that quotes our reference for exactly the amount asked is credited even if it arrives after the deposit's time; everything else still goes to the exception queue |
 | `20261212120000_public_price_board` | `public_price_board()`: investor buy and sell prices for the landing page, the only price data `anon` can read |
 | `20261212130000_website_content` | One-row `site_content`; admins edit the landing page through `save_site_content()`, visitors read it through `public_site_content()` |
 | `20261212140000_marketing_referrals` | Agent referral codes and sign-up attribution. "Earnings" are activated (KYC-approved) referrals times `referral_bonus_ugx` (default 0) and are calculated for display only; no ledger entry is made |

@@ -79,7 +79,8 @@ export default function MomoDeposits({ refreshKey }: Props) {
                   </Typography>
                   {status === 'expired' && (
                     <Typography variant="body2" color="text.secondary">
-                      If you already paid, contact Luba support and quote the reference.
+                      A payment of exactly this amount is still credited when we receive it. If you
+                      paid and it has not appeared, contact Luba support and quote the reference.
                     </Typography>
                   )}
                   {waiting && (
