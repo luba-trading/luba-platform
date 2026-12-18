@@ -121,7 +121,7 @@ export default function Enquiries() {
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
         <Box sx={{ flex: 1 }}>
           <Typography variant="h3" component="h2">Enquiries</Typography>
-          <Typography color="text.secondary">Messages sent from the public Contact page. The latest 200 are shown.</Typography>
+          <Typography color="text.secondary">Messages sent from the public Contact page. Every active platform admin is emailed when one arrives. The latest 200 are shown.</Typography>
         </Box>
         <ToggleButtonGroup exclusive size="small" value={show} onChange={(_, v: 'open' | 'closed' | null) => { if (v) setShow(v) }} aria-label="Which enquiries to show">
           <ToggleButton value="open">Open ({open.length})</ToggleButton>

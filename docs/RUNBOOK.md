@@ -125,7 +125,11 @@ where a.account_type in ('momo_clearing', 'bank_clearing', 'suspense');
 ```
 
 Open **Admin → People → Enquiries**: the badge is the number of contact-page messages nobody has
-answered. An email answer is only delivered once the email provider is set up (section 2); until
+answered. Each new enquiry also emails every active platform admin who has an email address (template
+`enquiry_received`; only the first 20 in an hour, so the badge, not the inbox, is the full count). If
+admins say they are not getting these, check that their profile has an email and is active, and look
+at `select * from notification_outbox where template = 'enquiry_received' order by created_at desc limit 20;`
+(the same email provider as every other message, section 2). An email answer is only delivered once the email provider is set up (section 2); until
 then it is saved on the enquiry and sits in the queue, visible under Notification problems.
 
 `notification_outbox_problems` is a view; a healthy platform returns no rows.

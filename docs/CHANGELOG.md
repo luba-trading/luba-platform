@@ -6,6 +6,7 @@
 - A real **Contact** page at `/contact`. It had been a scroll position on the landing page, with a banner and no way to send a message. It now shows the phone, WhatsApp, email and address saved under Admin → Website, and an enquiry form: topic (farmer or supplier, investor, bulk buyer, account help, other), name, email and/or phone, and a message. The bulk-buyer card's "Make an enquiry" opens it with that topic chosen. Header and footer are shared with the landing page (`components/SiteChrome.tsx`).
 - **Admin → People → Enquiries.** Admins read each enquiry, answer it and close it. An **email** answer is queued in the notification outbox in the same transaction (the new `enquiry_reply` template), with the visitor's message quoted underneath. A **phone or WhatsApp** answer is recorded by the admin who gave it, because no SMS provider is wired and nothing can be sent from here. Every answer is kept, append-only, and shows under the enquiry with who gave it and how. The navigation badge counts enquiries nobody has answered.
 - Migration `20261217120000_contact_enquiries` (test `42`, 60 checks): `contact_enquiries` and `enquiry_replies`; `submit_contact_enquiry()` (the only thing a visitor can call), `list_contact_enquiries()`, `count_new_contact_enquiries()`, `reply_to_contact_enquiry()`, `set_contact_enquiry_status()`. Nobody has table access: `anon` and `authenticated` have no privilege on either table. Enquiries and replies can never be deleted.
+- **Staff are emailed when an enquiry arrives** (migration `20261217130000`, test `43`, template `enquiry_received`). The email goes to every active platform admin who has an email address, is queued in the same transaction as the enquiry, names the sender and topic, quotes the first 200 characters, and points to the Enquiries screen. It has no phone number or email address of the sender. Email only, even for an admin with a phone. Rejected, rate-limited and bot-trapped submissions send nothing. Only the first 20 enquiries in an hour send an alert, so a flood cannot send each admin 200 emails; the badge still counts every one.
 - `notification_outbox` can now address an enquirer, who has no login: a new `enquiry_id` column and the "exactly one addressee" rule widened from two to three, the same move as farmers. A stuck reply names the person on Notification problems.
 
 **Abuse limits** (in `submit_contact_enquiry()`; change them by writing a new migration)
@@ -16,7 +17,8 @@
 - `/contact` no longer renders the landing page. The landing page keeps its call-to-action band, and its "Talk to Luba" button now opens the Contact page.
 
 **Not done**
-- No email or SMS to staff when an enquiry arrives; they see the badge. No automatic acknowledgement to the sender either: it would let anyone make Luba send mail to an address they typed.
+- No automatic acknowledgement to the sender: it would let anyone make Luba send mail to an address they typed. No SMS to staff, since there is no SMS provider.
+- The staff alert goes to all active platform admins; there is no per-admin switch to opt out.
 - Nothing yet links "contact Luba support" in the restricted-account notice to the page.
 
 ## 16 December 2026 — internal helper grants, write-off dialogs and keep-alive

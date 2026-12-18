@@ -118,6 +118,23 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     }
   },
 
+  // Staff alert for a new Contact-page message. It names the sender and quotes the start of
+  // the message but carries no phone or email, so a forwarded alert leaks no contact details.
+  enquiry_received: (p) => {
+    const topics: Record<string, string> = {
+      farmer_supplier: 'a farmer or supplier', investor: 'an investor', bulk_buyer: 'a bulk buyer',
+      account_support: 'someone needing account help', other: 'a visitor',
+    }
+    // The name is whatever a visitor typed and ends up in a subject line: one line, always.
+    const name = String(p.name ?? '').replace(/\s+/g, ' ').trim() || 'Someone'
+    const who = topics[String(p.topic)] ?? 'a visitor'
+    const preview = String(p.preview ?? '').trim()
+    return {
+      subject: `New enquiry from ${name}`,
+      sms: `Luba: new enquiry from ${name}. Open Admin > Enquiries.`,
+      email: `${name} (${who}) wrote to us on the Contact page:\n\n${preview.split('\n').map((l) => `> ${l}`).join('\n')}${preview.length >= 200 ? ' …' : ''}\n\nAnswer it in Admin > People > Enquiries. Their contact details are there.`,
+    }
+  },
   // An admin's answer to a message sent through the Contact page. The sender has no
   // account, so there is no app to point at; the quoted original is what tells them
   // which of their messages this answers. Email only: the dispatcher never gets an
