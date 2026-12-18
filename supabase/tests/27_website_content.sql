@@ -20,12 +20,13 @@ do $$ begin
 exception when others then
   if sqlerrm like 'FAIL:%' then raise; end if;
 end $$;
-insert into public.commodities (code, name, show_on_website) values ('TSHOW', 'Shown', true), ('THIDE', 'Hidden', false);
+insert into public.commodities (code, name, show_on_website, is_active) values ('TSHOW', 'Shown', true, true), ('THIDE', 'Hidden', false, true);
+insert into public.commodities (code, name, show_on_website, is_active) values ('TOFF', 'Switched off', true, false);
 select tests.act_super();
 
 set local role anon;
 select tests.eq(public.public_site_content() -> 'content', '{"hero_title":"Hello"}'::jsonb, 'trimmed, blanks dropped');
-select tests.eq(jsonb_array_length(public.public_site_content() -> 'commodities'), 1, 'only commodities marked for the website');
+select tests.eq(jsonb_array_length(public.public_site_content() -> 'commodities'), 1, 'only active commodities marked for the website (a switched-off one is not shown)');
 select tests.eq(has_table_privilege('anon', 'public.site_content', 'select'), false, 'anon cannot read the table');
 reset role;
 rollback;
