@@ -78,6 +78,17 @@ Disputed quantities must be quarantined and unavailable for sale or allocation u
 
 The disposition of rejected produce must be recorded, for example returned, held pending dispute or disposed of.
 
+### 3.1 Rejected stock: what happens to it
+
+**Agreed (18 December 2026).**
+
+- An admin records an outcome for stock rejected out of quarantine: **returned to the farmer**, **held pending dispute**, **disposed of**, or **sold as lower-grade (salvage)**. Each record carries a quantity and a note and cannot be edited.
+- One admin is enough. There is no second approver for outcomes.
+- For consignment stock the **farmer bears any loss** on disposal. Rejected stock leaves the farmer's ledger when it is rejected, so it is never part of what the farmer is owed and nothing is posted to the money ledger.
+- "Held pending dispute" is a status, not an outcome: the quantity stays on the list until a final outcome is recorded.
+- Built in `20261218110000_rejected_stock_dispositions`, shown under Admin → Quarantine.
+- Not covered: quantities rejected at the delivery desk (they never enter the stock ledger), who bears the loss on rejected outright-purchase stock (assumed to be Luba, as the owner), and what salvage proceeds are worth or who receives them. No money is recorded for a salvage sale.
+
 ## 4. Warehousing, stock ownership and traceability
 
 ### 4.1 Warehouses and stock states

@@ -285,6 +285,37 @@ export interface QuarantineDecision {
   decided_at: string
 }
 
+export type RejectedDisposition = 'returned_to_farmer' | 'held_pending_dispute' | 'disposed' | 'salvage_sold'
+
+export interface RejectedStock {
+  lot_id: string
+  lot_code: string
+  hub_id: string
+  commodity_id: string
+  arrangement: SupplyArrangement
+  farmer_name: string | null
+  rejected_grams: number
+  dispositioned_grams: number
+  outstanding_grams: number
+  is_held: boolean
+  last_note: string | null
+  rejected_at: string
+}
+
+export interface RejectedDispositionRecord {
+  id: number
+  lot_id: string
+  lot_code: string
+  hub_id: string
+  commodity_id: string
+  farmer_name: string | null
+  disposition: RejectedDisposition
+  grams: number
+  note: string
+  recorded_by_name: string | null
+  recorded_at: string
+}
+
 export type CollectionStatus = 'requested' | 'approved' | 'collected' | 'rejected' | 'cancelled' | 'locked'
 
 export interface Collection {

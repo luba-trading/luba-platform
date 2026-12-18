@@ -9,7 +9,7 @@ import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
 import RequestDialog from '../admin/farmer-payouts/RequestDialog'
 import type { FarmerTotal } from '../admin/farmer-payouts/types'
-import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, FarmerDisbursementRequest } from '../../lib/types'
+import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, FarmerDisbursementRequest, QuarantineDecision } from '../../lib/types'
 import StocktakePanel from './StocktakePanel'
 import QualityLossDialog from './QualityLossDialog'
 import HubOverview from './HubOverview'
@@ -51,7 +51,7 @@ interface LotInspection {
 }
 
 async function loadHub(hubId: string) {
-  const [s, l, c, p, t, po, tr, dr, qi] = await Promise.all([
+  const [s, l, c, p, t, po, tr, dr, qi, qd] = await Promise.all([
     supabase.rpc('hub_stock_summary', { _hub_id: hubId }),
     supabase.rpc('list_hub_lots', { _hub_id: hubId, _limit: 30 }),
     supabase.rpc('list_hub_collections', { _hub_id: hubId }),
@@ -63,8 +63,10 @@ async function loadHub(hubId: string) {
     supabase.rpc('list_hub_transfers', { _hub_id: hubId, _limit: 50 }),
     supabase.rpc('list_farmer_disbursement_requests'),
     supabase.rpc('list_lot_quality_inspections', { _hub_id: hubId, _limit: 50 }),
+    // What was released or rejected out of quarantine, so rejected stock leaves a trail.
+    supabase.rpc('list_quarantine_decisions', { _hub_id: hubId, _limit: 100 }),
   ])
-  const err = [s, l, c, p, t, po, tr, dr, qi].find((r) => r.error)?.error?.message ?? null
+  const err = [s, l, c, p, t, po, tr, dr, qi, qd].find((r) => r.error)?.error?.message ?? null
   return {
     error: err,
     summary: (s.data ?? []) as StockSummaryRow[],
@@ -76,6 +78,7 @@ async function loadHub(hubId: string) {
     transfers: (tr.data ?? []) as HubTransfer[],
     disbursements: (dr.data ?? []) as FarmerDisbursementRequest[],
     inspections: (qi.data ?? []) as LotInspection[],
+    decisions: (qd.data ?? []) as QuarantineDecision[],
   }
 }
 
@@ -104,6 +107,7 @@ export default function Hub() {
   const [hubId, setHubId] = useState('')
   const [summary, setSummary] = useState<StockSummaryRow[]>([])
   const [lots, setLots] = useState<HubLot[]>([])
+  const [decisions, setDecisions] = useState<QuarantineDecision[]>([])
   const [collections, setCollections] = useState<HubCollection[]>([])
   const [payables, setPayables] = useState<HubPayable[]>([])
   const [farmers, setFarmers] = useState<FarmerTotal[]>([])
@@ -139,6 +143,7 @@ export default function Hub() {
     setError(d.error)
     setSummary(d.summary)
     setLots(d.lots)
+    setDecisions(d.decisions)
     setCollections(d.collections)
     setPayables(d.payables)
     setFarmers(d.farmers)
@@ -523,6 +528,13 @@ export default function Hub() {
                         {l.quarantined_grams > 0 ? ` · quarantined ${formatKg(l.quarantined_grams)}` : ''}
                         {l.rejected_grams > 0 ? ` · rejected ${formatKg(l.rejected_grams)} (${l.rejection_reason})` : ''}
                       </Typography>
+                      {decisions.filter((d) => d.lot_id === l.id).map((d, k) => (
+                        <Typography key={k} variant="body2" color={d.decision === 'rejected' ? 'error' : 'text.secondary'}>
+                          {d.decision === 'rejected' ? 'Rejected from quarantine' : 'Released from quarantine'} {formatKg(d.grams)}
+                          {` · ${dateTime(d.decided_at)}`}{d.decided_by_name ? ` by ${d.decided_by_name}` : ''}
+                          {d.note ? ` (${d.note})` : ''}
+                        </Typography>
+                      ))}
                       {(l.farmer_name || l.quality_grade || l.farmer_price_per_kg_ugx || l.reference) && (
                         <Typography variant="body2" color="text.secondary">
                           {[l.farmer_name && `Farmer: ${l.farmer_name}`, l.quality_grade && `Grade ${l.quality_grade}`,

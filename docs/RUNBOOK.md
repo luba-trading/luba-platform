@@ -246,3 +246,5 @@ before it — see §7).
   records only: nothing is sent from the platform.
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.
+
+- **Rejected stock outcomes:** Admin → Quarantine → "Rejected stock awaiting an outcome". Rejecting quarantined stock takes it out of the hub's records; an admin then records what became of it (returned to farmer, held pending dispute, disposed of, sold as lower-grade). One admin is enough. Held pending dispute stays on the list until a final outcome is recorded. Nothing is posted to the money ledger; for consignment stock the farmer bears the loss. Apply migration `20261218110000` before deploying the new frontend.

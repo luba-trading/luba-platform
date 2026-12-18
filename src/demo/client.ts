@@ -270,7 +270,11 @@ function createDemoClient() {
         case 'list_hub_collections':
           return ok(f.hubCollections)
         case 'list_quarantine_decisions':
+        case 'list_rejected_stock':
+        case 'list_rejected_dispositions':
           return ok([])
+        case 'record_rejected_disposition':
+          return ok(null)
         case 'list_hub_consignment_payables':
           return ok(f.hubPayables)
         case 'set_farmer_price':
