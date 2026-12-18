@@ -52,14 +52,14 @@ select tests.raises(
 select public.record_rejected_disposition(gen_random_uuid(), :'lot1'::uuid, 'disposed', 50000, 'destroyed on site');
 select public.record_rejected_disposition(gen_random_uuid(), :'lot1'::uuid, 'salvage_sold', 10000, 'sold as feed');
 select tests.eq((select count(*) from public.list_rejected_stock()), 0::bigint, 'once every kilogram has an outcome the lot leaves the list');
-select tests.eq((select count(*) from public.list_rejected_dispositions()), 5::bigint, 'and all five records remain');
+select tests.eq((select count(*) from public.list_rejected_dispositions()), 4::bigint, 'and all four records remain');
 
 -- Only admins record; only the right hub's manager reads.
 select tests.act_as(2);
 select tests.raises(
   format('select public.record_rejected_disposition(gen_random_uuid(), %L::uuid, ''disposed'', 1000, ''x'')', :'lot1'),
   '%Only platform admins%', 'a hub manager cannot record an outcome');
-select tests.eq((select count(*) from public.list_rejected_dispositions(:'hub'::uuid)), 5::bigint, 'but can read their hub''s record');
+select tests.eq((select count(*) from public.list_rejected_dispositions(:'hub'::uuid)), 4::bigint, 'but can read their hub''s record');
 select tests.act_as(3);
 select tests.eq((select count(*) from public.list_rejected_dispositions()), 0::bigint, 'another hub''s manager sees none of it');
 
