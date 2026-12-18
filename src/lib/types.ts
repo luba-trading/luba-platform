@@ -271,6 +271,20 @@ export interface QuarantinedLot {
   quarantined_grams: number
 }
 
+export interface QuarantineDecision {
+  lot_id: string
+  lot_code: string
+  hub_id: string
+  commodity_id: string
+  arrangement: SupplyArrangement
+  farmer_name: string | null
+  decision: 'released' | 'rejected'
+  grams: number
+  note: string | null
+  decided_by_name: string | null
+  decided_at: string
+}
+
 export type CollectionStatus = 'requested' | 'approved' | 'collected' | 'rejected' | 'cancelled' | 'locked'
 
 export interface Collection {

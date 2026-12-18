@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
   LinearProgress, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { dateTime, formatKg, parseKgToGrams } from '../../lib/format'
-import type { QuarantinedLot } from '../../lib/types'
+import type { QuarantinedLot, QuarantineDecision } from '../../lib/types'
 
 
 async function loadQueue() {
-  const [q, h, c] = await Promise.all([
+  const [q, h, c, d] = await Promise.all([
     supabase.rpc('list_quarantined_lots'),
     supabase.from('hubs').select('id, name'),
     supabase.from('commodities').select('id, name'),
+    supabase.rpc('list_quarantine_decisions', { _limit: 50 }),
   ])
   return {
-    error: (q.error ?? h.error ?? c.error)?.message ?? null,
+    error: (q.error ?? h.error ?? c.error ?? d.error)?.message ?? null,
     lots: (q.data ?? []) as QuarantinedLot[],
+    decisions: (d.data ?? []) as QuarantineDecision[],
     names: new Map([...(h.data ?? []), ...(c.data ?? [])].map((x) => [x.id as string, x.name as string])),
   }
 }
@@ -26,6 +28,7 @@ export default function Quarantine() {
   const { session } = useAuth()
   const me = session?.user.id
   const [lots, setLots] = useState<QuarantinedLot[]>([])
+  const [decisions, setDecisions] = useState<QuarantineDecision[]>([])
   const [names, setNames] = useState(new Map<string, string>())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -34,6 +37,7 @@ export default function Quarantine() {
   const apply = (d: Awaited<ReturnType<typeof loadQueue>>) => {
     setError(d.error)
     setLots(d.lots)
+    setDecisions(d.decisions)
     setNames(d.names)
     setLoading(false)
   }
@@ -86,6 +90,39 @@ export default function Quarantine() {
                 </Box>
               )
             })}
+          </Paper>
+        )}
+      </section>
+      <section>
+        <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Recent decisions</Typography>
+        {decisions.length === 0 && !loading ? (
+          <Paper sx={{ p: 3 }}><Typography color="text.secondary">No quarantine decisions have been made yet.</Typography></Paper>
+        ) : (
+          <Paper>
+            {decisions.map((d, i) => (
+              <Box key={`${d.lot_id}-${d.decided_at}-${i}`}>
+                {i > 0 && <Divider />}
+                <Stack spacing={0.5} sx={{ p: 2 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <Typography sx={{ fontWeight: 600, flex: 1 }}>
+                      {formatKg(d.grams)} {names.get(d.commodity_id)} · {names.get(d.hub_id)}
+                    </Typography>
+                    <Chip size="small" color={d.decision === 'rejected' ? 'error' : 'success'}
+                      label={d.decision === 'rejected' ? 'Rejected' : 'Released'} />
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {d.lot_code} · {dateTime(d.decided_at)}{d.decided_by_name ? ` by ${d.decided_by_name}` : ''}
+                    {d.farmer_name ? ` · Farmer: ${d.farmer_name}` : ''}
+                  </Typography>
+                  {d.note && <Typography variant="body2">Reason: {d.note}</Typography>}
+                  {d.decision === 'rejected' && (
+                    <Typography variant="body2" color="text.secondary">
+                      Rejected stock has left the hub’s records; its return or disposal is arranged separately.
+                    </Typography>
+                  )}
+                </Stack>
+              </Box>
+            ))}
           </Paper>
         )}
       </section>

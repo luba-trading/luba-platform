@@ -269,6 +269,8 @@ function createDemoClient() {
           return ok(null)
         case 'list_hub_collections':
           return ok(f.hubCollections)
+        case 'list_quarantine_decisions':
+          return ok([])
         case 'list_hub_consignment_payables':
           return ok(f.hubPayables)
         case 'set_farmer_price':
