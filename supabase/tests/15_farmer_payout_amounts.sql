@@ -91,4 +91,17 @@ select tests.raises(
   '%only see payables at a hub you manage%', 'a manager at another hub is refused');
 select tests.act_super();
 
+-- ---------------------------------------------------------------------
+-- No hub id = all hubs, admin only (Admin -> Farmers screen)
+-- ---------------------------------------------------------------------
+select tests.act_as(1);
+select tests.ok(
+  (select count(*) from public.list_hub_consignment_payables()) >= 2,
+  'an admin can list consignment payables across all hubs with no argument');
+select tests.act_as(3);
+select tests.raises(
+  'select * from public.list_hub_consignment_payables()',
+  '%Only an admin can see payables across all hubs%', 'a hub manager cannot omit the hub id to see every hub');
+select tests.act_super();
+
 rollback;
