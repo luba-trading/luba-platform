@@ -136,6 +136,7 @@ npx --yes supabase@2.114.0 db push
 | `20261218090000_consignment_payables_all_hubs` | `list_hub_consignment_payables(_hub_id default null)`: no hub id means all hubs and is admin-only, which the Admin → Farmers screen needs; fixes "could not find the function … without parameters" |
 | `20261218100000_quarantine_decisions` | `list_quarantine_decisions()` — one row per release or rejection of quarantined stock, with grams, reason and who decided; shown under Admin → Quarantine → Recent decisions |
 | `20261218110000_rejected_stock_dispositions` | Outcomes for rejected stock (returned, held pending dispute, disposed, salvage): append-only `rejected_stock_dispositions`, `record_rejected_disposition()`, `list_rejected_stock()`, `list_rejected_dispositions()`; shown under Admin → Quarantine |
+| `20261218140000_listing_status_with_pending_offers` | Withdrawing or declining one offer puts a listing back on the market only when no other offer on it is pending; listings left in the wrong state by the old behaviour are corrected |
 | `20261218130000_marketplace_remainder_alerts_closure` | Accepting a partial offer returns the unsold remainder to the seller and releases produce stranded by the old behaviour; offers send messages (`listing_offers_notify`); a hub with rejected stock awaiting an outcome cannot be closed |
 | `20261218120000_website_only_active_commodities` | `public_site_content()` lists only commodities that are both flagged for the website and active, so switched-off products no longer appear on the landing page |
 

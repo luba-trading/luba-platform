@@ -69,6 +69,7 @@ export default function Marketplace() {
   const [offering, setOffering] = useState<MarketListing | null>(null)
   const [answering, setAnswering] = useState<{ listing: MyListing; accept: boolean } | null>(null)
   const [withdrawing, setWithdrawing] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
@@ -92,6 +93,15 @@ export default function Marketplace() {
     setWithdrawing(offerId); setActionError(null)
     const { error: e } = await supabase.rpc('withdraw_listing_offer', { _offer_id: offerId })
     setWithdrawing(null)
+    if (e) return setActionError(e.message)
+    await reload()
+  }
+
+  /** Taking a listing down frees the produce; a refusal (for example, an offer was just accepted) is shown above the list. */
+  const cancel = async (listingId: string) => {
+    setCancelling(listingId); setActionError(null)
+    const { error: e } = await supabase.rpc('cancel_listing', { _listing_id: listingId })
+    setCancelling(null)
     if (e) return setActionError(e.message)
     await reload()
   }
@@ -228,7 +238,13 @@ export default function Marketplace() {
                   Held for you until {dateOnly(l.expires_at)}. It is still yours, but it
                   cannot be listed again or collected while it is for sale.
                 </Typography>
-                <Button color="warning" onClick={() => void cancel(l.listing_id)}>Take it down</Button>
+                <Button
+                  color="warning"
+                  disabled={cancelling === l.listing_id}
+                  onClick={() => void cancel(l.listing_id)}
+                >
+                  {cancelling === l.listing_id ? 'Taking it down…' : 'Take it down'}
+                </Button>
               </Paper>
             ))}
           </Stack>
@@ -289,11 +305,6 @@ export default function Marketplace() {
       )}
     </Stack>
   )
-}
-
-async function cancel(listingId: string) {
-  await supabase.rpc('cancel_listing', { _listing_id: listingId })
-  window.location.reload()
 }
 
 function SellDialog({ holdings, onClose, onDone }: {

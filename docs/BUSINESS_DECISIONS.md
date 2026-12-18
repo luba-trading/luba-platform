@@ -377,6 +377,9 @@ Essential platform safeguards remain necessary: verify ownership and available q
 - The seller is messaged about a new offer; the buyer about an acceptance, a refusal or an
   offer that closed. A buyer withdrawing sends nothing. The buyer-must-hold-at-the-hub rule
   is unchanged; the screens now say so before the buyer tries.
+- A listing stays waiting on the seller while any offer on it is pending. Withdrawing or
+  declining one offer puts it back on the market only when none is left
+  (`20261218140000_listing_status_with_pending_offers`).
 - ⚠️ *Gap found on review (13 December 2026).* `expire_listings()` returns the
   reserved grams when a listing lapses (14 days by default, `marketplace_listing_days`); it
   has run every five minutes since 15 December 2026 (`20261215130300`). A buyer can withdraw their own offer from the Marketplace screen (added 18 December 2026);

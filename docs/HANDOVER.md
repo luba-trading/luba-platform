@@ -61,11 +61,9 @@ No component test imports these screen files directly (some may be exercised thr
 - `Market.tsx`
 - `Portfolio.tsx`
 - `PriceBoard.tsx`
-- `Receipts.tsx`
 - `Referrals.tsx`
 - `SignIn.tsx`
 - `Statement.tsx`
-- `admin/AgreementTerms.tsx`
 - `admin/BulkOffers.tsx`
 - `admin/Collections.tsx`
 - `admin/CommercialSales.tsx`
@@ -76,14 +74,12 @@ No component test imports these screen files directly (some may be exercised thr
 - `admin/Quarantine.tsx`
 - `admin/Referrals.tsx`
 - `admin/RoleRequests.tsx`
-- `admin/TransferWriteOff.tsx`
 - `admin/Transfers.tsx`
 - `admin/Users.tsx`
 - `admin/Website.tsx`
 - `admin/adminGroups.tsx`
 - `hub/FarmerPriceDialog.tsx`
 - `hub/QualityLossDialog.tsx`
-- `hub/ReceiveDialog.tsx`
 - `hub/RegisterFarmerDialog.tsx`
 - `hub/ReleaseDialog.tsx`
 - `hub/StocktakePanel.tsx`
@@ -100,5 +96,5 @@ screen tests. No SMS, email or payment provider is exercised.
 - Admin buy-back quote form (`admin/Buyback.tsx`): it never checks the “Pay within, days” field, so an empty or zero value is sent to `quote_buyback`; and it computes a reason for every refusal but shows only a red field, so the admin is not told why Send is off. Both are pinned by `it.fails` tests in `Buyback.test.tsx`; turn them into ordinary tests when fixed.
 - Investor bulk offer form (`BulkOffers.tsx`): `submit` makes a new request id on every call, so a retry after a lost reply is recorded as a second offer. The other money dialogs keep one id per form. Pinned by an `it.fails` test in `BulkOffers.test.tsx`; turn it into an ordinary test when fixed.
 - A dialog for the write-off prompts, for consistency.
-- Marketplace: `withdraw_listing_offer` and `reject_listing_offer` put the listing back to `active` even when another offer on it is still pending, so the "An offer is in" marker can be wrong until that offer is answered. `cancel_listing` on the screen ignores a database error and reloads the page. No live two-account trade has been run; the SQL and screen tests are the only evidence it works end to end.
+- Marketplace: no live two-account trade has been run; the SQL and screen tests are the only evidence it works end to end.
 - `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.

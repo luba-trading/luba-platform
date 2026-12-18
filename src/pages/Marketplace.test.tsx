@@ -495,15 +495,55 @@ describe('The investor’s own listings and offers', () => {
     expect(screen.queryByText('Your listings')).not.toBeInTheDocument()
   })
 
-  it('takes a listing down with cancel_listing and then reloads the page', async () => {
+  it('takes a listing down with cancel_listing and reloads the market, without reloading the page', async () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, reload })
     const user = await setup({ mine: [myListing()] })
+    const before = loads()
+    market.mine = []
     await user.click(screen.getByRole('button', { name: 'Take it down' }))
 
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
-    expect(calls('cancel_listing')).toEqual([['cancel_listing', { _listing_id: 'my-1' }]])
+    await waitFor(() => expect(calls('cancel_listing')).toEqual([['cancel_listing', { _listing_id: 'my-1' }]]))
+    await waitFor(() => expect(loads()).toBe(before + 1))
+    expect(screen.queryByText('Your listings')).not.toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
+  })
+
+  it('shows the database’s refusal when a listing cannot be taken down, and keeps it listed', async () => {
+    answer({ cancel_listing: refuse('That listing has been sold') })
+    const user = await setup({ mine: [myListing()] })
+    const before = loads()
+    await user.click(screen.getByRole('button', { name: 'Take it down' }))
+
+    expect(await screen.findByText('That listing has been sold')).toBeInTheDocument()
+    expect(screen.getByText('50 kg of Beans at UGX 3,000 per kg')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Take it down' })).toBeEnabled()
+    expect(loads()).toBe(before)
+  })
+
+  it('clears an earlier refusal when the next attempt is sent', async () => {
+    answer({ cancel_listing: refuse('That listing has been sold') })
+    const user = await setup({ mine: [myListing()] })
+    await user.click(screen.getByRole('button', { name: 'Take it down' }))
+    expect(await screen.findByText('That listing has been sold')).toBeInTheDocument()
+
+    answer()
+    await user.click(screen.getByRole('button', { name: 'Take it down' }))
+    await waitFor(() => expect(screen.queryByText('That listing has been sold')).not.toBeInTheDocument())
+  })
+
+  it('locks the button while taking down, so a second tap cannot send it twice', async () => {
+    let finish: (r: Result) => void = () => {}
+    answer({ cancel_listing: () => new Promise<Result>((resolve) => { finish = resolve }) })
+    const user = await setup({ mine: [myListing()] })
+    await user.click(screen.getByRole('button', { name: 'Take it down' }))
+
+    expect(screen.getByRole('button', { name: 'Taking it down…' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Taking it down…' }))
+    expect(calls('cancel_listing')).toHaveLength(1)
+    finish({ data: null, error: null })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Taking it down…' })).not.toBeInTheDocument())
   })
 
   it('shows offers the investor has made, with the total and Luba’s fee stated', async () => {

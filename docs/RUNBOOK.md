@@ -265,3 +265,11 @@ before it — see §7).
     and not exists (select 1 from public.lot_movements m
                     where m.reference = l.id::text and m.state = 'reserved' and m.grams < 0);
   ```
+- **Listing status with pending offers (migration `20261218140000`).** Database only: no Edge Function or frontend change, so it can go on its own. It corrects any listing that is `active` while an offer on it is pending. Check afterwards; this should return no rows:
+
+  ```sql
+  select l.id, l.status
+  from public.marketplace_listings l
+  where l.status = 'active'
+    and exists (select 1 from public.listing_offers o where o.listing_id = l.id and o.status = 'pending');
+  ```

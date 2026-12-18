@@ -8,6 +8,8 @@
 - **Receipts search matched every row for any word.** The amount comparison turned a text query into an empty string, which every amount contains. Words now match only the label, reference and memo; digits also match the amount.
 - **Marketplace trades had no name on Receipts, Statement or Wallet.** The entry type was unknown to the screens, so the heading was blank and typing in the Receipts search box could throw. A trade now reads "Bought on the marketplace" or "Sold on the marketplace", from the sign of what moved in that investor's wallet. The Statement's stock lines name the two movement types as well.
 - A listing with two offers on it appeared twice under **Your listings**, with a duplicate list key.
+- **A listing with a second offer waiting went back on the market.** `withdraw_listing_offer` and `reject_listing_offer` set the listing to `active` whenever it was `offer_pending`, even when another buyer's offer on it was still pending, so the screen said "On the market" while the seller had an offer to answer. Both now go through `_relist_if_no_pending_offer()`, which sets `active` only when no pending offer is left, and take the listing's lock before the offer's (the order `make_listing_offer` and `cancel_listing` use) so an offer arriving at the same moment is not missed. Migration `20261218140000` also corrects listings already in the wrong state, once, through `_repair_listing_status_with_pending_offers()`; a second run does nothing. Test `48` (18 checks) fails against the old behaviour.
+- **Take it down ignored database errors.** The button called `cancel_listing`, never looked at the answer and reloaded the whole page, so a refusal (for example, the seller had just accepted an offer) vanished. It now shows the refusal above the list and keeps the listing, locks while sending ("Taking it down…"), and on success reloads the market instead of the page.
 
 **Added**
 - **Withdraw offer** button under **Offers you have made**. The database function existed; no screen called it. A refusal (for example, the seller has just accepted) is shown above the list.
@@ -18,9 +20,23 @@
 
 **Not done**
 - No live two-account trade has been run; everything above is covered by the SQL and screen tests only.
-- Withdrawing or declining an offer puts the listing back to `active` even if another offer on it is still pending (the status is then wrong until that offer is answered or the listing ends). Not changed here.
-- `cancel_listing` still reloads the page and ignores an error from the database.
 - Salvage proceeds, who bears the loss on rejected outright-purchase stock, and rejections at the delivery desk remain open (section 3.1).
+
+## 18 December 2026 — payables, quarantine decisions, rejected stock and the landing page
+
+*These went in earlier on 18 December without an entry here; written up afterwards.*
+
+**Fixed**
+- **Admin → Money → Farmers showed an error and an empty list** ("Could not find the function public.list_hub_consignment_payables without parameters"). The screen asks for consignment payables across every hub with no argument, and the function required a hub id, so the call could not be resolved. `_hub_id` now defaults to null. A hub id still scopes to one hub for admins and that hub's managers; null means all hubs and is admin-only, so a hub manager cannot read another hub's payables by leaving the argument out (migration `20261218090000`, checks added to test `15`).
+- **The landing page listed commodities that were switched off.** Any commodity flagged "show on website" appeared, including inactive ones with no price (Groundnuts and Rice were shown with dashes in the price table). `public_site_content()` now returns only commodities that are both flagged and active; switching one back on brings it back with no other change (migration `20261218120000`, test `27` updated).
+
+**Added**
+- **Quarantine decisions are shown.** `resolve_quarantine()` always recorded each release or rejection in the stock ledger, but nothing read it back, so a rejected quantity disappeared from the Quarantine screen without a trace. `list_quarantine_decisions()` returns one row per decision, newest first (default 50, at most 200), to admins and auditors for all hubs and to hub managers for their own. Admin → Quarantine has a **Recent decisions** list, and each lot card on the hub screen lists what was released or rejected, how much, when, by whom and why (migration `20261218100000`, test `44`).
+- **Outcomes for rejected stock** (agreed 18 December, `docs/BUSINESS_DECISIONS.md` section 3.1). An admin records what became of stock rejected out of quarantine: returned to the farmer, held pending dispute, disposed of, or sold as lower-grade (salvage), each with a quantity and a note. One admin is enough. The record is append-only (`rejected_stock_dispositions`, no table access for clients); it does not touch the rejection already in the ledger, so rejections made before this migration are covered. What is outstanding is the rejected quantity less final outcomes, and "held pending dispute" does not reduce it. Nothing is posted to the money ledger: the farmer bears the loss on consignment stock, and rejected stock never entered what the farmer is owed. Functions: `list_rejected_stock()`, `list_rejected_dispositions()`, `record_rejected_disposition()` (platform admins only). Admin → Quarantine has **Rejected stock awaiting an outcome** (with a **Record outcome** button) and **Outcomes recorded** (migration `20261218110000`, test `45`). The hub-closure check for outstanding rejected stock came afterwards, in the marketplace entry above.
+
+**Not done**
+- Quantities rejected at the delivery desk (`stock_lots.rejected_grams`) never entered the ledger and are not tracked.
+- Who bears the loss on rejected outright-purchase stock (assumed to be Luba, as owner), and what salvage proceeds are worth or who receives them. No money is recorded for a salvage sale.
 
 ## 17 December 2026 — contact page and enquiries
 
