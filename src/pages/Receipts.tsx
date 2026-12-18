@@ -7,14 +7,18 @@ import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined'
 import { useReceipts } from '../lib/usePortfolio'
 import { dateTime, formatUGX } from '../lib/format'
 import { brand } from '../theme'
+import { marketTradeLabel } from '../lib/marketLabels'
 import type { JournalEntryType, Receipt } from '../lib/types'
 
 const entryLabel: Record<JournalEntryType, string> = {
   deposit: 'Money added', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
   fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
-  storage_charge: 'Storage charge',
+  storage_charge: 'Storage charge', market_trade: 'Marketplace trade',
 }
 
+
+const labelFor = (r: Receipt) =>
+  r.entry_type === 'market_trade' ? marketTradeLabel(r.amount_ugx) : (entryLabel[r.entry_type] ?? 'Transaction')
 
 /** What the reference on each row is for, in the investor's words. */
 const hint = 'Every reference below is yours. Quote it in a call or a message and we can find the exact transaction.'
@@ -27,11 +31,14 @@ export default function Receipts() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return rows
+    // A word has no digits, and every amount "includes" an empty string, so the amount
+    // is only compared when the search has digits in it.
+    const digits = q.replace(/[^0-9]/g, '')
     return rows.filter((r) =>
       r.receipt_ref.toLowerCase().includes(q) ||
       (r.memo ?? '').toLowerCase().includes(q) ||
-      entryLabel[r.entry_type].toLowerCase().includes(q) ||
-      String(Math.abs(r.amount_ugx)).includes(q.replace(/[^0-9]/g, '')))
+      labelFor(r).toLowerCase().includes(q) ||
+      (digits !== '' && String(Math.abs(r.amount_ugx)).includes(digits)))
   }, [rows, query])
 
   const totalIn = rows.filter((r) => r.amount_ugx > 0).reduce((s, r) => s + r.amount_ugx, 0)
@@ -122,7 +129,7 @@ function Row({ receipt: r, first, onCopy }: {
       <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography sx={{ fontWeight: 600 }}>{entryLabel[r.entry_type]}</Typography>
+            <Typography sx={{ fontWeight: 600 }}>{labelFor(r)}</Typography>
             <Chip
               size="small" variant="outlined" onClick={() => void copy()}
               icon={<ContentCopyOutlined sx={{ fontSize: 14 }} />}

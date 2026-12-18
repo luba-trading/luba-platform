@@ -9,12 +9,13 @@ import { dateTime, formatUGX, withdrawalDestination } from '../lib/format'
 import DepositDialog from './DepositDialog'
 import WithdrawDialog from './WithdrawDialog'
 import AddDestinationDialog from './AddDestinationDialog'
+import { marketTradeLabel } from '../lib/marketLabels'
 import type { DepositStatus, JournalEntryType, WithdrawalStatus } from '../lib/types'
 
 const entryLabel: Record<JournalEntryType, string> = {
   deposit: 'Deposit', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
   fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
-  storage_charge: 'Storage charge',
+  storage_charge: 'Storage charge', market_trade: 'Marketplace trade',
 }
 
 const statusChip: Record<DepositStatus, { label: string; color: 'warning' | 'success' | 'error' }> = {
@@ -187,7 +188,7 @@ export default function Wallet() {
                   {i > 0 && <Divider />}
                   <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 600 }}>{entry ? entryLabel[entry.entry_type] : 'Transaction'}</Typography>
+                      <Typography sx={{ fontWeight: 600 }}>{!entry ? 'Transaction' : entry.entry_type === 'market_trade' ? marketTradeLabel(amount) : (entryLabel[entry.entry_type] ?? 'Transaction')}</Typography>
                       <Typography variant="body2" color="text.secondary" noWrap>
                         {entry ? dateTime(entry.created_at) : ''}
                         {entry?.memo ? ` · ${entry.memo}` : ''}

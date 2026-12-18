@@ -1,5 +1,27 @@
 # Changelog
 
+## 18 December 2026 — marketplace follow-ups
+
+**Fixed**
+- **A partial sale stranded the rest of the seller's produce.** When a buyer offered for part of a listing and the seller accepted, the listing became `sold` and only the offered kilograms moved. The unsold remainder stayed reserved against a listing that cancel and expiry both skip, so it was never released, although the screen said "Anything not sold stays yours". `accept_listing_offer()` now returns the remainder to the seller's available holdings in the same transaction (decision 8.5, 18 December 2026). Only that listing's remainder is released: a seller's other listings keep their reservations. Test `23` asserted the stranded state and now asserts the release.
+- **Stock already stranded is released** by the same migration (`20261218130000`) through `_release_stranded_listing_remainders()`. It looks for sold listings whose accepted offer was smaller than the listing and that have no release movement of their own, releases up to the remainder (never more than the seller still has reserved, and says so in a notice if less), and writes a movement per listing so a second run does nothing. Check the result with the query in the runbook.
+- **Receipts search matched every row for any word.** The amount comparison turned a text query into an empty string, which every amount contains. Words now match only the label, reference and memo; digits also match the amount.
+- **Marketplace trades had no name on Receipts, Statement or Wallet.** The entry type was unknown to the screens, so the heading was blank and typing in the Receipts search box could throw. A trade now reads "Bought on the marketplace" or "Sold on the marketplace", from the sign of what moved in that investor's wallet. The Statement's stock lines name the two movement types as well.
+- A listing with two offers on it appeared twice under **Your listings**, with a duplicate list key.
+
+**Added**
+- **Withdraw offer** button under **Offers you have made**. The database function existed; no screen called it. A refusal (for example, the seller has just accepted) is shown above the list.
+- **Messages for offers** (trigger `listing_offers_notify`, five templates). The seller is told of a new offer; the buyer of an acceptance (with the receipt reference and the split between price and Luba's fee), a refusal, or an offer that closed because the listing was sold, taken down or expired; the seller gets a sale confirmation with the same reference. A withdrawal sends nothing. **The `dispatch-notifications` Edge Function must be redeployed**, because the templates live in it.
+- **Hub closure counts rejected stock awaiting an outcome** (`_hub_deactivation_blockers`, new row). A rejection takes the lot out of every balance, so the stock-balance check could not see it. Held pending dispute still counts; a final outcome for every kilogram clears it.
+- The Marketplace screen now says why "Sell something" is missing when the investor has nothing available, and says on a listing why they cannot offer yet when they hold none of that commodity at that hub (with a link to buy from Luba). Neither changes the rule that a buyer must already hold the commodity at the hub.
+- Tests `46` (28 checks) and `47`, template tests, and screen tests for withdrawing, the explanations, the duplicate listing and Receipts.
+
+**Not done**
+- No live two-account trade has been run; everything above is covered by the SQL and screen tests only.
+- Withdrawing or declining an offer puts the listing back to `active` even if another offer on it is still pending (the status is then wrong until that offer is answered or the listing ends). Not changed here.
+- `cancel_listing` still reloads the page and ignores an error from the database.
+- Salvage proceeds, who bears the loss on rejected outright-purchase stock, and rejections at the delivery desk remain open (section 3.1).
+
 ## 17 December 2026 — contact page and enquiries
 
 **Added**

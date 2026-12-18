@@ -87,6 +87,7 @@ The disposition of rejected produce must be recorded, for example returned, held
 - For consignment stock the **farmer bears any loss** on disposal. Rejected stock leaves the farmer's ledger when it is rejected, so it is never part of what the farmer is owed and nothing is posted to the money ledger.
 - "Held pending dispute" is a status, not an outcome: the quantity stays on the list until a final outcome is recorded.
 - Built in `20261218110000_rejected_stock_dispositions`, shown under Admin → Quarantine.
+- A hub cannot be closed while any lot has rejected stock without a final outcome (`20261218130000`). Held pending dispute still counts.
 - Not covered: quantities rejected at the delivery desk (they never enter the stock ledger), who bears the loss on rejected outright-purchase stock (assumed to be Luba, as the owner), and what salvage proceeds are worth or who receives them. No money is recorded for a salvage sale.
 
 ## 4. Warehousing, stock ownership and traceability
@@ -366,10 +367,20 @@ Essential platform safeguards remain necessary: verify ownership and available q
   whether that is fair when the buyer did not choose the lot. Left as is for now —
   the alternative (re-costing the lot on transfer) invents a cost the platform never
   incurred.
+- **Agreed (18 December 2026): a partial sale returns the rest.** A buyer may offer for
+  part of a listing. When the seller accepts, the listing is closed and the part that was
+  not bought goes back to the seller's available holdings in the same transaction. The
+  alternative, keeping the remainder listed for other buyers, was considered and not
+  chosen. It would need a resized listing, offers re-checked against the new size and a
+  decision about the expiry clock. Built in `20261218130000_marketplace_remainder_alerts_closure`,
+  which also releases produce stranded by the earlier behaviour.
+- The seller is messaged about a new offer; the buyer about an acceptance, a refusal or an
+  offer that closed. A buyer withdrawing sends nothing. The buyer-must-hold-at-the-hub rule
+  is unchanged; the screens now say so before the buyer tries.
 - ⚠️ *Gap found on review (13 December 2026).* `expire_listings()` returns the
   reserved grams when a listing lapses (14 days by default, `marketplace_listing_days`); it
-  has run every five minutes since 15 December 2026 (`20261215130300`). A buyer still has no screen to withdraw their own offer (`withdraw_listing_offer()`
-  exists); it stays open until the seller decides, the listing ends or another offer is accepted.
+  has run every five minutes since 15 December 2026 (`20261215130300`). A buyer can withdraw their own offer from the Marketplace screen (added 18 December 2026);
+  otherwise it stays open until the seller decides, the listing ends or another offer is accepted.
 
 ### 8.6 Secondary-market payment and ownership transfer
 

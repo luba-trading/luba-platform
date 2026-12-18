@@ -137,14 +137,17 @@ select tests.eq((select coalesce(sum(debit),0) from public.journal_lines where e
 
 -- Ownership moved, over the same physical grams.
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
-                  where owner_id = tests.uid(2) and state = 'available')::bigint, 100000::bigint,
-  'the seller keeps the 100 kg that was not sold');
+                  where owner_id = tests.uid(2) and state = 'available')::bigint, 150000::bigint,
+  'the seller holds 150 kg: the 100 kg never listed and the 50 kg of the listing that was not sold');
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
                   where owner_id = tests.uid(3) and state = 'available')::bigint, 100000::bigint,
   'the buyer holds 50 kg more than before');
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
-                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 50000::bigint,
-  'the 50 kg that was not sold is still reserved, because the listing is still live for it');
+                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 0::bigint,
+  'nothing stays reserved: the 50 kg that was not sold went back to the seller when the listing sold');
+select tests.eq((select count(*) from public.lot_movements
+                  where reference = :'l1' and state = 'reserved' and grams < 0 and owner_id = tests.uid(2))::int, 1,
+  'and that release is one movement against the listing, which is what marks it released');
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
                   where owner_kind = 'luba' and state = 'available')::bigint, 1750000::bigint,
   'and Luba''s own stock did not change: 2,000 kg less the 200 and 50 kg the investors bought');
@@ -228,11 +231,11 @@ select public.cancel_listing(:'l4'::uuid);
 select tests.eq((select status::text from public.marketplace_listings where id = :'l4'::uuid),
   'cancelled', 'the seller can take a listing down');
 select tests.act_super();
--- l1 still holds 50 kg for its remaining quantity, so this is the count that
--- proves cancellation released l4's 40 kg and nothing else.
+-- l1 released its remainder when it sold, so nothing else is held: this is the count
+-- that proves cancellation released l4's 40 kg and nothing else.
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
-                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 50000::bigint,
-  'and gets the cancelled listing''s 40 kg back, leaving only l1''s 50 kg held');
+                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 0::bigint,
+  'and gets the cancelled listing''s 40 kg back, leaving nothing held');
 
 -- ---------------------------------------------------------------------
 -- 6. Expiry
@@ -245,8 +248,8 @@ select tests.eq((select public.expire_listings())::int, 1, 'one listing had expi
 select tests.eq((select status::text from public.marketplace_listings where id = :'l3'::uuid),
   'expired', 'it expires rather than sitting on the market forever');
 select tests.eq((select coalesce(sum(grams),0) from public.lot_balances
-                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 50000::bigint,
-  'and the produce returns to the seller — only l1''s 50 kg is still held');
+                  where owner_id = tests.uid(2) and state = 'reserved')::bigint, 0::bigint,
+  'and the produce returns to the seller, so nothing is still held');
 select tests.eq((select public.expire_listings())::int, 0, 'expiry is idempotent');
 
 select tests.act_as(2);

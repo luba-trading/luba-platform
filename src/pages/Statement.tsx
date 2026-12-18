@@ -8,12 +8,13 @@ import { useStatement, monthKey } from '../lib/useStatement'
 import { useAuth } from '../auth/AuthProvider'
 import { dateOnly, formatKg, formatUGX } from '../lib/format'
 import { brand } from '../theme'
+import { marketTradeLabel } from '../lib/marketLabels'
 import type { JournalEntryType, StatementMoneyRow, StatementStockRow } from '../lib/types'
 
 const entryLabel: Record<JournalEntryType, string> = {
   deposit: 'Money added', withdrawal: 'Withdrawal', trade_buy: 'Bought produce', trade_sell: 'Sold produce',
   fee: 'Fee', farmer_cashout: 'Cash-out', adjustment: 'Adjustment', reversal: 'Reversal',
-  storage_charge: 'Storage charge',
+  storage_charge: 'Storage charge', market_trade: 'Marketplace trade',
 }
 
 /** Movement types in the investor's words. Grams are signed as they affect the holding. */
@@ -22,6 +23,7 @@ const movementLabel: Record<string, string> = {
   quarantine_reject: 'Held back as rejected', trade_buy: 'Bought', trade_sell: 'Sold',
   reservation: 'Set aside for collection', collection: 'Collected', storage_loss: 'Lost in storage',
   count_adjustment: 'Correction', reversal: 'Reversal',
+  market_buy: 'Bought on the marketplace', market_sell: 'Sold on the marketplace',
 }
 
 const monthName = (key: string) =>
@@ -144,7 +146,7 @@ function MoneyRow({ row: m, first }: { row: StatementMoneyRow; first: boolean })
       {!first && <Divider />}
       <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 600 }}>{entryLabel[m.entry_type]}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>{m.entry_type === 'market_trade' ? marketTradeLabel(m.amount_ugx) : (entryLabel[m.entry_type] ?? 'Transaction')}</Typography>
           <Typography variant="body2" color="text.secondary">
             {dateOnly(m.posted_at)} · {m.receipt_ref}
             {m.memo ? ` · ${m.memo}` : ''}

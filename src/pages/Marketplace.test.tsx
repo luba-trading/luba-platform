@@ -111,6 +111,14 @@ describe('What is for sale', () => {
     expect(screen.getAllByRole('button', { name: 'Make an offer' })).toHaveLength(1)
   })
 
+  it('tells an investor who holds none of it at that hub why they cannot buy there yet', async () => {
+    await setup({ listings: [listing({ commodity: 'Beans' }), listing({ listing_id: 'lst-2' })] })
+    // The default holding is Maize at Mbale Hub, so only the Beans listing needs the explanation.
+    expect(screen.getAllByText(/you need to hold some Beans at Mbale Hub/)).toHaveLength(1)
+    expect(screen.queryByText(/you need to hold some Maize/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Buy some from Luba' })).toHaveAttribute('href', '/market')
+  })
+
   it('shows what Luba sells at when it is published, and that an offer is already in', async () => {
     await setup({ listings: [listing({ published_sell_ugx: 1_650, status: 'offer_pending' })] })
     expect(screen.getByText(/Luba sells at UGX 1,650/)).toBeInTheDocument()
@@ -360,6 +368,18 @@ describe('Selling something', () => {
     expect(screen.getByRole('link', { name: 'Or sell back to Luba' })).toHaveAttribute('href', '/buyback')
   })
 
+  it('says why there is nothing to sell, and where to buy some', async () => {
+    stock([holding({ available_grams: 0 })])
+    await setup()
+    expect(screen.getByText(/once you have some available to sell/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Buy from Luba' })).toHaveAttribute('href', '/market')
+  })
+
+  it('does not show that explanation to someone who can sell', async () => {
+    await setup()
+    expect(screen.queryByText(/once you have some available to sell/)).not.toBeInTheDocument()
+  })
+
   it('offers only what is available, not what is already reserved', async () => {
     await open()
     expect(screen.getByText('You hold 300 kg')).toBeInTheDocument() // available 300,000 g, total 500,000 g
@@ -492,6 +512,50 @@ describe('The investor’s own listings and offers', () => {
     expect(screen.getByText(/80 kg of Maize from Aelle Okello at UGX 1,400 per kg/)).toBeInTheDocument()
     expect(screen.getByText('UGX 114,240')).toBeInTheDocument()
     expect(screen.getByText(/of which UGX 2,240 is Luba's fee/)).toBeInTheDocument()
+  })
+
+  it('lets the buyer withdraw an offer, with withdraw_listing_offer, and reloads the market', async () => {
+    const user = await setup({ offers: [myOffer()] })
+    const before = loads()
+    market.offers = []
+    await user.click(screen.getByRole('button', { name: 'Withdraw offer' }))
+
+    await waitFor(() => expect(calls('withdraw_listing_offer')).toEqual([['withdraw_listing_offer', { _offer_id: 'o-1' }]]))
+    await waitFor(() => expect(loads()).toBe(before + 1))
+    expect(screen.queryByText('Offers you have made')).not.toBeInTheDocument()
+  })
+
+  it('says that nothing leaves the wallet unless the seller accepts', async () => {
+    await setup({ offers: [myOffer()] })
+    expect(screen.getByText('Nothing leaves your wallet unless they accept.')).toBeInTheDocument()
+  })
+
+  it('shows the database’s refusal when an offer can no longer be withdrawn, and keeps the offer listed', async () => {
+    answer({ withdraw_listing_offer: refuse('That offer is accepted') })
+    const user = await setup({ offers: [myOffer()] })
+    await user.click(screen.getByRole('button', { name: 'Withdraw offer' }))
+
+    expect(await screen.findByText('That offer is accepted')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Withdraw offer' })).toBeEnabled()
+  })
+
+  it('locks the button while withdrawing, so a second tap cannot send it twice', async () => {
+    let finish: (r: Result) => void = () => {}
+    answer({ withdraw_listing_offer: () => new Promise<Result>((resolve) => { finish = resolve }) })
+    const user = await setup({ offers: [myOffer()] })
+    await user.click(screen.getByRole('button', { name: 'Withdraw offer' }))
+
+    expect(screen.getByRole('button', { name: 'Withdrawing…' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Withdrawing…' }))
+    expect(calls('withdraw_listing_offer')).toHaveLength(1)
+    finish({ data: null, error: null })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Withdrawing…' })).not.toBeInTheDocument())
+  })
+
+  it('shows a listing once even when two offers have come in on it', async () => {
+    await setup({ mine: [withOffer(), withOffer({ offer_id: 'off-2', offer_buyer: 'Jane Auma' })] })
+    expect(screen.getAllByText('50 kg of Beans at UGX 3,000 per kg')).toHaveLength(1)
+    expect(screen.getAllByText('Accept UGX 116,000')).toHaveLength(2)
   })
 
   it('leaves out the fee clause when there is no fee, and hides offers that are no longer pending', async () => {

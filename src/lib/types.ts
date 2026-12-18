@@ -101,7 +101,7 @@ export interface BankDepositRequest {
 
 export type JournalEntryType =
   | 'deposit' | 'withdrawal' | 'trade_buy' | 'trade_sell' | 'fee'
-  | 'farmer_cashout' | 'adjustment' | 'reversal' | 'storage_charge'
+  | 'farmer_cashout' | 'adjustment' | 'reversal' | 'storage_charge' | 'market_trade'
 
 /** One line on the investor's wallet account: credit adds money, debit removes it. */
 export interface WalletLine {

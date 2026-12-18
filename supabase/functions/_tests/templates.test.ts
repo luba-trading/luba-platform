@@ -64,3 +64,53 @@ describe('enquiry_received template', () => {
     expect(m.body).not.toContain('0772123456')
   })
 })
+
+describe('marketplace templates', () => {
+  const offer = { commodity: 'Maize', grams: 40000, price_per_kg_ugx: 1150, net_ugx: 46000, buyer: 'Amina Nakato' }
+  const sale = { commodity: 'Maize', grams: 40000, price_per_kg_ugx: 1150, gross_ugx: 46000, fee_ugx: 460, total_ugx: 46460, net_ugx: 46000, receipt_ref: 'LB-261218-000007' }
+
+  it('are all registered, so the dispatcher will send them', () => {
+    for (const t of ['market_offer_received', 'market_offer_accepted', 'market_sale_completed', 'market_offer_declined', 'market_offer_closed']) {
+      expect(KNOWN_TEMPLATES).toContain(t)
+    }
+  })
+
+  it('tell a seller who offered, for how much, and what they would receive', () => {
+    const m = render('market_offer_received', 'email', offer)
+    expect(m.subject).toBe('New offer on your Maize')
+    expect(m.body).toContain('Amina Nakato has made an offer')
+    expect(m.body).toContain('40 kg')
+    expect(m.body).toContain('UGX 46,000')
+    expect(m.body).toContain('Nothing moves until you accept')
+  })
+
+  it('keep the offer SMS to one segment even with a long buyer name', () => {
+    expect(render('market_offer_received', 'sms', offer).body.length).toBeLessThanOrEqual(160)
+    const long = render('market_offer_received', 'sms', { ...offer, buyer: 'A'.repeat(200) }).body
+    expect(long.length).toBeLessThanOrEqual(200)
+    expect(long).not.toContain('A'.repeat(41))
+  })
+
+  it('give the buyer what they paid, split into price and fee, with the receipt', () => {
+    const m = render('market_offer_accepted', 'email', sale)
+    expect(m.body).toContain('Value: UGX 46,000')
+    expect(m.body).toContain("Luba's fee: UGX 460")
+    expect(m.body).toContain('Total taken from your wallet: UGX 46,460')
+    expect(m.body).toContain('Receipt: LB-261218-000007')
+    expect(render('market_offer_accepted', 'sms', sale).body).toContain('Ref LB-261218-000007')
+  })
+
+  it('give the seller the amount credited and say the unsold part came back', () => {
+    const m = render('market_sale_completed', 'email', sale)
+    expect(m.body).toContain('Credited to your wallet: UGX 46,000')
+    expect(m.body).toContain('returned to your available holdings')
+    expect(render('market_sale_completed', 'sms', sale).body.length).toBeLessThanOrEqual(160)
+  })
+
+  it('say that nothing was taken when an offer is declined or closes', () => {
+    for (const t of ['market_offer_declined', 'market_offer_closed']) {
+      expect(render(t, 'sms', { commodity: 'Maize', grams: 10000 }).body).toContain('Nothing was taken from your wallet')
+      expect(render(t, 'email', { commodity: 'Maize', grams: 10000 }).body).toContain('Nothing was taken from your wallet')
+    }
+  })
+})

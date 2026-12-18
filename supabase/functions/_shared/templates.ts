@@ -118,6 +118,39 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     }
   },
 
+  // Investor-to-investor marketplace. Both people are investors with the app, so the
+  // messages say what happened and, where money moved, quote the same receipt reference
+  // the wallet shows. Nothing leaves a wallet until a seller accepts, and the messages
+  // that end without a sale say so, because that is the worry.
+  market_offer_received: (p) => {
+    const buyer = String(p.buyer ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'An investor'
+    return {
+      subject: `New offer on your ${p.commodity}`,
+      sms: `Luba: ${buyer} offers ${ugx(p.price_per_kg_ugx)}/kg for ${kg(p.grams)} of ${p.commodity}. You would receive ${ugx(p.net_ugx)}. Open Marketplace to answer.`,
+      email: `${buyer} has made an offer on your ${p.commodity}.\n\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nYou would receive: ${ugx(p.net_ugx)} (the buyer pays Luba's fee, not you)\n\nOpen the Marketplace to accept or decline. Nothing moves until you accept. If you accept, any part of your listing that is not sold comes straight back to you.`,
+    }
+  },
+  market_offer_accepted: (p) => ({
+    subject: `Your offer was accepted: ${kg(p.grams)} of ${p.commodity}`,
+    sms: `Luba: your offer was accepted. Bought ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Paid ${ugx(p.total_ugx)}. Ref ${p.receipt_ref}.`,
+    email: `The seller accepted your offer.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nValue: ${ugx(p.gross_ugx)}\nLuba's fee: ${ugx(p.fee_ugx)}\nTotal taken from your wallet: ${ugx(p.total_ugx)}\n\nReceipt: ${p.receipt_ref}\n\nThe produce stays at the hub. It is now yours and appears in your holdings.`,
+  }),
+  market_sale_completed: (p) => ({
+    subject: `You sold ${kg(p.grams)} of ${p.commodity}`,
+    sms: `Luba: sold ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Credited ${ugx(p.net_ugx)}. Ref ${p.receipt_ref}.`,
+    email: `Your sale on the Marketplace is complete.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nCredited to your wallet: ${ugx(p.net_ugx)}\n\nReceipt: ${p.receipt_ref}\n\nAny part of the listing that was not sold has been returned to your available holdings.`,
+  }),
+  market_offer_declined: (p) => ({
+    subject: `Your offer on ${p.commodity} was declined`,
+    sms: `Luba: your offer for ${kg(p.grams)} of ${p.commodity} was declined. Nothing was taken from your wallet.`,
+    email: `The seller declined your offer for ${kg(p.grams)} of ${p.commodity}. Nothing was taken from your wallet.\n\nYou can make a new offer from the Marketplace while the listing is open.`,
+  }),
+  market_offer_closed: (p) => ({
+    subject: `Your offer on ${p.commodity} has closed`,
+    sms: `Luba: your offer for ${kg(p.grams)} of ${p.commodity} has closed because the listing is no longer open. Nothing was taken from your wallet.`,
+    email: `Your offer for ${kg(p.grams)} of ${p.commodity} has closed because the listing is no longer open: it was sold, taken down or expired. Nothing was taken from your wallet.\n\nOpen the Marketplace to see what else is for sale.`,
+  }),
+
   // Staff alert for a new Contact-page message. It names the sender and quotes the start of
   // the message but carries no phone or email, so a forwarded alert leaks no contact details.
   enquiry_received: (p) => {

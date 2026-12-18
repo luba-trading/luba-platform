@@ -68,6 +68,8 @@ export default function Marketplace() {
   const [selling, setSelling] = useState(false)
   const [offering, setOffering] = useState<MarketListing | null>(null)
   const [answering, setAnswering] = useState<{ listing: MyListing; accept: boolean } | null>(null)
+  const [withdrawing, setWithdrawing] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     const d = await loadMarket(userId)
@@ -85,11 +87,23 @@ export default function Marketplace() {
     return () => { active = false }
   }, [userId])
 
+  /** A buyer can take back an offer the seller has not answered; the listing goes back on the market. */
+  const withdraw = async (offerId: string) => {
+    setWithdrawing(offerId); setActionError(null)
+    const { error: e } = await supabase.rpc('withdraw_listing_offer', { _offer_id: offerId })
+    setWithdrawing(null)
+    if (e) return setActionError(e.message)
+    await reload()
+  }
+
   const listings = data?.listings ?? []
   const others = listings.filter((l) => !l.is_mine)
   const mine = data?.mine ?? []
   const offers = data?.offers ?? []
-  const held = mine.filter((l) => l.status === 'active' || l.status === 'offer_pending')
+  // A listing with two offers on it comes back from get_my_listings once per offer.
+  const held = mine
+    .filter((l) => l.status === 'active' || l.status === 'offer_pending')
+    .filter((l, i, all) => all.findIndex((x) => x.listing_id === l.listing_id) === i)
   const offersToAnswer = mine.filter((l) => l.offer_status === 'pending')
   const myOpenOffers = offers.filter((o) => o.status === 'pending')
 
@@ -97,6 +111,7 @@ export default function Marketplace() {
     <Stack spacing={3}>
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
+      {actionError && <Alert severity="error" onClose={() => setActionError(null)}>{actionError}</Alert>}
 
       <Box>
         <Typography variant="h2" component="h1">Marketplace</Typography>
@@ -117,13 +132,20 @@ export default function Marketplace() {
         )}
         <Button component={RouterLink} to="/buyback" variant="outlined">Or sell back to Luba</Button>
       </Stack>
+      {data && !loading && data.holdings.length === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          You can list produce here once you have some available to sell. Anything you hold that is
+          already listed, or set aside for a collection, is not available.{' '}
+          <RouterLink to="/market">Buy from Luba</RouterLink> to build up a holding.
+        </Typography>
+      )}
 
       {offersToAnswer.length > 0 && (
         <section>
           <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Offers on your produce</Typography>
           <Stack spacing={2}>
             {offersToAnswer.map((l) => (
-              <Paper key={l.listing_id} sx={{ p: 2.5, borderLeft: `4px solid ${brand.field}` }}>
+              <Paper key={l.offer_id ?? l.listing_id} sx={{ p: 2.5, borderLeft: `4px solid ${brand.field}` }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap' }}>
                   <Typography sx={{ fontWeight: 600 }}>
                     {formatKg(l.offer_grams ?? 0)} of {l.commodity}
@@ -177,6 +199,12 @@ export default function Marketplace() {
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                   Listed until {dateOnly(l.expires_at)}
                 </Typography>
+                {data && !loading && !data.holdings.some((h) => h.hubName === l.hub && h.commodityName === l.commodity) && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    To make an offer you need to hold some {l.commodity} at {l.hub}, because the produce
+                    does not move. <RouterLink to="/market">Buy some from Luba</RouterLink> there first.
+                  </Typography>
+                )}
                 <Button variant="contained" sx={{ mt: 2 }} onClick={() => setOffering(l)}>Make an offer</Button>
               </Paper>
             ))}
@@ -220,6 +248,16 @@ export default function Marketplace() {
                     You pay <strong>{formatUGX(o.total_ugx)}</strong>
                     {o.fee_ugx > 0 ? `, of which ${formatUGX(o.fee_ugx)} is Luba's fee` : ''}. Waiting on them.
                   </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    Nothing leaves your wallet unless they accept.
+                  </Typography>
+                  <Button
+                    size="small" color="warning" sx={{ mt: 1 }}
+                    disabled={withdrawing === o.offer_id}
+                    onClick={() => void withdraw(o.offer_id)}
+                  >
+                    {withdrawing === o.offer_id ? 'Withdrawing…' : 'Withdraw offer'}
+                  </Button>
                 </Box>
               </Box>
             ))}
@@ -447,7 +485,8 @@ function AnswerDialog({ listing, accept, onClose, onDone }: {
                 immediately. The buyer pays Luba's fee, not you, and this cannot be undone.
               </DialogContentText>
               <Alert severity="success">
-                Accepting also takes the rest of that listing off the market. Anything not sold stays yours.
+                Accepting also takes the rest of that listing off the market. Any part of it that is not
+                sold goes straight back to your available holdings.
               </Alert>
             </>
           ) : (

@@ -247,4 +247,21 @@ before it — see §7).
 - Rate limits on sign-in are a Supabase Auth setting
   (Authentication → Rate Limits), not repo code.
 
-- **Rejected stock outcomes:** Admin → Quarantine → "Rejected stock awaiting an outcome". Rejecting quarantined stock takes it out of the hub's records; an admin then records what became of it (returned to farmer, held pending dispute, disposed of, sold as lower-grade). One admin is enough. Held pending dispute stays on the list until a final outcome is recorded. Nothing is posted to the money ledger; for consignment stock the farmer bears the loss. Apply migration `20261218110000` before deploying the new frontend.
+- **Rejected stock outcomes:** Admin → Quarantine → "Rejected stock awaiting an outcome". Rejecting quarantined stock takes it out of the hub's records; an admin then records what became of it (returned to farmer, held pending dispute, disposed of, sold as lower-grade). One admin is enough. Held pending dispute stays on the list until a final outcome is recorded. Nothing is posted to the money ledger; for consignment stock the farmer bears the loss. Apply migration `20261218110000` before deploying the new frontend. A hub with rejected stock still awaiting an outcome shows it as a closure blocker (migration `20261218130000`).
+- **Marketplace partial sales and offer messages (migration `20261218130000`).** Deploy in this order: the `dispatch-notifications` Edge Function first (the new `market_*` templates live in it; the workflow does not deploy functions), then the migration, then the frontend. If the migration goes first, messages for offers are queued, fail as an unknown template and show under Notification problems until the function is deployed; they retry. The migration releases produce that earlier partial sales left reserved, and prints a notice for any listing where the seller no longer had enough reserved to release. To see what it did, and to check for anything left over:
+
+  ```sql
+  -- Released by the migration: one movement per stranded listing
+  select reference as listing_id, owner_id, sum(grams) as grams_returned, min(created_at) as at
+  from public.lot_movements
+  where note = 'Earlier partial sale; unsold produce returned to the seller' and state = 'available'
+  group by reference, owner_id order by at;
+
+  -- Anything still stranded (expect no rows)
+  select l.id, l.grams - o.grams as unsold_grams
+  from public.marketplace_listings l
+  join public.listing_offers o on o.listing_id = l.id and o.status = 'accepted'
+  where l.status = 'sold' and o.grams < l.grams
+    and not exists (select 1 from public.lot_movements m
+                    where m.reference = l.id::text and m.state = 'reserved' and m.grams < 0);
+  ```
