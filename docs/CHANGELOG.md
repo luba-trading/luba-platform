@@ -1,5 +1,16 @@
 # Changelog
 
+## 19 December 2026 — Opening costs
+
+**Added**
+- **Produce with no recorded cost**, at the bottom of Admin → Platform → Settings. It says how much produce investors hold with no cost on record (`get_cost_basis_status()`), what the current policy means for it in plain words, and lists each holding with **Record cost** (`get_uncosted_holdings()`, `set_opening_cost()`). Until now the only way to cost produce bought before cost basis existed was to call the function from SQL.
+- Recording asks for the cost per kilogram, the date acquired (not in the future) and where the figure came from (a valuation, a purchase record or an agreement with the investor), shows the total the database will store (rounded half-up the same way), and costs **the whole quantity the investor holds** in one entry. A partial entry would drop the holding off the list while the rest of it still had no cost, so the screen does not offer one. It also replaces any zero-cost placeholder left by an earlier sale under the `provisional` policy.
+- **Mark complete / Mark not complete** sets `opening_cost_recorded` through `update_platform_settings()` with a required reason. While it is not complete the daily storage-loss job leaves produce with no recorded cost alone, so this is how it is released once every holding is costed or the business has decided to leave the rest.
+- What the produce actually cost, and which `cost_release_policy` to run at launch, remain business decisions. The screen records the answer; it does not decide it.
+
+**Not changed**
+- `set_opening_cost()` does not check that the grams it is given do not exceed what the investor holds, or that the holding has no cost already. The screen always sends the held quantity for a holding the database lists as uncosted, so it cannot over-record, but a direct call can.
+
 ## 19 December 2026 — Cancel a stock-loss request
 
 **Added**

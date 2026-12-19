@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { supabase } from '../../lib/supabase'
 import { dateTime } from '../../lib/format'
+import OpeningCosts from './OpeningCosts'
 import {
   bpsAsPercent, cautionApplies, changesFrom, describeValue, parseDraft, problems, settingGroups, toDraft,
   type Change, type Draft, type SettingField, type Stored,
@@ -95,6 +96,8 @@ export default function PlatformSettings() {
               </Button>
             </Stack>
           </Paper>
+
+          <OpeningCosts />
         </>
       )}
 

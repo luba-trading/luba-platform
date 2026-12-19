@@ -197,13 +197,13 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
 4. **Mobile Money is half built.** The database side and the screens exist; there is no aggregator or callback function, so the investor option is off.
 5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
-6. **Cost basis for older holdings is undecided**, and `set_opening_cost()` has no screen.
+6. **Cost basis for older holdings is undecided.** The screen to record it exists (19 December 2026: Admin → Platform → Settings → Produce with no recorded cost); what the holdings actually cost, and which policy to run at launch, is still the business's decision.
 7. **Staging, UAT and security review are not evidenced.**
 8. **`.env.example` contains the real project URL**, so RLS is the only barrier.
 9. **No explicit rate limiting** for sign-in, quotes or referral claims. Contact enquiries are limited inside their function; the per-source limit trusts `x-forwarded-for`, which a caller can forge, and the hourly total can be used up to turn real visitors away.
 10. **The first download is now 973 kB (282 kB gzip)** after splitting out staff screens. Investor screens and MUI are in the entry chunk; most users are on phones.
 11. ~~Settings have no screen~~ Fixed 19 December 2026: Admin → Platform → Settings edits fees, limits, the on/off switches and the storage and cost settings, with a review step and a required reason. The referral bonus stays on its own screen.
-12. **Functions with no screen:** the Mobile Money ones, the expiry runners, `cancel_role_change`, `set_opening_cost`, `get_uncosted_holdings`, `get_cost_basis_status`, `post_exceptional_loss`, `record_manual_commercial_sale`, `cancel_farmer_obligation` and `recover_consignment_advance`.
+12. **Functions with no screen:** the expiry runners, `cancel_role_change`, `post_exceptional_loss`, `record_manual_commercial_sale`, `cancel_farmer_obligation` and `recover_consignment_advance`.
 13. **Referral earnings are a calculation only.**
 14. ~~A notification stuck in `sending` is re-claimed every 10 minutes without checking the attempt limit.~~ Closed 15 December 2026 (`20261215170000`, test `40`); a stale claim now counts against the limit and its delivery outcome is treated as unknown.
 15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists the 27 screen files with no direct test, including `admin/Quarantine.tsx`, which gained most of its logic on 18 December.

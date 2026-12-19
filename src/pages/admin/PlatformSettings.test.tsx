@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PlatformSettings from './PlatformSettings'
 
+vi.mock('./OpeningCosts', () => ({ default: () => null }))
+
 const db = vi.hoisted(() => ({ rpc: vi.fn(), row: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({
   supabase: { rpc: db.rpc, from: () => ({ select: () => ({ maybeSingle: () => db.row() }) }) },

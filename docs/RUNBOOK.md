@@ -214,9 +214,12 @@ before it — see §7).
   decides what happens when grams leave a holding with no recorded cost: `strict`
   (the default) refuses the sale, collection or loss; `provisional` lets it
   through at zero cost and reports it, which makes a sale look like pure profit.
-  Find those holdings with `get_uncosted_holdings()` and `get_cost_basis_status()`,
-  and record what they actually cost with `set_opening_cost()` (admin only,
-  audited, and it must say where the figure came from). What they cost, and
+  Find those holdings and record what they actually cost under **Admin → Platform →
+  Settings → Produce with no recorded cost** (`get_uncosted_holdings()`,
+  `get_cost_basis_status()` and `set_opening_cost()`; admin only, audited, and each
+  entry must say where the figure came from). It costs a whole holding at a time,
+  and **Mark complete** there sets `opening_cost_recorded`, which lets the daily
+  storage-loss job write down produce that now has a cost. What they cost, and
   which policy to run at launch, is still a decision for the business.
 - **No generated PDF statement.** The Statement screen is a printable page: use
   the browser's Save as PDF.
