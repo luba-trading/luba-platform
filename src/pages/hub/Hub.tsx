@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { dateOnly, dateTime, formatKg, formatUGX } from '../../lib/format'
 import ReceiveDialog from './ReceiveDialog'
 import RegisterFarmerDialog from './RegisterFarmerDialog'
+import FarmerDirectoryDialog from '../../components/FarmerDirectoryDialog'
 import ReleaseDialog from './ReleaseDialog'
 import FarmerPriceDialog from './FarmerPriceDialog'
 import RequestDialog from '../admin/farmer-payouts/RequestDialog'
@@ -123,6 +124,7 @@ export default function Hub() {
   const [error, setError] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
   const [registeringFarmer, setRegisteringFarmer] = useState(false)
+  const [farmerList, setFarmerList] = useState(false)
   const [transferDialog, setTransferDialog] = useState(false)
   const [qualityOpen, setQualityOpen] = useState(false)
 
@@ -212,6 +214,9 @@ export default function Hub() {
             <Box sx={{ flex: 1 }} />
             <Button variant="outlined" onClick={() => setRegisteringFarmer(true)} disabled={!hubId}>
               Register farmer
+            </Button>
+            <Button variant="outlined" onClick={() => setFarmerList(true)} disabled={!hubId}>
+              Farmers
             </Button>
             <Button variant="outlined" onClick={() => setQualityOpen(true)} disabled={!hubId || lots.length === 0}>
               Quality / loss
@@ -565,6 +570,10 @@ export default function Hub() {
       )}
       {registeringFarmer && hub && (
         <RegisterFarmerDialog hub={hub} onClose={() => setRegisteringFarmer(false)} />
+      )}
+      {farmerList && hubId && (
+        <FarmerDirectoryDialog hubId={hubId} canEditPhone={isAdmin}
+          onClose={() => setFarmerList(false)} onChanged={() => void reload()} />
       )}
       {pricing && (
         <FarmerPriceDialog payable={pricing} onClose={() => setPricing(null)} onDone={() => void reload()} />

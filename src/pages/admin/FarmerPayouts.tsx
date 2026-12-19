@@ -7,6 +7,7 @@ import { dateTime, formatKg, formatUGX } from '../../lib/format'
 import type { FarmerPayout, HubPayable } from '../../lib/types'
 import type { FarmerObligation, FarmerDisbursementRequest } from '../../lib/types'
 import type { OutrightCreditRequest, FarmerTotal } from './farmer-payouts/types'
+import FarmerDirectoryDialog from '../../components/FarmerDirectoryDialog'
 import RequestDialog from './farmer-payouts/RequestDialog'
 import BuyOutDialog from './farmer-payouts/BuyOutDialog'
 import ActionDialog from './farmer-payouts/ActionDialog'
@@ -71,6 +72,7 @@ export default function FarmerPayouts() {
   const [buying, setBuying] = useState<HubPayable[] | null>(null)
   const [obligations, setObligations] = useState<FarmerObligation[]>([])
   const [showAdvance, setShowAdvance] = useState(false)
+  const [farmerList, setFarmerList] = useState(false)
   const [showAdjustment, setShowAdjustment] = useState(false)
   const [actingDisbursement, setActingDisbursement] = useState<{ r: FarmerDisbursementRequest; action: 'approve' | 'cancel' } | null>(null)
   const [requestingObPay, setRequestingObPay] = useState<FarmerObligation | null>(null)
@@ -130,7 +132,10 @@ export default function FarmerPayouts() {
       {error && <Alert severity="error">{error}</Alert>}
 
       <section>
-        <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Owed to farmers</Typography>
+        <Stack direction="row" sx={{ alignItems: 'center' }}>
+          <Typography variant="h3" component="h2" sx={{ mb: 0.5, flex: 1 }}>Owed to farmers</Typography>
+          <Button size="small" onClick={() => setFarmerList(true)}>All farmers</Button>
+        </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           {owed > 0
             ? `${formatUGX(owed)} owed across ${totals.filter((t) => t.account_balance > 0).length} farmer${totals.filter((t) => t.account_balance > 0).length === 1 ? '' : 's'}.`
@@ -389,6 +394,10 @@ export default function FarmerPayouts() {
         )}
       </section>
 
+      {farmerList && (
+        <FarmerDirectoryDialog canEditPhone onClose={() => setFarmerList(false)}
+          onChanged={() => void reload()} />
+      )}
       {showAdvance && (
         <RecordAdvanceDialog
           farmers={totals}

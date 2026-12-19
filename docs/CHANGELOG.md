@@ -1,5 +1,13 @@
 # Changelog
 
+## 19 December 2026 — Edit a farmer
+
+**Added**
+- **Farmers** button on the hub page and **All farmers** on Admin → Farmers: a searchable list (by name, village or phone, typed as 0772… or 256772…) with an **Edit** form for name, village and district. Until now a farmer could be registered but never corrected, so a misspelt name or wrong village stayed on every delivery and payout.
+- **The phone number is admin-only**, as `update_farmer()` already enforced, because payouts are sent to it. A hub manager sees the number but cannot change it, and the screen sends the stored number back so a save does not clear it (the function reads a missing number as "remove it"). An admin can change or clear it; the form warns to change it only once the farmer has confirmed the new one, and a number already belonging to another farmer is refused.
+- A platform admin who opens a hub page gets the same edit rights as on Admin → Farmers.
+- Test `50_update_farmer` covers who may edit what, which had no SQL test: own hub, another hub, an investor, the number rule in both directions, duplicates, bad input and the audit row.
+
 ## 19 December 2026 — Settings screen
 
 **Added**
