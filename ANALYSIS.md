@@ -1,6 +1,6 @@
 # Luba Platform — Codebase Analysis
 
-**Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 18 December 2026, against `main` through migration `20261218140000`
+**Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 18 December 2026, against `main` through migration `20261218140000`; later work on branch `feature/momo-deposit-screens` adds `20261219090000` and `20261219100000`
 
 ---
 
@@ -128,6 +128,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261218120000_website_only_active_commodities` | `public_site_content()` lists only commodities that are flagged and active |
 | `20261218130000_marketplace_remainder_alerts_closure` | A partial sale returns the unsold remainder to the seller (and releases produce stranded earlier); messages for offers; hub closure counts rejected stock without a final outcome |
 | `20261218140000_listing_status_with_pending_offers` | Withdrawing or declining an offer puts a listing back on the market only when no other offer on it is pending; listings left in the wrong state are corrected |
+| `20261219100000_my_stock_loss_requests` | `list_my_stock_loss_requests()`: a person's own stock-loss requests with the decision and its reason, so a hub manager can see an outcome and cancel a pending request |
 
 ### Key flows (server-side)
 

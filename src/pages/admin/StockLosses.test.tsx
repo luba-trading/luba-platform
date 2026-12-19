@@ -21,10 +21,44 @@ const row = (by: string) => ({
 describe('stock losses', () => {
   beforeEach(() => { db.act.mockReset().mockResolvedValue({ error: null }) })
 
-  it('does not let the requester approve their own request', async () => {
+  it('gives the requester no way to decide their own request, only to withdraw it', async () => {
     db.rows = [row('me')]
     render(<StockLosses />)
-    expect(await screen.findByRole('button', { name: 'Waiting for another admin' })).toHaveProperty('disabled', true)
+    expect(await screen.findByText('Waiting for another admin')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel request' })).toBeInTheDocument()
+  })
+  it('withdraws their own request through cancel_stock_loss_request after a confirmation', async () => {
+    db.rows = [row('me')]
+    render(<StockLosses />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel request' }))
+    expect(db.act).toHaveBeenCalledWith('cancel_stock_loss_request', { _request_id: 'r1' })
+  })
+  it('does nothing when they back out of withdrawing', async () => {
+    db.rows = [row('me')]
+    render(<StockLosses />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }))
+    expect(db.act).not.toHaveBeenCalled()
+  })
+  it('shows why a withdrawal was refused, for instance when another admin decided it first', async () => {
+    db.rows = [row('me')]
+    db.act.mockResolvedValue({ error: { message: 'Only your own pending request can be cancelled' } })
+    render(<StockLosses />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel request' }))
+    expect(await screen.findByText('Only your own pending request can be cancelled')).toBeInTheDocument()
+  })
+  it('does not offer to withdraw someone else\'s request', async () => {
+    db.rows = [row('someone-else')]
+    render(<StockLosses />)
+    await screen.findByRole('button', { name: 'Approve' })
+    expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
   })
   it('approves through review_stock_loss after a confirmation', async () => {
     db.rows = [row('someone-else')]

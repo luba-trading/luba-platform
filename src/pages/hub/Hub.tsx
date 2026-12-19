@@ -13,6 +13,7 @@ import type { FarmerTotal } from '../admin/farmer-payouts/types'
 import type { Hub as HubRow, HubCollection, HubLot, HubPayable, FarmerPayout, StockSummaryRow, HubTransfer, FarmerDisbursementRequest, QuarantineDecision } from '../../lib/types'
 import StocktakePanel from './StocktakePanel'
 import QualityLossDialog from './QualityLossDialog'
+import HubLossRequests from './HubLossRequests'
 import HubOverview from './HubOverview'
 import { Figure } from './parts/Figure'
 import { RequestTransferDialog } from './parts/RequestTransferDialog'
@@ -125,6 +126,7 @@ export default function Hub() {
   const [receiving, setReceiving] = useState(false)
   const [registeringFarmer, setRegisteringFarmer] = useState(false)
   const [farmerList, setFarmerList] = useState(false)
+  const [lossVersion, setLossVersion] = useState(0)
   const [transferDialog, setTransferDialog] = useState(false)
   const [qualityOpen, setQualityOpen] = useState(false)
 
@@ -474,6 +476,8 @@ export default function Hub() {
 
           {hub && <StocktakePanel hub={hub} isAdmin={isAdmin} />}
 
+          {hubId && <HubLossRequests hubId={hubId} version={lossVersion} />}
+
           <section>
             <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Quality inspections</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -585,7 +589,7 @@ export default function Hub() {
         <ReceiveDialog hub={hub} commodities={commodities} onClose={() => setReceiving(false)} onDone={() => void reload()} />
       )}
       {qualityOpen && (
-        <QualityLossDialog lots={lots} commodities={commodities} onClose={() => setQualityOpen(false)} onDone={() => { setQualityOpen(false); void reload() }} />
+        <QualityLossDialog lots={lots} commodities={commodities} onClose={() => setQualityOpen(false)} onDone={() => { setQualityOpen(false); setLossVersion((v) => v + 1); void reload() }} />
       )}
       {transferDialog && hub && (
         <RequestTransferDialog

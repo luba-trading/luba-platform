@@ -52,6 +52,19 @@ export default function StockLosses() {
     await load()
   }
 
+  // Your own request is decided by someone else; the only thing you can do with it is withdraw it.
+  const withdraw = async (r: LossRequest) => {
+    const v = await ask('Cancel this loss request?', 'Cancel request', [])
+    if (!v) return
+    const { error: e } = await supabase.rpc('cancel_stock_loss_request', { _request_id: r.id })
+    if (e) setError(e.message)
+    // Reload either way: another admin may have decided it while this was open.
+    const d = await fetchLosses()
+    setRows(d.rows)
+    setLoading(false)
+    if (!e) setError(d.error)
+  }
+
   return (
     <Stack spacing={2}>
       <Typography variant="h5">Stock losses</Typography>
@@ -83,11 +96,17 @@ export default function StockLosses() {
                     {r.decision_note && <Typography variant="caption" component="div">{r.decision_note}</Typography>}
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    {r.status === 'pending' && (
+                    {r.status === 'pending' && r.requested_by === me && (
                       <>
-                        <Button size="small" variant="contained" disabled={r.requested_by === me} onClick={() => void decide(r, true)}>
-                          {r.requested_by === me ? 'Waiting for another admin' : 'Approve'}
-                        </Button>
+                        <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                          Waiting for another admin
+                        </Typography>
+                        <Button size="small" onClick={() => void withdraw(r)}>Cancel request</Button>
+                      </>
+                    )}
+                    {r.status === 'pending' && r.requested_by !== me && (
+                      <>
+                        <Button size="small" variant="contained" onClick={() => void decide(r, true)}>Approve</Button>
                         <Button size="small" color="error" onClick={() => void decide(r, false)}>Reject</Button>
                       </>
                     )}

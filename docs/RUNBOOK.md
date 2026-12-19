@@ -283,3 +283,5 @@ before it — see §7).
   where l.status = 'active'
     and exists (select 1 from public.listing_offers o where o.listing_id = l.id and o.status = 'pending');
   ```
+- **Late Mobile Money payments (migration `20261219090000`).** Database only. Before this, a payment that arrived after the deposit's time went to the unmatched queue; now an exact-amount payment quoting our reference is credited whatever the time. There is nothing to backfill: no callback function exists yet, so no payment has gone through the old rule. Run the two count queries at the top of `20261211242600_momo_deposit_fixes.sql` before applying it anyway.
+- **Seeing and cancelling your own stock-loss requests (migration `20261219100000`).** Adds `list_my_stock_loss_requests()`; deploy the frontend with it, because the hub page now calls it. Nothing to backfill.

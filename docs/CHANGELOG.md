@@ -1,5 +1,15 @@
 # Changelog
 
+## 19 December 2026 — Cancel a stock-loss request
+
+**Added**
+- **Your loss requests** on the hub page (`list_my_stock_loss_requests()`, migration `20261219100000`): the requests the signed-in person made at this hub, pending first, with the quantity, lot and reason. A pending one has **Cancel request** (`cancel_stock_loss_request()`, after a confirmation). A rejected one shows who rejected it and why. Before this a hub manager could not see their own requests at all, because the only list was for admins and auditors, so a rejection and its reason never reached the person who asked, and a request made by mistake could not be withdrawn.
+- The new read returns only the caller's own requests (the filter is the session's id, not an argument), and nothing about anyone else's.
+- Test `51_my_stock_loss_requests`: the requester sees theirs and nobody else's, another manager, an admin and an investor can neither see nor withdraw them, a withdrawn request cannot be approved and moves no stock, the decision and its reason reach the requester, and a decided request cannot be withdrawn. `cancel_stock_loss_request()` had no SQL test before.
+
+**Changed**
+- **Admin → Stock losses:** on a request you made yourself, the buttons were a disabled "Waiting for another admin" and a **Reject** that always failed ("a different admin must decide a stock loss you requested"). They are now the words "Waiting for another admin" and **Cancel request**. Other admins' requests still have Approve and Reject.
+
 ## 19 December 2026 — Edit a farmer
 
 **Added**
