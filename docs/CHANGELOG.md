@@ -1,5 +1,16 @@
 # Changelog
 
+## 19 December 2026 — A real 404, and turning price alerts off
+
+**Added**
+- **A "We can't find that page" screen** for an address that is not a screen. Until now every unknown address quietly redirected to Home, so a mistyped link looked like it had worked and a misspelt `/admin/…` address landed an admin on a different page without saying so. Signed-out visitors see it inside the public site; signed-in users see it inside the app, with the app bar. (The host still answers such addresses with a normal page, not an HTTP 404 status.)
+- **Home → Notification settings** (`/notifications`): switches to turn the price alert off by text and by email. Each saves as it is clicked and shows what was saved. Migration `20261219110000` adds `notification_opt_outs` (one row per person, kind and channel turned off; no row means on, so every existing investor keeps getting alerts until they choose) and `set_notification_opt_out()`, which can only ever change the caller's own. It is enforced where the alert is queued: `_notify_price_published()` skips anyone who has turned that channel off, and turning a channel off also removes that person's alerts still waiting to be sent, so it applies now rather than at the next price. A message already handed to the provider cannot be recalled.
+- Only price alerts can be turned off, and the screen says everything else (money, trades, offers, account, identity checks) cannot. The category list is a check constraint, so a transactional message cannot be added to it by accident. Test `52_notification_opt_outs` covers this, including that a deposit notice still reaches someone who turned price alerts off.
+
+**Not done**
+- Volume and cost are still the business's decision: one message per commodity per publication, to everyone who has not turned it off. The opt-out is the individual's remedy, not a batching or throttling rule.
+- Alert messages carry no "turn this off" link. An SMS or email can only point people to the screen once they have signed in.
+
 ## 19 December 2026 — Opening costs
 
 **Added**

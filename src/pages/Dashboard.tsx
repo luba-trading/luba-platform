@@ -195,6 +195,12 @@ export default function Dashboard() {
         </section>
       )}
 
+      <Box>
+        <Button component={RouterLink} to="/notifications" size="small" color="inherit" sx={{ ml: -1, color: 'text.secondary' }}>
+          Notification settings
+        </Button>
+      </Box>
+
       {collecting && (
         <CollectDialog
           hubId={collecting.hub_id} hubName={hubName(collecting.hub_id)}

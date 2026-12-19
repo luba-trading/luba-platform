@@ -129,6 +129,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261218130000_marketplace_remainder_alerts_closure` | A partial sale returns the unsold remainder to the seller (and releases produce stranded earlier); messages for offers; hub closure counts rejected stock without a final outcome |
 | `20261218140000_listing_status_with_pending_offers` | Withdrawing or declining an offer puts a listing back on the market only when no other offer on it is pending; listings left in the wrong state are corrected |
 | `20261219100000_my_stock_loss_requests` | `list_my_stock_loss_requests()`: a person's own stock-loss requests with the decision and its reason, so a hub manager can see an outcome and cancel a pending request |
+| `20261219110000_notification_opt_outs` | `notification_opt_outs` and `set_notification_opt_out()`: an investor can turn price alerts off by text or by email; enforced where the alert is queued, and the one optional message kind |
 
 ### Key flows (server-side)
 
@@ -194,7 +195,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 **Gaps and risks**
 1. **Buy-back and listing expiry** was never scheduled (closed 15 December 2026, `20261215130300`). The first run settles any backlog of matches and listings already past their deadline. The comment in `20261211242100_buyback.sql` saying it was scheduled was wrong when written.
 2. **Bulk offers can no longer be fulfilled before acceptance, or accepted without the buyer's agreement to negotiated terms** (closed 15 December 2026). Fulfilling an accepted offer also used to fail on a constraint, so the only offers that could be fulfilled were unaccepted ones. Both are fixed in `20261215120000`. Negotiating an offer that is already accepted still fails on the same constraint.
-3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication with no opt-out.
+3. **No live delivery verified.** No SMS aggregator is chosen. Investors get one SMS and one email per commodity publication; they can switch each off themselves (19 December 2026).
 4. **Mobile Money is half built.** The database side and the screens exist; there is no aggregator or callback function, so the investor option is off.
 5. **Prices are published by a person.** Pricing rules produce suggested quotes and are not applied to investor trades.
 6. **Cost basis for older holdings is undecided.** The screen to record it exists (19 December 2026: Admin → Platform → Settings → Produce with no recorded cost); what the holdings actually cost, and which policy to run at launch, is still the business's decision.
@@ -240,7 +241,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 | Withdraw funds / collect stock | ✅ Both end to end (payouts are recorded by hand) |
 | User and KYC management | ✅ KYC review, plus account status and restrictions with history |
 | Selling back and investor-to-investor trading | ⚠️ Built and wallet-funded; expiry is scheduled; buyers can withdraw offers, sellers get unsold produce back after a partial sale, and offers send messages; not tried live (gap 19) |
-| Notifications (email and SMS) | ⚠️ Queued, scheduled and retried, including a price alert to every investor, marketplace offer messages and an email to admins for each enquiry; email wired, SMS by webhook only; nothing verified live; no opt-out |
+| Notifications (email and SMS) | ⚠️ Queued, scheduled and retried, including a price alert to every investor, marketplace offer messages and an email to admins for each enquiry; email wired, SMS by webhook only; nothing verified live; investors can switch price alerts off |
 | Reports and analytics | ⚠️ Nine report tabs with CSV plus an admin overview; no generated PDF, investor P&L or reconciliation reports |
 | Auditor read-only views | ✅ `/auditor` shows the same reports read-only; CSV only |
 | Farmer login | ⚠️ A `/farmer` page shows deliveries, what is owed and payments; farmers still need an account linked by staff |

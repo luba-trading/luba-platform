@@ -17,6 +17,7 @@ vi.mock('../auth/idle', () => ({
 }))
 vi.mock('../pages/Dashboard', () => ({ default: () => <p>DASHBOARD</p> }))
 vi.mock('../pages/Market', () => ({ default: () => <p>MARKET</p> }))
+vi.mock('../pages/Notifications', () => ({ default: () => <p>NOTIFICATIONS</p> }))
 
 const { default: App } = await import('./App')
 
@@ -81,5 +82,51 @@ describe('public landing page and the app share one URL space', () => {
     visit('/login')
     expect(window.location.pathname).toBe('/sign-in')
     expect(screen.getByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument()
+  })
+})
+
+describe('an address that is not a screen', () => {
+  it('tells a signed-out visitor, on the public site, instead of sending them to the landing page', () => {
+    visit('/no-such-page')
+    expect(window.location.pathname).toBe('/no-such-page')
+    expect(screen.getByRole('heading', { level: 1, name: 'We can’t find that page' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
+  })
+
+  it('tells a signed-in user inside the app, with the app bar still there', () => {
+    auth.session = { user: { id: 'u1' } }
+    visit('/no-such-page')
+    expect(window.location.pathname).toBe('/no-such-page')
+    expect(screen.getByRole('heading', { level: 1, name: 'We can’t find that page' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('shows a spinner, not the message, while the session is still loading', () => {
+    auth.loading = true
+    visit('/no-such-page')
+    expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.queryByText('We can’t find that page')).not.toBeInTheDocument()
+  })
+
+  it('does not treat a misspelt admin address as an admin screen', () => {
+    auth.session = { user: { id: 'u1' } }
+    visit('/admin/nope')
+    expect(screen.getByRole('heading', { level: 1, name: 'We can’t find that page' })).toBeInTheDocument()
+  })
+})
+
+describe('notification settings', () => {
+  it('are for a signed-in investor', () => {
+    auth.session = { user: { id: 'u1' } }
+    visit('/notifications')
+    expect(screen.getByText('NOTIFICATIONS')).toBeInTheDocument()
+  })
+
+  it('send a signed-out visitor to sign in', () => {
+    visit('/notifications')
+    expect(window.location.pathname).toBe('/sign-in')
+    expect(screen.queryByText('NOTIFICATIONS')).not.toBeInTheDocument()
   })
 })

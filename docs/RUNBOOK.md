@@ -227,7 +227,8 @@ before it — see §7).
   and `LUBA_EMAIL_FROM` (or the webhook equivalents). SMS sends nothing until an
   aggregator is chosen and `SMS_PROVIDER` and its secrets are set. Price
   notifications to investors are queued when a price is published, but none has
-  been delivered through a live provider and investors cannot opt out.
+  been delivered through a live provider. Investors can switch the price text and email
+  off themselves (Home → Notification settings); nothing else they are sent can be switched off.
 - **No Mobile Money integration.** `reconcile_momo_deposit` exists for a callback
   to call, but there is no aggregator and no callback function. The investor screens
   are built and hidden: set `VITE_MOMO_DEPOSITS_ENABLED=true` only after both are live,
@@ -288,3 +289,4 @@ before it — see §7).
   ```
 - **Late Mobile Money payments (migration `20261219090000`).** Database only. Before this, a payment that arrived after the deposit's time went to the unmatched queue; now an exact-amount payment quoting our reference is credited whatever the time. There is nothing to backfill: no callback function exists yet, so no payment has gone through the old rule. Run the two count queries at the top of `20261211242600_momo_deposit_fixes.sql` before applying it anyway.
 - **Seeing and cancelling your own stock-loss requests (migration `20261219100000`).** Adds `list_my_stock_loss_requests()`; deploy the frontend with it, because the hub page now calls it. Nothing to backfill.
+- **Price alert opt-out (migration `20261219110000`).** Adds `notification_opt_outs` and `set_notification_opt_out()` and replaces `_notify_price_published()`; deploy the frontend with it. Nobody has opted out, so every investor keeps getting alerts until they choose. Only price alerts can be turned off; the category list is a check constraint.

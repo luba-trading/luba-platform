@@ -28,6 +28,8 @@ import Kyc from '../pages/Kyc'
 import Portfolio from '../pages/Portfolio'
 import Buyback from '../pages/Buyback'
 import Marketplace from '../pages/Marketplace'
+import NotFoundPublic, { NotFoundMessage } from '../pages/NotFound'
+import Notifications from '../pages/Notifications'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
@@ -176,6 +178,15 @@ function RootRoute() {
   return peekIdleSignOutFlag() ? <Navigate to="/sign-in" replace /> : <LandingPage />
 }
 
+/** An address that is not a screen: inside the app when signed in, on the public site otherwise. */
+function NotFoundRoute() {
+  const { session, loading } = useAuth()
+  if (loading) {
+    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>
+  }
+  return session ? guarded(<NotFoundMessage signedIn />) : <NotFoundPublic />
+}
+
 export default function App() {
   return (
     <ThemeProvider theme={theme}>
@@ -200,6 +211,7 @@ export default function App() {
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={investorOnly(<Kyc />)} />
+            <Route path="/notifications" element={investorOnly(<Notifications />)} />
             <Route path="/farmer" element={guarded(<FarmerAccount />)} />
             <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />
             <Route path="/bulk-offers" element={guarded(<RequireRole role="bulk_buyer"><BulkOffers /></RequireRole>)} />
@@ -230,7 +242,7 @@ export default function App() {
             <Route path="/admin/commercial-sales" element={adminOnly(<AdminCommercialSales />)} />
             <Route path="/admin/buyback" element={adminOnly(<AdminBuyback />)} />
             <Route path="/hub" element={guarded(<RequireRole role={['hub_manager', 'platform_admin']}><LazyPage><Hub /></LazyPage></RequireRole>)} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundRoute />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

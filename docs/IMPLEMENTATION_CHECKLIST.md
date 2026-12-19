@@ -135,7 +135,7 @@
 - [x] Commodity active/unavailable controls.
 - [x] Missed-price-window detection and admin alert events.
 - [~] Price publication remains a human action; automated price publication is absent.
-- [x] Investor price-change notifications (`20261212170000`): publishing a price queues one SMS and one email per active investor, idempotent per price and recipient. It is one message per commodity per publication with no opt-out or batching (open, §5); delivery depends on provider setup.
+- [x] Investor price-change notifications (`20261212170000`): publishing a price queues one SMS and one email per active investor, idempotent per price and recipient. It is one message per commodity per publication with no batching (open, §5); investors can turn the text and the email off from Home → Notification settings (`20261219110000`, enforced where the alert is queued); delivery depends on provider setup.
 - [ ] Five price channels: farmer purchase, investor selling, investor buy-back, bulk buyer and third-party marketplace.
 - [~] Pricing rules exist (`20261213200000`) for suggested quotes; verify which dimensions they cover.
 - [~] Bulk offers have negotiated price and quantity with a message thread; the buyer must agree to negotiated terms before an admin accepts (`20261215130000`); no margin calculation or expiry.
@@ -424,7 +424,7 @@ Keep these open until the business owner records a decision. Do not silently con
 - [?] Detailed marketplace moderation rules left open in the business decisions document.
 - [?] Referral programme: whether to launch it, the bonus per activated referral, and who pays it and when.
 - [?] Bulk buyer offers: whether acceptance should reserve stock and lead to a negotiated sale with a margin check, or stay a record.
-- [?] Investor price alerts: one SMS and one email per commodity per publication today; whether to batch, throttle or let investors opt out, and who bears the SMS cost.
+- [?] Investor price alerts: one SMS and one email per commodity per publication today; whether to batch or throttle (investors can already opt out), and who bears the SMS cost.
 - [?] Whether staff may also be farmers (business decisions §11.3).
 
 ## 6. Proposal six-month timeline — readiness
