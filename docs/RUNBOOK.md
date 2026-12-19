@@ -150,12 +150,17 @@ Rates live on `commodities` (per commodity, falling back to
 -- 0.15% of weight per month for maize
 update public.commodities set storage_loss_bps_per_month = 15 where code = 'MAIZE';
 
--- stop charging for storage (loss still applies)
-update public.platform_settings set storage_charges_enabled = false;
-
 -- UGX 200 per kg per month, charged monthly in arrears
 update public.commodities set storage_charge_ugx_per_kg_month = 200 where code = 'MAIZE';
 ```
+
+The platform-wide settings (fees, limits, the on/off switches for buying, selling,
+deposits, withdrawals, buy-back and the marketplace, and storage charging) are changed
+from **Admin → Platform → Settings**, not by SQL. Every change asks for a reason and is
+recorded with who made it. To stop charging for storage (loss still applies), turn off
+**Storage loss charged** there. To pause something in an emergency, switch off the
+matching **open** setting: it stops new activity at once and leaves anything in flight
+alone.
 
 - **Normal loss** is posted automatically, daily, pro rata across every owner
   of the physical lot (Luba, farmer consignment and investors alike).

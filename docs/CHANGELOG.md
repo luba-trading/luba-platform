@@ -1,5 +1,17 @@
 # Changelog
 
+## 19 December 2026 — Settings screen
+
+**Added**
+- **Admin → Platform → Settings.** Fees, trade, deposit and withdrawal limits, the quote lifetime and price window, the buy-back and marketplace terms, storage loss and the notification retry count can now be changed from the app. Until now they could only be changed in the database, and the only one with a screen was the referral bonus (which keeps its own screen). The on/off switches for buying, selling, Mobile Money deposits, withdrawals, buy-back and the marketplace are here too, so any of them can be paused without a developer.
+- Changes are reviewed before they are saved: the screen lists each one as old → new, warns where a change matters (a switch turned off, storage charging started, the cost policy set to let produce through at zero cost), and will not save without a reason. Only the settings you changed are sent, through `update_platform_settings()`, so each is audited with who made it and why. Entries outside a limit are refused on the form before a round trip; smallest-above-largest is refused for deposits and withdrawals. A basis-point fee shows its percentage beside it.
+- `opening_cost_recorded` is left out on purpose: it belongs with recording opening costs, not a form.
+- Test `49_settings_screen_contract` pins the screen to the database: every setting it offers is accepted by `update_platform_settings()`, and each limit the form states is exactly where the database starts refusing. `settingsFields.test.ts` holds the same list, so adding a setting fails both until the screen is brought along.
+
+**Changed**
+- **Notification problems** moved from the Platform group to People, beside Enquiries. The Platform group would otherwise have had seven screens, and a test keeps each group to six so its tab row stays readable on a phone.
+- RUNBOOK §5 no longer tells the operator to switch off storage charging with a raw `update`; it points to the Settings screen.
+
 ## 19 December 2026 — Mobile Money deposit screens
 
 **Added**
