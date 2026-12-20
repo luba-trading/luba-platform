@@ -1,7 +1,9 @@
 // Provisions a staff account after a second-admin approval.
 // Called by an admin from the browser. Uses the service role to create the auth
-// user (email confirmed, password set by the approving admin) so the staff member
-// can sign in directly without an email code.
+// user with a confirmed email and NO password. Nobody sets one for them: an admin who
+// chose a staff member's password could sign in as that person, which defeats the point
+// of a second admin approving the account. The staff member signs in with an emailed
+// code and may then set a password of their own (Change password, or Forgot password).
 //
 // Flow:
 //   1. Verify caller is an admin (JWT).
@@ -58,7 +60,7 @@ Deno.serve(async (req) => {
   if (roleError) return json({ error: roleError.message }, 500)
   if (!roleRow) return json({ error: 'Only platform admins can approve staff invites' }, 403)
 
-  let body: { invite_id?: string; password?: string }
+  let body: { invite_id?: string; password?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -66,10 +68,11 @@ Deno.serve(async (req) => {
   }
 
   const inviteId = String(body.invite_id ?? '').trim()
-  const password = String(body.password ?? '')
   if (!inviteId) return json({ error: 'invite_id is required' }, 400)
-  if (password.length < 8) return json({ error: 'Set an initial password of at least 8 characters' }, 400)
-  if (password.length > 128) return json({ error: 'Password is too long' }, 400)
+  // Refused, not ignored, so an old browser tab that still sends one is told why.
+  if (body.password !== undefined) {
+    return json({ error: 'An admin can no longer set a staff member\'s password. They sign in with an emailed code and set their own.' }, 400)
+  }
 
   // Approve in DB (enforces maker-checker, expiry, existing-account check).
   const { data: invite, error: approveError } = await admin.rpc('_approve_staff_invite_for_provision', {
@@ -84,7 +87,6 @@ Deno.serve(async (req) => {
   // activates the invite (no investor role/wallet).
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email: invite.email,
-    password,
     email_confirm: true,
     user_metadata: {
       staff_invite_id: invite.id,

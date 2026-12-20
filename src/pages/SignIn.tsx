@@ -19,6 +19,7 @@ export default function SignIn() {
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [idleSignedOut] = useState(takeIdleSignOutFlag)
   const [search] = useSearchParams()
   const refCode = (search.get('ref') ?? '').trim().toUpperCase()
@@ -60,6 +61,20 @@ export default function SignIn() {
       markActive()
       navigate(from, { replace: true })
     }
+  }
+
+  const sendReset = async () => {
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    setBusy(false)
+    // The same words whether or not the address has an account, so this cannot be used to find
+    // out who does. Only a rate limit is worth telling the person about.
+    if (error && /rate|seconds|too many/i.test(error.message)) return setError(error.message)
+    setNotice('If that address has an account, we have sent a link to choose a new password. It works once and expires soon.')
   }
 
   const signInWithPassword = async () => {
@@ -105,6 +120,7 @@ export default function SignIn() {
             </Alert>
           )}
           {error && <Alert severity="error">{error}</Alert>}
+          {notice && <Alert severity="success">{notice}</Alert>}
 
           {mode === 'password' ? (
             <>
@@ -126,7 +142,10 @@ export default function SignIn() {
               <Button variant="contained" size="large" disabled={busy || !email.includes('@') || password.length === 0} onClick={signInWithPassword}>
                 Sign in
               </Button>
-              <Button onClick={() => { setMode('otp'); setPassword(''); setError(null) }} disabled={busy}>
+              <Button onClick={() => void sendReset()} disabled={busy || !email.includes('@')}>
+                Forgot password?
+              </Button>
+              <Button onClick={() => { setMode('otp'); setPassword(''); setError(null); setNotice(null) }} disabled={busy}>
                 Use email code instead
               </Button>
             </>

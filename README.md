@@ -153,7 +153,7 @@ Money is stored as whole UGX in `bigint`; weight is stored as grams in `bigint`.
 
 `supabase/functions/check-price-windows` alerts admins when a 09:00 or 21:00 price window has closed with an active commodity still unpriced (migration `20261211240200_price_window_check`). The same `20261211240500_schedules` migration runs the underlying SQL every five minutes. Prices still have to be set by a person; nothing publishes them automatically.
 
-`supabase/functions/provision-staff-account` creates a staff login after a second admin approves the invite. Deploy with `npx --yes supabase@2.114.0 functions deploy provision-staff-account`.
+`supabase/functions/provision-staff-account` creates a staff login after a second admin approves the invite. The account is created with a confirmed email and **no password**: nobody sets one for the staff member. They sign in with an emailed code and may then set their own (Password in the app bar, or Forgot password on the sign-in page). Deploy with `npx --yes supabase@2.114.0 functions deploy provision-staff-account`.
 
 ## Frontend tests
 

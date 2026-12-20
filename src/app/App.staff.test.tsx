@@ -17,6 +17,7 @@ vi.mock('../auth/idle', () => ({
   useIdleSignOut: vi.fn(), takeIdleSignOutFlag: () => false, peekIdleSignOutFlag: () => false,
   markActive: vi.fn(), clearActivity: vi.fn(), IDLE_MINUTES: 15,
 }))
+vi.mock('../pages/ChangePassword', () => ({ default: () => <p>CHANGE PASSWORD</p> }))
 vi.mock('../pages/Dashboard', () => ({ default: () => <p>DASHBOARD</p> }))
 vi.mock('../pages/Market', () => ({ default: () => <p>MARKET</p> }))
 vi.mock('../pages/Wallet', () => ({ default: () => <p>WALLET</p> }))
@@ -119,5 +120,25 @@ describe('staff do not trade, and the screens follow', () => {
     expect(tab('My produce')).toBeInTheDocument()
     expect(tab('Market')).toBeInTheDocument()
     expect(tab('Home')).not.toBeInTheDocument()
+  })
+})
+
+describe('staff and their password', () => {
+  it('a staff member has a Password link, and it opens the change-password page', () => {
+    auth.roles = ['hub_manager']
+    visit('/hub')
+    expect(screen.getByRole('link', { name: 'Password' })).toHaveAttribute('href', '/account/password')
+  })
+
+  it('an investor has none, because an investor signs in with an emailed code', () => {
+    auth.roles = ['investor']
+    visit('/')
+    expect(screen.queryByRole('link', { name: 'Password' })).not.toBeInTheDocument()
+  })
+
+  it('the change-password page is open to a signed-in staff member', () => {
+    auth.roles = ['platform_admin']
+    visit('/account/password')
+    expect(screen.getByText('CHANGE PASSWORD')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,21 @@
 # Changelog
 
+## 19 December 2026 — Staff passwords
+
+**Fixed (security)**
+- **An admin no longer chooses a staff member's password.** Approving a staff invite used to ask the approving admin for an "initial password" and tell them to share it, so the admin who approved the account could sign in as that person for as long as the password stood. The second-admin rule protected who could be given a role, but not who could then use it. `provision-staff-account` now creates the account with a confirmed email and no password and **refuses** a password if one is sent (so an old browser tab is told why). The approval dialog asks for nothing and says the staff member signs in with a code sent to their email.
+
+**Added**
+- **Forgot password?** on the staff sign-in. It sends a reset link that returns to `/reset-password`, and says the same thing whether or not the address has an account, apart from a "you are asking too often" notice.
+- **`/reset-password`**: where the emailed link lands. A valid link opens a short-lived session and a form; an expired or already-used link says so, with a way back to sign-in, instead of showing a form that cannot work.
+- **Password** in the app bar for staff (`/account/password`): set a password of your own, or change it. The page says no admin can see or set it. Staff can always still sign in with an emailed code. Investors have no Password link because they sign in with a code.
+- **Rules:** at least 12 characters (and at most 128), confirmed twice, and not your own email address. Length is the rule, with no demand for capitals or symbols. The project's own Supabase password settings still apply on top.
+- **Other devices are signed out** after any password change, so a stolen session or an old password is not still in once the password has changed.
+
+**Not done**
+- Staff accounts created before this change still have a password their approving admin chose. The screen cannot show which have been changed. See RUNBOOK §7 for what to ask staff to do.
+- Two-factor sign-in for staff, and "current password required to change it", are not built. Turn on **Secure password change** in the Supabase project (RUNBOOK §7).
+
 ## 19 December 2026 — A real 404, and turning price alerts off
 
 **Added**

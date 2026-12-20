@@ -30,6 +30,8 @@ import Buyback from '../pages/Buyback'
 import Marketplace from '../pages/Marketplace'
 import NotFoundPublic, { NotFoundMessage } from '../pages/NotFound'
 import Notifications from '../pages/Notifications'
+import ChangePassword from '../pages/ChangePassword'
+import ResetPassword from '../pages/ResetPassword'
 import Receipts from '../pages/Receipts'
 import Statement from '../pages/Statement'
 import FarmerAccount from '../pages/FarmerAccount'
@@ -135,6 +137,9 @@ function Shell({ children }: { children: ReactNode }) {
           ))}
           {!mobile && <Box sx={{ flex: 1 }} />}
           {!mobile && profile?.email && <Typography variant="body2" color="text.secondary">{profile.email}</Typography>}
+          {isStaff(hasRole) && (
+            <Button color="inherit" component={RouterLink} to="/account/password">Password</Button>
+          )}
           <Button color="inherit" onClick={() => void signOut()}>Sign out</Button>
         </Toolbar>
       </AppBar>
@@ -196,6 +201,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<RootRoute />} />
             <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/account/password" element={guarded(<ChangePassword />)} />
             <Route path="/login" element={<Navigate to="/sign-in" replace />} />
             <Route path="/register" element={<SignIn />} />
             <Route path="/app" element={<Navigate to="/" replace />} />

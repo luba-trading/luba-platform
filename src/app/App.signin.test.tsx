@@ -9,6 +9,7 @@ type Listener = (event: string, session: Session) => void
 const fake = vi.hoisted(() => ({
   session: null as Session,
   listeners: new Set<Listener>(),
+  reset: vi.fn(),
   emit(event: string, session: Session) {
     fake.session = session
     fake.listeners.forEach((l) => l(event, session))
@@ -32,6 +33,7 @@ vi.mock('../lib/supabase', () => {
           return { data: { subscription: { unsubscribe: () => fake.listeners.delete(cb) } } }
         },
         signInWithOtp: async () => ({ error: null }),
+        resetPasswordForEmail: (...args: unknown[]) => fake.reset(...args),
         verifyOtp: async () => {
           fake.emit('SIGNED_IN', { user: { id: 'u1' }, access_token: 'x' })
           return { data: { session: fake.session }, error: null }
@@ -111,5 +113,46 @@ describe('signing in with the landing page present', () => {
     await new Promise((r) => setTimeout(r, 100))
     expect(screen.queryByText('LANDING PAGE')).not.toBeInTheDocument()
     expect(screen.getByText('DASHBOARD SCREEN')).toBeInTheDocument()
+  })
+})
+
+describe('forgot password', () => {
+  beforeEach(() => {
+    fake.reset.mockReset().mockResolvedValue({ error: null })
+    fake.session = null
+    window.history.pushState({}, '', '/sign-in')
+  })
+
+  async function openPasswordSignIn(email: string) {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Staff sign-in with password' }))
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } })
+  }
+
+  it('sends a reset link that comes back to the reset page, and says the same thing for any address', async () => {
+    await openPasswordSignIn('Staff@Luba.example ')
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    await screen.findByText(/If that address has an account, we have sent a link/)
+    expect(fake.reset).toHaveBeenCalledWith('staff@luba.example', { redirectTo: `${window.location.origin}/reset-password` })
+  })
+
+  it('does not reveal whether the address has an account when the service reports an error', async () => {
+    fake.reset.mockResolvedValue({ error: { message: 'User not found' } })
+    await openPasswordSignIn('nobody@luba.example')
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    await screen.findByText(/If that address has an account, we have sent a link/)
+    expect(screen.queryByText('User not found')).not.toBeInTheDocument()
+  })
+
+  it('does tell the person when they are asking too often', async () => {
+    fake.reset.mockResolvedValue({ error: { message: 'For security purposes, you can only request this after 52 seconds' } })
+    await openPasswordSignIn('staff@luba.example')
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    await screen.findByText(/only request this after 52 seconds/)
+  })
+
+  it('needs an email address first', async () => {
+    await openPasswordSignIn('')
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeDisabled()
   })
 })

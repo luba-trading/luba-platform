@@ -106,8 +106,8 @@ export default function RoleRequests() {
       <Alert severity="info">
         A role change takes two admins: one asks with a reason, a different one agrees. Nobody can
         grant themselves a role, and the last admin cannot be removed. Staff accounts are provisioned
-        by invite (not self-signup): after approval the account is created and the staff member signs in
-        directly with email and the initial password set at approval.
+        by invite (not self-signup): after approval the account is created, and the staff member signs in
+        with a code sent to their email. No admin chooses or sees a password.
       </Alert>
 
       <section>
@@ -156,7 +156,7 @@ export default function RoleRequests() {
           <Box sx={{ flex: 1 }}>
             <Typography variant="h3" component="h2">Staff invites</Typography>
             <Typography variant="body2" color="text.secondary">
-              For people who do not have an account yet. A different admin approves and sets the initial password.
+              For people who do not have an account yet. A different admin approves it.
             </Typography>
           </Box>
           <Button variant="contained" onClick={() => setInviting(true)}>Invite staff member</Button>
@@ -454,8 +454,8 @@ function InviteStaffDialog({ hubs, onClose, onDone }: {
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <DialogContentText>
             For a person who does not have an account yet. A different admin must approve this before the
-            account is created. The staff member will sign in directly with email and the initial password
-            set at approval (no email code).
+            account is created. The staff member then signs in with a code sent to their email, and can set a
+            password of their own afterwards.
           </DialogContentText>
           <TextField label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus fullWidth />
           <TextField label="Full name (optional)" value={fullName} onChange={(e) => setFullName(e.target.value)} fullWidth />
@@ -484,20 +484,15 @@ function InviteStaffDialog({ hubs, onClose, onDone }: {
 function ApproveInviteDialog({ invite, onClose, onDone }: {
   invite: StaffInvite; onClose: () => void; onDone: () => void
 }) {
-  const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-
-  const mismatch = confirm.length > 0 && password !== confirm
-  const ready = password.length >= 8 && password === confirm
 
   const submit = async () => {
     setBusy(true)
     setError(null)
     const { data, error: e } = await supabase.functions.invoke('provision-staff-account', {
-      body: { invite_id: invite.id, password },
+      body: { invite_id: invite.id },
     })
     setBusy(false)
     if (e) {
@@ -523,33 +518,18 @@ function ApproveInviteDialog({ invite, onClose, onDone }: {
               <DialogContentText>
                 This will create an account for <strong>{invite.full_name || invite.email}</strong> ({invite.email}) as{' '}
                 <strong>{roleLabel[invite.role]}</strong>{invite.hub_name ? <> for <strong>{invite.hub_name}</strong></> : null}.
-                The staff member will sign in directly with their email and this initial password (no email code).
-                Share the password securely.
+                They sign in with a code sent to that email address, and can set a password of their own
+                afterwards. You do not choose or see a password.
               </DialogContentText>
               <DialogContentText color="text.secondary">
                 Asked by {invite.requested_by_name || 'an admin'}: “{invite.reason}”
               </DialogContentText>
-              <TextField
-                label="Initial password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-                helperText="At least 8 characters. The staff member can use this to sign in immediately."
-              />
-              <TextField
-                label="Confirm initial password"
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                error={mismatch}
-                helperText={mismatch ? 'Passwords do not match' : ' '}
-              />
               {error && <Alert severity="error">{error}</Alert>}
             </>
           ) : (
             <Alert severity="success">
-              Account created for {invite.email}. They can now sign in with email and the password you set.
+              Account created for {invite.email}. Tell them to open Luba, choose Sign in, and enter that email
+              address: a code is sent to them, and no password is needed.
             </Alert>
           )}
         </Stack>
@@ -558,7 +538,7 @@ function ApproveInviteDialog({ invite, onClose, onDone }: {
         {!done ? (
           <>
             <Button onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>
+            <Button variant="contained" onClick={() => void submit()} disabled={busy}>
               {busy ? 'Creating account…' : 'Approve & create account'}
             </Button>
           </>

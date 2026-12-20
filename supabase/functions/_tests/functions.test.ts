@@ -85,7 +85,7 @@ describe('dispatch-notifications recording', () => {
 })
 
 describe('provision-staff-account', () => {
-  const good = { invite_id: 'i1', password: 'long-enough' }
+  const good = { invite_id: 'i1' }
   beforeEach(() => {
     fake.getUser.mockResolvedValue({ data: { user: { id: 'admin1' } }, error: null })
     fake.role.mockResolvedValue({ data: { role: 'platform_admin' }, error: null })
@@ -100,8 +100,21 @@ describe('provision-staff-account', () => {
     expect((await run(post('jwt', good))).status).toBe(403)
     expect(fake.rpc).not.toHaveBeenCalled()
   })
-  it('rejects a short password before approving anything', async () => {
-    expect((await run(post('jwt', { ...good, password: 'short' }))).status).toBe(400)
+  it('refuses a password from an admin, before approving anything', async () => {
+    const res = await run(post('jwt', { ...good, password: 'chosen-by-the-approver' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/can no longer set a staff member/)
+    expect(fake.rpc).not.toHaveBeenCalled()
+    expect(fake.createUser).not.toHaveBeenCalled()
+  })
+  it('creates the account with a confirmed email and no password at all', async () => {
+    expect((await run(post('jwt', good))).status).toBe(200)
+    const args = fake.createUser.mock.calls[0][0]
+    expect(args).toMatchObject({ email: 'a@b.co', email_confirm: true })
+    expect(args).not.toHaveProperty('password')
+  })
+  it('needs an invite id', async () => {
+    expect((await run(post('jwt', {}))).status).toBe(400)
     expect(fake.rpc).not.toHaveBeenCalled()
   })
   it('creates no account when the database refuses the approval', async () => {
