@@ -1,5 +1,19 @@
 # Changelog
 
+## 19 December 2026 — Audit trail
+
+**Added**
+- **Admin → People → Audit trail**, and an **Audit trail** section on the Auditor portal. Until now 49 tables wrote to `audit_log` through triggers (plus opening costs, consignment buy-outs, farmer prices and advance recoveries written directly) and admins and auditors were allowed to read it, but nothing displayed it. It lists every entry newest first: when, who (or "System" when no signed-in person was behind it, such as a scheduled job), what kind of change, and which table. Opening an entry shows the fields that changed as before and after, the reason given where there is one (settings changes, buy-outs), and the entry exactly as recorded. Filters: what changed, one record's id (with **History of this record** on any entry), the person who made it, and a date range in Kampala time. 50 at a time, with **Load older entries**, and **Download CSV** of what is on screen. It only reads: entries cannot be edited or removed from here, and the database blocks changes to them regardless.
+- Migration `20261219120000`: indexes for "what did this person change?" and "what happened to this record?" (the only index was by table, so both would have read the whole table), and `list_audited_tables()` for the table filter. The list is read from the log, not the triggers, because some entries are business events written under a name that is not a table.
+- Test `53_audit_trail_viewer`.
+
+**Changed (narrows access)**
+- **Auditors no longer see the history of enquiries.** `audit_log` copies whole rows, so it could show an auditor data they cannot read from the table itself. Checked against every audited table, the one that matters is `contact_enquiries` and `enquiry_replies`: the name, email, phone number and message of someone who wrote to Luba. The read policy now hides those two from auditors, in the database and not only on the screen. Admins see all of it. The other audited tables an auditor cannot read directly are operational (stocktakes, quality inspections, rejected stock, hub deactivations, farmer disbursements) or public configuration, which an auditor is meant to be able to follow.
+
+**Not done**
+- Coverage is not verified. The ledger, trades and price history are protected as append-only rather than audited, and notification records are not audited. Whether that is enough is a question for the auditor.
+- No retention rule: the log grows with every change, and the viewer pages through it, so it stays usable, but the storage is not bounded.
+
 ## 19 December 2026 — Staff passwords
 
 **Fixed (security)**

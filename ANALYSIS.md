@@ -33,7 +33,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Integer-only money:** UGX `bigint`, grams `bigint` — no floating point anywhere in the value path.
 - **Idempotency:** mutating flows take `client_request_id` (UUID generated once per form mount) so double-taps/retries can't duplicate work.
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
-- **Full audit:** `audit_log` records who did what; ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
+- **Full audit:** `audit_log` records who did what, and admins and auditors can read it (Audit trail screen, 19 December 2026; auditors do not see the history of enquiries); ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
 ## 4. Database layer (88 migrations)
 
@@ -130,6 +130,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261218140000_listing_status_with_pending_offers` | Withdrawing or declining an offer puts a listing back on the market only when no other offer on it is pending; listings left in the wrong state are corrected |
 | `20261219100000_my_stock_loss_requests` | `list_my_stock_loss_requests()`: a person's own stock-loss requests with the decision and its reason, so a hub manager can see an outcome and cancel a pending request |
 | `20261219110000_notification_opt_outs` | `notification_opt_outs` and `set_notification_opt_out()`: an investor can turn price alerts off by text or by email; enforced where the alert is queued, and the one optional message kind |
+| `20261219120000_audit_trail_viewer` | Indexes on `audit_log` by person and record, `list_audited_tables()`, and an `audit_log` read policy that keeps enquiry history from auditors |
 
 ### Key flows (server-side)
 

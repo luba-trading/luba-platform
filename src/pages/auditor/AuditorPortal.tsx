@@ -4,6 +4,7 @@ import { brand } from '../../theme'
 import { SplitBar, Stat } from '../../components/dashboard'
 import { useExecutiveSummary } from '../../lib/useExecutiveSummary'
 import Reports from '../admin/Reports'
+import AuditTrail from '../../components/AuditTrail'
 
 const PERIOD_DAYS = 30
 
@@ -56,6 +57,14 @@ export default function AuditorPortal() {
       <section>
         <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Reports</Typography>
         <Reports />
+      </section>
+
+      <section>
+        <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>Audit trail</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Every change the platform recorded: who made it, when, and what it was before and after.
+        </Typography>
+        <AuditTrail />
       </section>
     </Stack>
   )

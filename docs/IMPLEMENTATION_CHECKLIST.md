@@ -206,7 +206,7 @@
 - [x] Maker-checker controls for selected bank deposit/withdrawal workflows.
 - [x] Staff (platform admin, hub manager, auditor) cannot trade, deposit or hold investor roles; enforced in the database (`20261212210000`, `32_staff_do_not_trade`).
 - [x] Explicit table and function grants, pinned by `24_data_api_grants` and `25_service_role_function_grants`; `anon` reads only `public_price_board()` and `public_site_content()`.
-- [~] Audit log exists; verify complete coverage and before/after details.
+- [~] Audit log exists and can now be read: **Admin → People → Audit trail** and a section of the Auditor portal show who changed what and when, with before and after, filtered by table, record, person and date, with CSV (19 December 2026, `20261219120000`). Still to verify: coverage. 49 tables are audited by trigger plus five business events written directly; the ledger, trades and price history are append-only instead, and notification records are not audited.
 - [ ] Phone OTP at sign-up as described in proposal.
 - [ ] TOTP or independent second factor.
 - [ ] Explicit rate limiting/abuse controls for authentication, OTP and sensitive endpoints.

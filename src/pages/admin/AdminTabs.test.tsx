@@ -44,7 +44,7 @@ const ROUTES = [
   '/admin/farmers', '/admin/transfers', '/admin/referrals', '/admin/commercial-sales', '/admin/bulk-offers', '/admin/kyc',
   '/admin/roles', '/admin/prices', '/admin/quarantine', '/admin/users', '/admin/reports', '/admin/website',
   '/admin/notification-problems', '/admin/agreement-terms', '/admin/hubs', '/admin/commodities', '/admin/stock-losses',
-  '/admin/enquiries', '/admin/settings',
+  '/admin/enquiries', '/admin/settings', '/admin/audit-trail',
 ]
 
 const hrefs = () => Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')

@@ -32,6 +32,7 @@ export const adminGroups: NavGroup[] = [
     { to: '/admin/users', label: 'Users' },
     { to: '/admin/enquiries', label: 'Enquiries' },
     { to: '/admin/notification-problems', label: 'Notification problems' },
+    { to: '/admin/audit-trail', label: 'Audit trail' },
   ] },
   { key: 'platform', label: 'Platform', icon: <SettingsOutlined />, items: [
     { to: '/admin/reports', label: 'Reports' },

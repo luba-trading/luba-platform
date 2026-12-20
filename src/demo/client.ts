@@ -181,6 +181,7 @@ function createDemoClient() {
         case 'count_new_contact_enquiries':
           return ok(1)
         case 'list_unmatched_deposits':
+        case 'list_audited_tables':
         case 'list_my_stock_loss_requests':
         case 'get_my_momo_deposits':
           return ok([])
