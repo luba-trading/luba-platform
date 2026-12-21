@@ -1,5 +1,20 @@
 # Changelog
 
+## 19 December 2026 — Account page and changing your phone number
+
+**Added**
+- **Account** (`/account`, from Home): the investor's name, email, phone number and verification status in one place, with links to verification and notification settings. The name is set by identity verification and matches their documents, and the email is how they sign in, so both are shown and not edited. Before this an investor had no page showing their own details at all.
+- **Change the phone number, with no approval** (`update_my_phone()`, migration `20261219130000`). An investor who has lost a number, changed it or mistyped it could not correct it: the number was captured once during verification and nothing changed it afterwards, while every text message the platform sends went to it. It accepts the same forms as verification (0772…, +256…, another country's number with its code) and refuses a number already on another account. It also lets someone with no number add one. Only active investors can use it; a suspended or closed account cannot, because those are stopped on purpose, and a restricted one can, because its restrictions are about money. It does not touch payout destinations or Mobile Money deposits, and the screen says so.
+- **The change is never silent.** A text goes to the OLD number and an email to the address on the account, saying the number was changed and to what, both masked (`phone_changed`, in `dispatch-notifications`). That message is how the real owner notices if someone else changed it. Texts still waiting to be sent to the old number go to the new one; texts already sent stay as they were. The change is in the Audit trail as the investor's own.
+- Tests: `54_change_own_phone` (33 checks), the `phone_changed` message, and the Account page.
+
+**Changed**
+- The phone-number rules moved out of the verification page into `src/lib/phone.ts`, so verification and Account apply the same ones.
+- Home's link at the bottom now says **Account**; notification settings are reached from there.
+
+**Not done**
+- Nothing proves the person owns the new number. That needs a one-time code sent to it, which needs an SMS provider verified end to end. Until then the alert to the old number and the email is the safeguard, and sign-in is by emailed code, so a phone number cannot be used to get into an account.
+
 ## 19 December 2026 — Audit trail
 
 **Added**

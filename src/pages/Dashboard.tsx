@@ -196,8 +196,8 @@ export default function Dashboard() {
       )}
 
       <Box>
-        <Button component={RouterLink} to="/notifications" size="small" color="inherit" sx={{ ml: -1, color: 'text.secondary' }}>
-          Notification settings
+        <Button component={RouterLink} to="/account" size="small" color="inherit" sx={{ ml: -1, color: 'text.secondary' }}>
+          Account
         </Button>
       </Box>
 

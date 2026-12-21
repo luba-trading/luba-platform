@@ -23,6 +23,11 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     sms: `Luba: we could not verify your documents${reason(p.reason) ? ` (${reason(p.reason)})` : ''}. Open the app to resubmit.`,
     email: `We could not approve your identity documents.${reason(p.reason) ? `\n\nReason: ${reason(p.reason)}` : ''}\n\nYou can submit them again from the Verification page.`,
   }),
+  phone_changed: (p) => ({
+    subject: 'The phone number on your Luba account was changed',
+    sms: `Luba: the phone number on your account was changed${p.new_phone ? ` to ${p.new_phone}` : ''}. If this was not you, contact Luba support now.`,
+    email: `The phone number on your Luba account was changed${p.old_phone ? ` from ${p.old_phone}` : ' (you had none before)'}${p.new_phone ? ` to ${p.new_phone}` : ''}.\n\nIf you made this change, there is nothing to do. If you did not, contact Luba support straight away: someone else may have access to your account.`,
+  }),
   deposit_credited: (p) => ({
     subject: 'Your deposit has been credited',
     sms: `Luba: ${ugx(p.amount_ugx)} has been added to your wallet (ref ${p.reference}).`,

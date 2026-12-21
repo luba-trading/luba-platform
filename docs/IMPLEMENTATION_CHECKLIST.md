@@ -52,7 +52,7 @@
 ### 2.2 Module 1 — Investor onboarding and KYC
 
 - [x] Email OTP sign-in/account creation.
-- [~] Phone capture exists; proposal's phone OTP verification at sign-up is not evidenced.
+- [~] Phone capture exists, and an investor can now change their own number from Account with no approval (`20261219130000`; the old number and the email are told, waiting texts follow the number). The proposal's phone OTP verification, which would prove they own the new number, is not evidenced.
 - [x] Individual KYC submission and identity-document uploads.
 - [~] Corporate KYC path; full corporate lifecycle remains incomplete.
 - [x] Admin KYC review and approve/reject workflow.

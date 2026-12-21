@@ -30,6 +30,7 @@ import Buyback from '../pages/Buyback'
 import Marketplace from '../pages/Marketplace'
 import NotFoundPublic, { NotFoundMessage } from '../pages/NotFound'
 import Notifications from '../pages/Notifications'
+import Account from '../pages/Account'
 import ChangePassword from '../pages/ChangePassword'
 import ResetPassword from '../pages/ResetPassword'
 import Receipts from '../pages/Receipts'
@@ -219,6 +220,7 @@ export default function App() {
             <Route path="/receipts" element={guarded(<Receipts />)} />
             <Route path="/statement" element={guarded(<Statement />)} />
             <Route path="/kyc" element={investorOnly(<Kyc />)} />
+            <Route path="/account" element={investorOnly(<Account />)} />
             <Route path="/notifications" element={investorOnly(<Notifications />)} />
             <Route path="/farmer" element={guarded(<FarmerAccount />)} />
             <Route path="/referrals" element={guarded(<RequireRole role="marketing_agent"><Referrals /></RequireRole>)} />

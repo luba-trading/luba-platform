@@ -114,3 +114,30 @@ describe('marketplace templates', () => {
     }
   })
 })
+
+describe('phone_changed template', () => {
+  const payload = { old_phone: '•••••••456', new_phone: '•••••••789' }
+
+  it('is registered, so the dispatcher will send it', () => {
+    expect(KNOWN_TEMPLATES).toContain('phone_changed')
+  })
+
+  it('tells the person by text, in one segment, what it was changed to and what to do if it was not them', () => {
+    const m = render('phone_changed', 'sms', payload)
+    expect(m.body).toContain('changed to •••••••789')
+    expect(m.body).toContain('If this was not you, contact Luba support now')
+    expect(m.body.length).toBeLessThanOrEqual(160)
+  })
+
+  it('tells them by email both numbers, masked, and that someone else may have access if it was not them', () => {
+    const m = render('phone_changed', 'email', payload)
+    expect(m.subject).toBe('The phone number on your Luba account was changed')
+    expect(m.body).toContain('from •••••••456 to •••••••789')
+    expect(m.body).toContain('someone else may have access')
+  })
+
+  it('still reads properly when there was no number before', () => {
+    const m = render('phone_changed', 'email', { new_phone: '•••••••789' })
+    expect(m.body).toContain('(you had none before) to •••••••789')
+  })
+})

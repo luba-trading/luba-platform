@@ -18,6 +18,7 @@ vi.mock('../auth/idle', () => ({
 vi.mock('../pages/Dashboard', () => ({ default: () => <p>DASHBOARD</p> }))
 vi.mock('../pages/Market', () => ({ default: () => <p>MARKET</p> }))
 vi.mock('../pages/Notifications', () => ({ default: () => <p>NOTIFICATIONS</p> }))
+vi.mock('../pages/Account', () => ({ default: () => <p>ACCOUNT</p> }))
 
 const { default: App } = await import('./App')
 
@@ -128,5 +129,18 @@ describe('notification settings', () => {
     visit('/notifications')
     expect(window.location.pathname).toBe('/sign-in')
     expect(screen.queryByText('NOTIFICATIONS')).not.toBeInTheDocument()
+  })
+})
+
+describe('the account page', () => {
+  it('is for a signed-in investor', () => {
+    auth.session = { user: { id: 'u1' } }
+    visit('/account')
+    expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
+  })
+
+  it('sends a signed-out visitor to sign in', () => {
+    visit('/account')
+    expect(window.location.pathname).toBe('/sign-in')
   })
 })
