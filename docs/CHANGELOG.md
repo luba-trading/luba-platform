@@ -1,5 +1,15 @@
 # Changelog
 
+## 19 December 2026 — Approved stock losses release cost basis
+
+**Fixed (accounting)**
+- **Approving a stock loss of an investor's produce now releases its cost basis** (migration `20261219140000`). `review_stock_loss()`, the second-admin approval that is now the only way a stock loss happens, removed the grams but left the cost of those grams on the books. Approve a 10 kg loss of an investor's 100 kg and they held 90 kg while the books still carried the cost of 100 kg, so the profit or loss on whatever they held or sold next was wrong by the cost of what was lost. Every other way grams leave a holding releases cost with them (a sale, a collection, the daily storage-loss job, `post_exceptional_loss()`); this was the one that did not. Losses of Luba's own stock have no cost basis and were never affected.
+- **It also refuses to write off produce whose cost nobody knows.** The other paths do (`_release_lot_cost()`: "it would create a loss, and a tax deduction, from nothing"); approving a loss went straight through. Now the approval is refused, and the request stays pending with the investor's grams untouched, until the opening cost is recorded (Admin → Platform → Settings → Produce with no recorded cost) or the settings say it is not needed.
+- Test `55_stock_loss_releases_cost` (12 checks): cost follows the grams, the amount released, a rejected request releases nothing, Luba's own stock releases nothing, an uncosted holding is refused and left untouched, and the same request can be approved once the cost is recorded.
+
+**Not changed**
+- Losses approved before this migration still carry the stale cost. The migration does not touch them, because releasing it moves a profit figure. RUNBOOK §7 has the query that finds them.
+
 ## 19 December 2026 — Account page and changing your phone number
 
 **Added**

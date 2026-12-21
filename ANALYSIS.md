@@ -132,6 +132,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261219110000_notification_opt_outs` | `notification_opt_outs` and `set_notification_opt_out()`: an investor can turn price alerts off by text or by email; enforced where the alert is queued, and the one optional message kind |
 | `20261219120000_audit_trail_viewer` | Indexes on `audit_log` by person and record, `list_audited_tables()`, and an `audit_log` read policy that keeps enquiry history from auditors |
 | `20261219130000_change_own_phone` | `update_my_phone()`: an active investor changes their own phone number; alerts the old number and the email, redirects waiting texts |
+| `20261219140000_stock_loss_releases_cost` | Approving a stock loss of an investor's produce releases its cost basis with the grams, and refuses to write off produce with no recorded cost |
 
 ### Key flows (server-side)
 

@@ -290,6 +290,20 @@ before it — see §7).
 - **Late Mobile Money payments (migration `20261219090000`).** Database only. Before this, a payment that arrived after the deposit's time went to the unmatched queue; now an exact-amount payment quoting our reference is credited whatever the time. There is nothing to backfill: no callback function exists yet, so no payment has gone through the old rule. Run the two count queries at the top of `20261211242600_momo_deposit_fixes.sql` before applying it anyway.
 - **Seeing and cancelling your own stock-loss requests (migration `20261219100000`).** Adds `list_my_stock_loss_requests()`; deploy the frontend with it, because the hub page now calls it. Nothing to backfill.
 - **Price alert opt-out (migration `20261219110000`).** Adds `notification_opt_outs` and `set_notification_opt_out()` and replaces `_notify_price_published()`; deploy the frontend with it. Nobody has opted out, so every investor keeps getting alerts until they choose. Only price alerts can be turned off; the category list is a check constraint.
+- **Approved stock losses release cost basis (migration `20261219140000`).** Database only: no Edge Function or frontend change. Before it, approving a loss of an *investor's* produce removed the grams but left the cost of those grams on the books, so a holding of 90 kg could still carry the cost of 100 kg. Losses of Luba's own stock were never affected. **Check whether any approved loss already did this** (an empty result means none did):
+
+  ```sql
+  select b.investor_id, b.lot_id,
+         sum(b.grams_remaining) as costed_g,
+         coalesce((select sum(m.grams) from public.lot_movements m
+                    where m.lot_id = b.lot_id and m.owner_kind = 'investor' and m.owner_id = b.investor_id), 0) as held_g
+  from public.lot_cost_balances b
+  group by b.investor_id, b.lot_id
+  having sum(b.grams_remaining) > coalesce((select sum(m.grams) from public.lot_movements m
+                    where m.lot_id = b.lot_id and m.owner_kind = 'investor' and m.owner_id = b.investor_id), 0);
+  ```
+
+  Any row is a holding whose cost basis still covers grams that are gone (`costed_g` above `held_g`). The migration does not change them: releasing that cost moves a profit figure, so decide each one first. From now on approving such a loss is refused, and the request left pending, if the holding has no recorded cost, until the opening cost is recorded (Admin → Platform → Settings → Produce with no recorded cost).
 - **Changing your own phone number (migration `20261219130000`).** Deploy in this order: the `dispatch-notifications` Edge Function first (the new `phone_changed` message lives in it), then the migration, then the frontend. If the migration goes first, the first change queues a message that fails as an unknown template and shows under Notification problems until the function is deployed; it retries. Nothing to backfill. Nothing proves the person owns the new number (that needs the phone OTP, which needs a verified SMS provider), so the alert to the old number and the email is the safeguard: if someone reports a number they did not change, look at the entry in the Audit trail for that profile.
 - **Audit trail screen (migration `20261219120000`).** Adds two indexes on `audit_log` (building them locks nothing you use: the table is only appended to), `list_audited_tables()` and a narrower read policy: auditors no longer see the history of `contact_enquiries` and `enquiry_replies`, which hold the contents of messages from people outside the platform. Admins see everything. Deploy the frontend with it.
 - **Staff passwords (no migration; `provision-staff-account` and the frontend change).** Redeploy the function (`npx --yes supabase@2.114.0 functions deploy provision-staff-account`) together with the frontend, because the approval dialog no longer sends a password and the function now refuses one. Then, in the Supabase dashboard:
