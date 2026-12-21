@@ -1,5 +1,15 @@
 # Changelog
 
+## 21 December 2026 — Fees on the Settings screen are percentages
+
+**Changed**
+- **Marketplace fee, Buy-back fee and Storage loss per month are typed and shown as percentages** (Admin → Platform → Settings), not basis points: `1` for 1%, `2.5` for 2.5%, `0.1` for 0.1%. Up to two decimals, 0 to 10%. The screen converts to whole basis points before saving, so the database columns (`marketplace_fee_bps`, `buyback_fee_bps`, `storage_loss_bps_per_month`), the server-side fee arithmetic and the ledger are unchanged and still integer-only. The review step reads "1% → 2.5%".
+- The three fees now have a one-line explanation under them, and an entry outside 0–10% or with more than two decimals is refused on the form.
+- Tests: percentage typing, the conversion both ways, and that saving sends basis points.
+
+**Not changed**
+- Who pays the marketplace fee. It is still charged to the buyer on top of the price (BUSINESS_DECISIONS section on the marketplace); see the open question raised on 21 December 2026.
+
 ## 19 December 2026 — Approved stock losses release cost basis
 
 **Fixed (accounting)**

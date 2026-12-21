@@ -91,11 +91,28 @@ describe('Platform settings', () => {
     expect(review()).toBeDisabled()
   })
 
-  it('shows a basis-point fee as a percentage', async () => {
+  it('edits a fee as a percentage and saves it as basis points', async () => {
+    const user = await setup()
+    expect(screen.getByLabelText('Marketplace fee')).toHaveValue('1')
+    expect(screen.queryByText(/bps/)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Marketplace fee'), { target: { value: '2.5' } })
+    await user.click(review())
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText(/1% → 2\.5%/)).toBeInTheDocument()
+    await user.type(dialog.getByLabelText('Why are you changing this?'), 'Fee review')
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(db.rpc).toHaveBeenCalledWith('update_platform_settings', {
+      _changes: { marketplace_fee_bps: 250 }, _note: 'Fee review',
+    })
+  })
+
+  it('refuses a fee over 10% or with more than two decimals', async () => {
     await setup()
-    expect(screen.getByText(/= 1\.00%/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Marketplace fee'), { target: { value: '250' } })
-    expect(screen.getByText(/= 2\.50%/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Marketplace fee'), { target: { value: '12' } })
+    expect(screen.getByText(/Enter a percentage from 0 to 10/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Marketplace fee'), { target: { value: '1.255' } })
+    expect(screen.getByText(/Enter a percentage from 0 to 10/)).toBeInTheDocument()
+    expect(review()).toBeDisabled()
   })
 
   it('discards edits', async () => {

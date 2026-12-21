@@ -10,7 +10,12 @@ import { formatUGX, parseAmount } from '../../lib/format'
  * Left out on purpose: `referral_bonus_ugx` has its own screen (Referrals), and
  * `opening_cost_recorded` belongs with recording opening costs, not with a form.
  */
-export type NumberUnit = 'ugx' | 'seconds' | 'minutes' | 'hours' | 'days' | 'grams' | 'bps' | 'count'
+/**
+ * `percent` is stored as whole basis points (100 = 1%) so the database and the ledger stay
+ * integer-only, but the admin types and reads it as a percentage. `min` and `max` are in
+ * basis points, like the stored value.
+ */
+export type NumberUnit = 'ugx' | 'seconds' | 'minutes' | 'hours' | 'days' | 'grams' | 'percent' | 'count'
 
 interface Base {
   key: string; label: string; help: string
@@ -70,7 +75,8 @@ export const settingGroups: SettingGroup[] = [
     { key: 'buybacks_enabled', kind: 'switch', label: 'Buy-back open',
       help: 'Investors can ask Luba to buy produce back.',
       caution: 'Stops new buy-back requests.' },
-    { key: 'buyback_fee_bps', kind: 'number', unit: 'bps', min: 0, max: 1000, label: 'Buy-back fee', help: '' },
+    { key: 'buyback_fee_bps', kind: 'number', unit: 'percent', min: 0, max: 1000, label: 'Buy-back fee',
+      help: 'Up to 10%, with up to two decimals.' },
     { key: 'buyback_conditional_max_days', kind: 'number', unit: 'days', min: 1, max: 90,
       label: 'Conditional buy-back lasts', help: '' },
   ] },
@@ -78,7 +84,8 @@ export const settingGroups: SettingGroup[] = [
     { key: 'marketplace_enabled', kind: 'switch', label: 'Marketplace open',
       help: 'Investors can list produce and make offers.',
       caution: 'Stops new listings and new offers.' },
-    { key: 'marketplace_fee_bps', kind: 'number', unit: 'bps', min: 0, max: 1000, label: 'Marketplace fee', help: '' },
+    { key: 'marketplace_fee_bps', kind: 'number', unit: 'percent', min: 0, max: 1000, label: 'Marketplace fee',
+      help: 'Charged on each completed sale. Up to 10%, with up to two decimals.' },
     { key: 'marketplace_listing_days', kind: 'number', unit: 'days', min: 1, max: 90,
       label: 'Listing lasts', help: '' },
   ] },
@@ -87,7 +94,7 @@ export const settingGroups: SettingGroup[] = [
       help: 'The daily job writes down held produce for storage loss.',
       caution: 'Starts the daily write-down. It still will not touch produce with no recorded cost until opening costs are recorded.',
       cautionWhen: 'on' },
-    { key: 'storage_loss_bps_per_month', kind: 'number', unit: 'bps', min: 0, max: 1000,
+    { key: 'storage_loss_bps_per_month', kind: 'number', unit: 'percent', min: 0, max: 1000,
       label: 'Storage loss per month', help: '' },
     { key: 'cost_release_policy', kind: 'choice', label: 'Produce with no recorded cost',
       help: 'What happens when produce with no recorded cost is sold, collected or written off.',
@@ -110,11 +117,27 @@ export const allFields: SettingField[] = settingGroups.flatMap((g) => g.fields)
 export type Draft = Record<string, string | boolean>
 export type Stored = Record<string, number | boolean | string | null>
 
+/** 250 → "2.5", 100 → "1", 10 → "0.1": basis points as the percentage an admin types. */
+export const bpsToPercentText = (bps: number): string => {
+  const t = (bps / 100).toFixed(2)
+  return t.replace(/\.?0+$/, '')
+}
+
+/** "2.5" or "2.50%" → 250 basis points; null if negative, not a number or over two decimals. */
+export const percentTextToBps = (s: string): number | null => {
+  const t = s.replace(/[%\s]/g, '')
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null
+  const bps = Math.round(Number(t) * 100)
+  return Number.isSafeInteger(bps) ? bps : null
+}
+
 export const toDraft = (row: Stored): Draft => {
   const d: Draft = {}
   for (const f of allFields) {
     const v = row[f.key]
-    d[f.key] = f.kind === 'switch' ? Boolean(v) : String(v ?? '')
+    d[f.key] = f.kind === 'switch' ? Boolean(v)
+      : f.kind === 'number' && f.unit === 'percent' && typeof v === 'number' ? bpsToPercentText(v)
+      : String(v ?? '')
   }
   return d
 }
@@ -123,14 +146,14 @@ export const toDraft = (row: Stored): Draft => {
 export const parseDraft = (f: SettingField, raw: string | boolean): number | boolean | string | null => {
   if (f.kind === 'switch') return Boolean(raw)
   if (f.kind === 'choice') return f.options.some((o) => o.value === raw) ? String(raw) : null
-  const n = parseAmount(String(raw))
+  const n = f.unit === 'percent' ? percentTextToBps(String(raw)) : parseAmount(String(raw))
   if (n === null || n < f.min || (f.max !== undefined && n > f.max)) return null
   return n
 }
 
-export const bpsAsPercent = (bps: number) => `${(bps / 100).toFixed(2)}%`
+export const bpsAsPercent = (bps: number) => `${bpsToPercentText(bps)}%`
 
-const unitWords: Record<Exclude<NumberUnit, 'ugx' | 'bps'>, string> = {
+const unitWords: Record<Exclude<NumberUnit, 'ugx' | 'percent'>, string> = {
   seconds: 'seconds', minutes: 'minutes', hours: 'hours', days: 'days', grams: 'g', count: '',
 }
 
@@ -141,7 +164,7 @@ export const describeValue = (f: SettingField, v: number | boolean | string | nu
   if (f.kind === 'choice') return f.options.find((o) => o.value === v)?.label ?? String(v)
   const n = Number(v)
   if (f.unit === 'ugx') return formatUGX(n)
-  if (f.unit === 'bps') return `${n} bps (${bpsAsPercent(n)})`
+  if (f.unit === 'percent') return bpsAsPercent(n)
   return `${n.toLocaleString('en-US')} ${unitWords[f.unit]}`.trim()
 }
 
@@ -151,7 +174,9 @@ export function problems(draft: Draft): Record<string, string> {
   for (const f of allFields) {
     if (f.kind !== 'number') continue
     if (parseDraft(f, draft[f.key]) === null) {
-      out[f.key] = f.max !== undefined
+      out[f.key] = f.unit === 'percent'
+        ? `Enter a percentage from ${bpsToPercentText(f.min)} to ${bpsToPercentText(f.max ?? 10000)}, with up to two decimals.`
+        : f.max !== undefined
         ? `Enter a whole number from ${f.min} to ${f.max}.`
         : f.min > 0 ? `Enter a whole number, ${f.min} or more.` : 'Enter a whole number.'
     }

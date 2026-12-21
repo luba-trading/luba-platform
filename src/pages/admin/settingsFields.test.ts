@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  allFields, bpsAsPercent, cautionApplies, changesFrom, describeValue, parseDraft, problems, settingGroups, toDraft,
+  allFields, bpsAsPercent, bpsToPercentText, cautionApplies, changesFrom, describeValue, parseDraft, percentTextToBps, problems, settingGroups, toDraft,
   type Stored,
 } from './settingsFields'
 
@@ -113,13 +113,25 @@ describe('settings fields', () => {
 
   it('describes values the way an admin reads them', () => {
     expect(describeValue(field('trade_fee_ugx'), 1500)).toBe('UGX 1,500')
-    expect(describeValue(field('marketplace_fee_bps'), 150)).toBe('150 bps (1.50%)')
+    expect(describeValue(field('marketplace_fee_bps'), 150)).toBe('1.5%')
     expect(describeValue(field('quote_ttl_seconds'), 60)).toBe('60 seconds')
     expect(describeValue(field('min_trade_grams'), 1000)).toBe('1,000 g')
     expect(describeValue(field('payout_destination_max'), 5)).toBe('5')
     expect(describeValue(field('buying_enabled'), false)).toBe('Off')
     expect(describeValue(field('cost_release_policy'), 'provisional')).toMatch(/zero cost/)
-    expect(bpsAsPercent(1000)).toBe('10.00%')
+    expect(bpsAsPercent(1000)).toBe('10%')
+    expect(bpsAsPercent(10)).toBe('0.1%')
+  })
+
+  it('turns percentages into whole basis points and back without drift', () => {
+    expect(percentTextToBps('1')).toBe(100)
+    expect(percentTextToBps('2.5')).toBe(250)
+    expect(percentTextToBps('0.29')).toBe(29)
+    expect(percentTextToBps('1.5%')).toBe(150)
+    for (const bad of ['', '-1', '1.255', 'abc', '1,5']) expect(percentTextToBps(bad)).toBeNull()
+    for (const bps of [0, 1, 10, 29, 100, 250, 999, 1000]) expect(percentTextToBps(bpsToPercentText(bps))).toBe(bps)
+    expect(toDraft(stored).marketplace_fee_bps).toBe('1')
+    expect(parseDraft(field('marketplace_fee_bps'), '2.5')).toBe(250)
   })
 
   it('warns when a switch is turned off, not when it is turned on', () => {

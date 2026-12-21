@@ -7,12 +7,12 @@ import { supabase } from '../../lib/supabase'
 import { dateTime } from '../../lib/format'
 import OpeningCosts from './OpeningCosts'
 import {
-  bpsAsPercent, cautionApplies, changesFrom, describeValue, parseDraft, problems, settingGroups, toDraft,
+  cautionApplies, changesFrom, describeValue, problems, settingGroups, toDraft,
   type Change, type Draft, type SettingField, type Stored,
 } from './settingsFields'
 
 const adornment: Record<string, string> = {
-  ugx: 'UGX', seconds: 'seconds', minutes: 'minutes', hours: 'hours', days: 'days', grams: 'g', bps: 'bps',
+  ugx: 'UGX', seconds: 'seconds', minutes: 'minutes', hours: 'hours', days: 'days', grams: 'g', percent: '%',
 }
 
 async function loadSettings() {
@@ -144,12 +144,11 @@ function FieldRow({ field: f, draft, error, changed, onChange }: RowProps) {
     )
   }
 
-  const parsed = parseDraft(f, draft[f.key])
   const help = error
-    ?? [f.help, f.unit === 'bps' && typeof parsed === 'number' ? `= ${bpsAsPercent(parsed)}` : ''].filter(Boolean).join(' ')
+    ?? (f.help || '')
   return (
     <TextField label={f.label} value={String(draft[f.key])} sx={sx}
-      onChange={(e) => onChange(f.key, e.target.value)} inputMode="numeric"
+      onChange={(e) => onChange(f.key, e.target.value)} inputMode={f.unit === 'percent' ? 'decimal' : 'numeric'}
       error={!!error} helperText={help || ' '}
       slotProps={{ input: { endAdornment: adornment[f.unit]
         ? <InputAdornment position="end">{adornment[f.unit]}</InputAdornment> : undefined } }} />
