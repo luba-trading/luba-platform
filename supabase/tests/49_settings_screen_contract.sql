@@ -22,6 +22,7 @@ select public.update_platform_settings(
     'deposits_enabled', to_jsonb(s.deposits_enabled),
     'marketplace_enabled', to_jsonb(s.marketplace_enabled),
     'marketplace_fee_bps', to_jsonb(s.marketplace_fee_bps),
+    'marketplace_fee_payer', to_jsonb(s.marketplace_fee_payer),
     'marketplace_listing_days', to_jsonb(s.marketplace_listing_days),
     'min_trade_grams', to_jsonb(s.min_trade_grams),
     'momo_deposit_intent_minutes', to_jsonb(s.momo_deposit_intent_minutes),
@@ -54,6 +55,7 @@ select tests.eq((select count(*) from jsonb_object_keys(
     'deposits_enabled', 1,
     'marketplace_enabled', 1,
     'marketplace_fee_bps', 1,
+    'marketplace_fee_payer', 1,
     'marketplace_listing_days', 1,
     'min_trade_grams', 1,
     'momo_deposit_intent_minutes', 1,
@@ -73,7 +75,7 @@ select tests.eq((select count(*) from jsonb_object_keys(
     'withdrawal_min_ugx', 1,
     'withdrawal_second_approval_ugx', 1,
     'withdrawals_enabled', 1
-))))::int, 27, 'and the screen offers 27 of them');
+))))::int, 28, 'and the screen offers 28 of them');
 
 
 -- 2. The limits the form states are the limits the database enforces.
@@ -109,6 +111,9 @@ select tests.ok(public.update_platform_settings('{"marketplace_fee_bps": 0}'::js
 select tests.ok(public.update_platform_settings('{"marketplace_fee_bps": 1000}'::jsonb) is not null, 'marketplace_fee_bps accepts 1000');
 select tests.raises($$select public.update_platform_settings('{"marketplace_fee_bps": -1}'::jsonb)$$, '%check constraint%', 'marketplace_fee_bps refuses -1');
 select tests.raises($$select public.update_platform_settings('{"marketplace_fee_bps": 1001}'::jsonb)$$, '%check constraint%', 'marketplace_fee_bps refuses 1001');
+select tests.ok(public.update_platform_settings('{"marketplace_fee_payer": "seller"}'::jsonb) is not null, 'marketplace_fee_payer accepts seller');
+select tests.ok(public.update_platform_settings('{"marketplace_fee_payer": "buyer"}'::jsonb) is not null, 'marketplace_fee_payer accepts buyer');
+select tests.raises($$select public.update_platform_settings('{"marketplace_fee_payer": "nobody"}'::jsonb)$$, '%check constraint%', 'marketplace_fee_payer refuses anything else');
 select tests.ok(public.update_platform_settings('{"marketplace_listing_days": 1}'::jsonb) is not null, 'marketplace_listing_days accepts 1');
 select tests.ok(public.update_platform_settings('{"marketplace_listing_days": 90}'::jsonb) is not null, 'marketplace_listing_days accepts 90');
 select tests.raises($$select public.update_platform_settings('{"marketplace_listing_days": 0}'::jsonb)$$, '%check constraint%', 'marketplace_listing_days refuses 0');

@@ -937,7 +937,13 @@ export interface MyListing {
   offer_net_ugx: number | null
   offer_status: ListingOfferStatus | null
   offer_message: string | null
+  offer_fee_ugx: number | null
+  /** Who bears Luba's fee on this offer, fixed when the offer was made. */
+  offer_fee_payer: FeePayer | null
 }
+
+/** Who bears Luba's marketplace fee: on top of the price (buyer) or out of it (seller). */
+export type FeePayer = 'buyer' | 'seller'
 
 /** An offer I have made on somebody else's listing (`get_my_offers`). */
 export interface MyOffer {
@@ -955,6 +961,7 @@ export interface MyOffer {
   listing_status: ListingStatus
   message: string | null
   created_at: string
+  fee_payer: FeePayer
 }
 
 /** What a visitor says their enquiry is about (`contact_enquiries.topic`). */

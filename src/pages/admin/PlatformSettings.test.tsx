@@ -17,7 +17,7 @@ const row = {
   withdrawal_fee_ugx: 0, withdrawal_min_ugx: 5000, withdrawal_max_ugx: 5_000_000,
   withdrawal_second_approval_ugx: 1_000_000, payout_destination_cooldown_hours: 24, payout_destination_max: 5,
   buybacks_enabled: true, buyback_fee_bps: 0, buyback_conditional_max_days: 14, marketplace_enabled: true,
-  marketplace_fee_bps: 100, marketplace_listing_days: 14, storage_charges_enabled: false,
+  marketplace_fee_bps: 100, marketplace_fee_payer: 'buyer', marketplace_listing_days: 14, storage_charges_enabled: false,
   storage_loss_bps_per_month: 10, cost_release_policy: 'strict', notification_max_attempts: 5,
   updated_at: '2026-12-18T10:00:00Z',
 }

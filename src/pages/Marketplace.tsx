@@ -8,7 +8,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { dateOnly, feeFromBps, formatKg, formatUGX, kgToGrams, valueOf, valueOfNearest } from '../lib/format'
 import { brand } from '../theme'
-import type { MarketListing, MyListing, MyOffer } from '../lib/types'
+import type { FeePayer, MarketListing, MyListing, MyOffer } from '../lib/types'
+import { bpsAsPercent } from './admin/settingsFields'
 
 
 interface Holding { hubId: string; hubName: string; commodityId: string; commodityName: string; grams: number }
@@ -164,7 +165,10 @@ export default function Marketplace() {
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                   {l.offer_buyer ?? 'An investor'} offers {formatUGX(l.offer_price_per_kg)} per kg —{' '}
-                  <strong>{formatUGX(l.offer_net_ugx)}</strong> to you, minus nothing.
+                  <strong>{formatUGX(l.offer_net_ugx)}</strong> to you
+                  {l.offer_fee_payer === 'seller' && (l.offer_fee_ugx ?? 0) > 0
+                    ? `, after Luba's fee of ${formatUGX(l.offer_fee_ugx)}.`
+                    : ', with no fee taken from you.'}
                 </Typography>
                 {l.offer_message && (
                   <Typography variant="body2" sx={{ mb: 1, fontStyle: 'italic' }}>“{l.offer_message}”</Typography>
@@ -262,7 +266,9 @@ export default function Marketplace() {
                   <Typography variant="body2">
                     {formatKg(o.grams)} of {o.commodity} from {o.seller_name} at {formatUGX(o.price_per_kg)} per kg.
                     You pay <strong>{formatUGX(o.total_ugx)}</strong>
-                    {o.fee_ugx > 0 ? `, of which ${formatUGX(o.fee_ugx)} is Luba's fee` : ''}. Waiting on them.
+                    {o.fee_payer === 'buyer' && o.fee_ugx > 0 ? `, of which ${formatUGX(o.fee_ugx)} is Luba's fee` : ''}.
+                    {o.fee_payer === 'seller' && o.fee_ugx > 0 ? ` Luba's fee of ${formatUGX(o.fee_ugx)} comes out of the seller's side, not yours.` : ''}
+                    {' '}Waiting on them.
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     Nothing leaves your wallet unless they accept.
@@ -307,6 +313,27 @@ export default function Marketplace() {
   )
 }
 
+/**
+ * Luba's marketplace fee and who bears it, from platform_settings, so the previews follow what
+ * the server will charge. Each is null while loading or if it cannot be read: the dialogs then
+ * say so instead of guessing.
+ */
+function useMarketplaceFee() {
+  const [feeBps, setFeeBps] = useState<number | null>(null)
+  const [payer, setPayer] = useState<FeePayer | null>(null)
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const { data } = await supabase.from('platform_settings').select('marketplace_fee_bps, marketplace_fee_payer').limit(1).maybeSingle()
+      const row = data as { marketplace_fee_bps: number | null; marketplace_fee_payer: FeePayer | null } | null
+      if (live && typeof row?.marketplace_fee_bps === 'number') setFeeBps(row.marketplace_fee_bps)
+      if (live && row) setPayer(row.marketplace_fee_payer === 'seller' ? 'seller' : 'buyer')
+    })()
+    return () => { live = false }
+  }, [])
+  return { feeBps, payer }
+}
+
 function SellDialog({ holdings, onClose, onDone }: {
   holdings: Holding[]; onClose: () => void; onDone: () => void
 }) {
@@ -317,6 +344,7 @@ function SellDialog({ holdings, onClose, onDone }: {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { feeBps, payer } = useMarketplaceFee()
 
   const holding = holdings[pick]
   const grams = kg.trim() === '' ? null : kgToGrams(Number(kg.replace(/,/g, '')))
@@ -369,6 +397,8 @@ function SellDialog({ holdings, onClose, onDone }: {
           <Alert severity="info">
             The produce is held while the listing runs. It is still yours until someone buys it, and if
             nobody does, it comes back to you when the listing expires.
+            {payer === 'seller' && ` Luba's fee (${feeBps === null ? 'a percentage' : bpsAsPercent(feeBps)}) is taken from what you receive.`}
+            {payer === 'buyer' && ' The buyer pays Luba\'s fee on top, so you receive your price in full.'}
           </Alert>
         </Stack>
       </DialogContent>
@@ -390,19 +420,7 @@ function OfferDialog({ listing, onClose, onDone }: {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Luba's fee comes from platform_settings, so the preview follows what the server will charge.
-  // null while loading or if it cannot be read: the dialog then says so instead of guessing.
-  const [feeBps, setFeeBps] = useState<number | null>(null)
-
-  useEffect(() => {
-    let live = true
-    void (async () => {
-      const { data } = await supabase.from('platform_settings').select('marketplace_fee_bps').limit(1).maybeSingle()
-      const bps = (data as { marketplace_fee_bps: number | null } | null)?.marketplace_fee_bps
-      if (live && typeof bps === 'number') setFeeBps(bps)
-    })()
-    return () => { live = false }
-  }, [])
+  const { feeBps, payer } = useMarketplaceFee()
 
   const grams = kgToGrams(Number(kg.replace(/,/g, '')))
   const perKg = Math.round(Number(price.replace(/,/g, '')))
@@ -449,9 +467,11 @@ function OfferDialog({ listing, onClose, onDone }: {
             multiline minRows={2}
           />
           <Alert severity="info">
-            {fee === null
-              ? `You pay ${formatUGX(gross)} to the seller, plus Luba's fee.`
-              : `You pay ${formatUGX(gross + fee)}: ${formatUGX(gross)} to the seller and ${formatUGX(fee)} to Luba.`}
+            {fee === null || payer === null
+              ? `You pay ${formatUGX(gross)} to the seller${payer === 'seller' ? '. Luba\'s fee comes out of their side.' : ", plus Luba's fee."}`
+              : payer === 'seller'
+                ? `You pay ${formatUGX(gross)}. Luba's fee of ${formatUGX(fee)} comes out of the seller's side, not yours.`
+                : `You pay ${formatUGX(gross + fee)}: ${formatUGX(gross)} to the seller and ${formatUGX(fee)} to Luba.`}
             {' '}The money leaves your wallet when they accept, so it has to be there then.
           </Alert>
         </Stack>
@@ -493,7 +513,11 @@ function AnswerDialog({ listing, accept, onClose, onDone }: {
               <DialogContentText>
                 {formatKg(listing.offer_grams ?? 0)} of {listing.commodity} goes to {listing.offer_buyer}
                 for <strong>{formatUGX(listing.offer_net_ugx)}</strong>, which lands in your wallet
-                immediately. The buyer pays Luba's fee, not you, and this cannot be undone.
+                immediately.{' '}
+                {listing.offer_fee_payer === 'seller' && (listing.offer_fee_ugx ?? 0) > 0
+                  ? `Luba's fee of ${formatUGX(listing.offer_fee_ugx)} is already taken out of that.`
+                  : "The buyer pays Luba's fee, not you."}{' '}
+                This cannot be undone.
               </DialogContentText>
               <Alert severity="success">
                 Accepting also takes the rest of that listing off the market. Any part of it that is not

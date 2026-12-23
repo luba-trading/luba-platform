@@ -36,18 +36,19 @@ const myListing = (over: Partial<MyListing> = {}): MyListing => ({
   listing_id: 'my-1', commodity: 'Beans', hub: 'Mbale Hub', grams: 50_000, asking_price_per_kg: 3_000,
   status: 'active', expires_at: '2026-12-30T00:00:00Z', created_at: '2026-12-10T08:00:00Z',
   offer_id: null, offer_buyer: null, offer_grams: null, offer_price_per_kg: null, offer_net_ugx: null,
-  offer_status: null, offer_message: null, ...over,
+  offer_status: null, offer_message: null, offer_fee_ugx: null, offer_fee_payer: null, ...over,
 })
 
 const withOffer = (over: Partial<MyListing> = {}) => myListing({
   status: 'offer_pending', offer_id: 'off-1', offer_buyer: 'Sam Kato', offer_grams: 40_000,
-  offer_price_per_kg: 2_900, offer_net_ugx: 116_000, offer_status: 'pending', ...over,
+  offer_price_per_kg: 2_900, offer_net_ugx: 116_000, offer_status: 'pending',
+  offer_fee_ugx: 1_160, offer_fee_payer: 'buyer', ...over,
 })
 
 const myOffer = (over: Partial<MyOffer> = {}): MyOffer => ({
   offer_id: 'o-1', listing_id: 'lst-9', commodity: 'Maize', hub: 'Mbale Hub', seller_name: 'Aelle Okello',
   grams: 80_000, price_per_kg: 1_400, gross_ugx: 112_000, fee_ugx: 2_240, total_ugx: 114_240,
-  status: 'pending', listing_status: 'offer_pending', message: null, created_at: '2026-12-11T08:00:00Z', ...over,
+  status: 'pending', listing_status: 'offer_pending', message: null, created_at: '2026-12-11T08:00:00Z', fee_payer: 'buyer', ...over,
 })
 
 /** What the three list RPCs return now; changed between calls to prove the screen reloads. */
@@ -266,7 +267,7 @@ describe('Answering an offer on the investor’s produce', () => {
     await setup({ mine: [withOffer()] })
     expect(screen.getByText('Offers on your produce')).toBeInTheDocument()
     expect(screen.getByText(/Sam Kato offers UGX 2,900 per kg/)).toBeInTheDocument()
-    expect(screen.getByText(/minus nothing/)).toBeInTheDocument()
+    expect(screen.getByText(/with no fee taken from you/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Accept UGX 116,000' })).toBeInTheDocument()
   })
 
@@ -280,7 +281,7 @@ describe('Answering an offer on the investor’s produce', () => {
     await user.click(screen.getByRole('button', { name: 'Accept UGX 116,000' }))
     expect(within(dialog()).getByText(/40 kg of Beans goes to Sam Kato/)).toBeInTheDocument()
     expect(within(dialog()).getByText(/UGX 116,000/)).toBeInTheDocument()
-    expect(within(dialog()).getByText(/The buyer pays Luba's fee, not you, and this cannot be undone/)).toBeInTheDocument()
+    expect(within(dialog()).getByText(/The buyer pays Luba's fee, not you\. This cannot be undone/)).toBeInTheDocument()
     expect(within(dialog()).getByText(/takes the rest of that listing off the market/)).toBeInTheDocument()
   })
 
@@ -602,5 +603,22 @@ describe('The investor’s own listings and offers', () => {
     await setup({ offers: [myOffer({ fee_ugx: 0, total_ugx: 112_000 }), myOffer({ offer_id: 'o-2', status: 'rejected' })] })
     expect(screen.queryByText(/Luba's fee/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/Waiting on them/)).toHaveLength(1)
+  })
+
+  describe('when Luba has the seller pay the fee', () => {
+    it('shows the seller what is taken out before they accept', async () => {
+      const user = await setup({ mine: [withOffer({ offer_fee_payer: 'seller', offer_fee_ugx: 1_160, offer_net_ugx: 114_840 })] })
+      expect(screen.getByText(/after Luba's fee of UGX 1,160/)).toBeInTheDocument()
+      expect(screen.queryByText(/with no fee taken from you/)).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Accept UGX 114,840' }))
+      expect(within(dialog()).getByText(/Luba's fee of UGX 1,160 is already taken out of that/)).toBeInTheDocument()
+      expect(within(dialog()).queryByText(/The buyer pays Luba's fee/)).not.toBeInTheDocument()
+    })
+
+    it('tells the buyer the fee is not theirs', async () => {
+      await setup({ offers: [myOffer({ fee_payer: 'seller', fee_ugx: 1_120, total_ugx: 112_000 })] })
+      expect(screen.getByText(/comes out of the seller's side, not yours/)).toBeInTheDocument()
+      expect(screen.queryByText(/of which/)).not.toBeInTheDocument()
+    })
   })
 })

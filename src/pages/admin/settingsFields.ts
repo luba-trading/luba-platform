@@ -86,6 +86,12 @@ export const settingGroups: SettingGroup[] = [
       caution: 'Stops new listings and new offers.' },
     { key: 'marketplace_fee_bps', kind: 'number', unit: 'percent', min: 0, max: 1000, label: 'Marketplace fee',
       help: 'Charged on each completed sale. Up to 10%, with up to two decimals.' },
+    { key: 'marketplace_fee_payer', kind: 'choice', label: 'Who pays the marketplace fee',
+      help: 'Applies to offers made from now on. Offers already waiting keep the arrangement they were made under.',
+      options: [
+        { value: 'buyer', label: 'The buyer, on top of the price' },
+        { value: 'seller', label: 'The seller, taken from the price' },
+      ] },
     { key: 'marketplace_listing_days', kind: 'number', unit: 'days', min: 1, max: 90,
       label: 'Listing lasts', help: '' },
   ] },

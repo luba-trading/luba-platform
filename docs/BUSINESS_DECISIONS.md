@@ -355,10 +355,16 @@ Essential platform safeguards remain necessary: verify ownership and available q
   checked when the offer is made and *again* when the seller accepts, because money
   can leave a wallet in between; a buyer who can no longer pay blocks the sale rather
   than going overdrawn (`_account_balance` has no floor of its own).
-- **The fee is charged to the buyer**, on top of the price, so the seller receives
-  the advertised price in full. 1% by default (`marketplace_fee_bps`). This is a
-  choice, not an inevitability: charging the seller would mean advertising a price
-  they do not receive.
+- **Luba chooses who pays the fee (agreed 21 December 2026).** Admin → Platform → Settings →
+  *Who pays the marketplace fee*: **the buyer** (on top of the price, so the seller receives
+  the price in full; the default and the earlier behaviour) or **the seller** (taken from the
+  price, so the buyer pays exactly the price). 1% by default (`marketplace_fee_bps`), the same
+  amount either way, and Luba's fee revenue is the same entry. The setting is copied onto each
+  offer when it is made (`listing_offers.fee_payer`), so changing it never alters an offer
+  already waiting, and every completed trade keeps the arrangement it ran under (section 6.6).
+  Buyer and seller each see the fee and who bears it before they commit. Built in
+  `20261221100000_marketplace_fee_payer`, test `56`. Section 6.6's third option, *both share
+  it*, is not built: it needs a split nobody has agreed.
 - **Both sides are costed.** The buyer's cost basis rises by what they paid; the
   seller's cost is released for the grams that left. Without the second half the
   seller's realised profit would be the whole sale price.

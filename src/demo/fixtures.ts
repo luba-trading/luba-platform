@@ -111,7 +111,7 @@ export const journalLines = [
 export const platformSettings = {
   withdrawals_enabled: true, withdrawal_fee_ugx: 2000, withdrawal_min_ugx: 5000,
   withdrawal_max_ugx: 5000000, payout_destination_cooldown_hours: 24, payout_destination_max: 2,
-  marketplace_fee_bps: 100,
+  marketplace_fee_bps: 100, marketplace_fee_payer: 'buyer',
 }
 
 export const payoutDestinations = [
@@ -450,6 +450,7 @@ export const myListings = [
     offer_id: 'off-1', offer_buyer: 'Grace Auma', offer_grams: 20000,
     offer_price_per_kg: 950, offer_net_ugx: 19000, offer_status: 'pending',
     offer_message: 'Can collect this week.',
+    offer_fee_ugx: 0, offer_fee_payer: 'buyer',
   },
 ]
 
@@ -459,6 +460,6 @@ export const myOffers = [
     offer_id: 'off-2', listing_id: 'lst-2', commodity: 'Beans', hub: 'Kampala',
     seller_name: 'Grace Auma', grams: 25000, price_per_kg: 3000, gross_ugx: 75000,
     fee_ugx: 750, total_ugx: 75750, status: 'pending', listing_status: 'offer_pending',
-    message: null, created_at: '2026-12-11T08:05:00Z',
+    message: null, created_at: '2026-12-11T08:05:00Z', fee_payer: 'buyer',
   },
 ]

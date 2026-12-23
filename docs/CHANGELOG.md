@@ -1,5 +1,16 @@
 # Changelog
 
+## 23 December 2026 — Luba chooses who pays the marketplace fee
+
+**Added**
+- **Admin → Platform → Settings → Marketplace → Who pays the marketplace fee**: *The buyer, on top of the price* (as before, and the default) or *The seller, taken from the price*. Migration `20261221100000_marketplace_fee_payer`, test `56_marketplace_fee_payer` (20 checks).
+- The choice is copied onto each offer when it is made (`listing_offers.fee_payer`). Switching the setting does not change offers already waiting, and every completed trade keeps the arrangement it ran under. The `offer_adds_up` constraint now checks the numbers against that arrangement.
+- The Marketplace screens say who bears the fee: the seller's incoming offers, the accept confirmation, the buyer's offer preview and open offers, and the Sell dialog. `get_my_listings()` and `get_my_offers()` return the payer (and the fee, for sellers).
+
+**Not changed**
+- `accept_listing_offer()`: it already debited the buyer's total, credited the seller's net and the fee to fee revenue, and those three numbers are now set when the offer is made.
+- "Both share it" (BUSINESS_DECISIONS 6.6) is not built.
+
 ## 21 December 2026 — Fees on the Settings screen are percentages
 
 **Changed**
@@ -8,7 +19,7 @@
 - Tests: percentage typing, the conversion both ways, and that saving sends basis points.
 
 **Not changed**
-- Who pays the marketplace fee. It is still charged to the buyer on top of the price (BUSINESS_DECISIONS section on the marketplace); see the open question raised on 21 December 2026.
+- Who pays the marketplace fee (decided on 23 December 2026; see above).
 
 ## 19 December 2026 — Approved stock losses release cost basis
 
