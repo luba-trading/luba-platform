@@ -282,7 +282,7 @@ If the deadline expires without a completed and funded transaction:
 
 The investor must be informed of the deadline and the conditional nature of the arrangement before accepting it.
 
-*Now matches the code (15 December 2026).* The expiry runs every five minutes (`20261215130300`), so an arrangement past its deadline releases the produce, as the last bullet above requires. Marketplace listings expire the same way (section 8.5). The admin function `run_buyback_expiry()` still has no screen.
+*Now matches the code (15 December 2026).* The expiry runs every five minutes (`20261215130300`), so an arrangement past its deadline releases the produce, as the last bullet above requires. Marketplace listings expire the same way (section 8.5). An admin can also run it by hand (Admin → Buy-backs → Run expiry now).
 
 ### 8.4 Buy-back pricing
 

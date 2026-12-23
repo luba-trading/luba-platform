@@ -1,5 +1,10 @@
 # Changelog
 
+## 23 December 2026 — Marketplace and buy-back reports, manual buy-back expiry
+
+- **Admin → Reports → Marketplace trades** and **→ Buy-backs**, with totals and CSV, also in the auditor portal. Migration `20261223120000_marketplace_buyback_reports`, test `57`.
+- **Admin → Buy-backs → Run expiry now** calls `run_buyback_expiry()`.
+
 ## 23 December 2026 — Luba chooses who pays the marketplace fee
 
 **Added**

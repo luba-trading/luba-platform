@@ -175,7 +175,7 @@
 - [~] Notification dispatch report (`report_notification_dispatch`): by date range only; no channel, status or recipient filter.
 - [~] Farmer settlement report (`report_farmer_settlements`); procurement and consignment-position are not separate reports.
 - [ ] Investor holdings, realised/unrealised P&L and performance reports.
-- [ ] Buy-back and secondary-market reports.
+- [x] Buy-back and secondary-market reports (Admin → Reports → Marketplace trades / Buy-backs; CSV).
 - [ ] Payment reconciliation, deposits, withdrawals, refunds and exception reports.
 - [~] An executive summary report exists; a dashboard does not.
 - [x] Dedicated auditor/regulator read-only reporting portal (`/auditor`).

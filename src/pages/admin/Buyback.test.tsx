@@ -402,3 +402,14 @@ describe('Offers the investor has not answered', () => {
     expect(screen.queryByRole('button', { name: /Pay UGX/ })).not.toBeInTheDocument()
   })
 })
+
+describe('buy-back expiry', () => {
+  it('runs the expiry, reloads and says how many expired', async () => {
+    answer({ run_buyback_expiry: { data: 2, error: null } })
+    const user = await setup([agreed()])
+    await user.click(await screen.findByRole('button', { name: 'Run expiry now' }))
+    expect(await screen.findByText(/Expired: 2\./)).toBeInTheDocument()
+    expect(calls('run_buyback_expiry')).toHaveLength(1)
+    expect(loads()).toBe(2)
+  })
+})

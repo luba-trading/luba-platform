@@ -992,3 +992,15 @@ export interface ContactEnquiry {
   handled_at: string | null
   replies: EnquiryReply[]
 }
+
+export interface MarketplaceTradeRow {
+  offer_id: string; traded_at: string; reference: string; commodity: string; hub: string
+  seller: string; buyer: string; grams: number; price_per_kg: number; gross_ugx: number
+  fee_ugx: number; fee_payer: 'buyer' | 'seller'; buyer_paid_ugx: number; seller_received_ugx: number
+}
+
+export interface BuybackReportRow {
+  request_id: string; match_id: string | null; activity_at: string; status: string; investor: string
+  commodity: string; hub: string; grams: number; price_per_kg: number; gross_ugx: number | null
+  fee_ugx: number | null; net_ugx: number | null; funded: boolean | null; due_at: string | null
+}

@@ -53,6 +53,20 @@ export default function AdminBuyback() {
     return () => { active = false }
   }, [])
 
+  const [expiring, setExpiring] = useState(false)
+  const [expired, setExpired] = useState<string | null>(null)
+
+  const runExpiry = async () => {
+    setExpiring(true); setExpired(null); setError(null)
+    const { data, error: e } = await supabase.rpc('run_buyback_expiry')
+    if (e) setError(e.message)
+    else {
+      await reload()
+      setExpired(data ? `Expired: ${data}. The produce is back with the investors.` : 'Nothing was past its deadline.')
+    }
+    setExpiring(false)
+  }
+
   const available = rows[0]?.available_ugx ?? 0
   const needsPrice = rows.filter((r) => r.status === 'open')
   // `matched` means the investor accepted. A `quoted` row with a match is only an
@@ -71,6 +85,15 @@ export default function AdminBuyback() {
           <Typography color="text.secondary">
             Investors asking Luba to buy their produce. Quote a price and a quantity; they accept or decline.
           </Typography>
+          <Stack direction="row" spacing={2} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Button size="small" variant="outlined" onClick={() => void runExpiry()} disabled={expiring}>
+              Run expiry now
+            </Button>
+            <Typography variant="body2" color="text.secondary">
+              Offers past their deadline also expire by themselves every 5 minutes.
+            </Typography>
+          </Stack>
+          {expired && <Alert severity="info" sx={{ mt: 1.5 }}>{expired}</Alert>}
         </Box>
 
         <Paper sx={{ p: 2.5 }}>

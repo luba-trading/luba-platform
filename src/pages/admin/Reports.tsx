@@ -6,11 +6,13 @@ import { KycTrail } from './reports/KycTrail'
 import { TransactionLog } from './reports/TransactionLog'
 import { NotificationDispatch } from './reports/NotificationDispatch'
 import { BulkOfferReport } from './reports/BulkOfferReport'
+import { MarketplaceTrades } from './reports/MarketplaceTrades'
+import { BuybackReport } from './reports/BuybackReport'
 import { StockMovements } from './reports/StockMovements'
 import { FarmerSettlements } from './reports/FarmerSettlements'
 import { ExecutiveSummary } from './reports/ExecutiveSummary'
 
-type Report = 'inventory' | 'revenue' | 'movements' | 'farmers' | 'summary' | 'kyc' | 'transactions' | 'notifications' | 'bulk_offers'
+type Report = 'inventory' | 'revenue' | 'movements' | 'farmers' | 'summary' | 'kyc' | 'transactions' | 'notifications' | 'bulk_offers' | 'marketplace' | 'buybacks'
 
 export default function Reports() {
   const [report, setReport] = useState<Report>('inventory')
@@ -33,6 +35,8 @@ export default function Reports() {
         <Tab value="transactions" label="Transaction log" />
         <Tab value="notifications" label="Notifications" />
         <Tab value="bulk_offers" label="Bulk offers" />
+        <Tab value="marketplace" label="Marketplace trades" />
+        <Tab value="buybacks" label="Buy-backs" />
       </Tabs>
       {report === 'inventory' && <Inventory />}
       {report === 'revenue' && <Revenue />}
@@ -43,6 +47,8 @@ export default function Reports() {
       {report === 'transactions' && <TransactionLog />}
       {report === 'notifications' && <NotificationDispatch />}
       {report === 'bulk_offers' && <BulkOfferReport />}
+      {report === 'marketplace' && <MarketplaceTrades />}
+      {report === 'buybacks' && <BuybackReport />}
     </Stack>
   )
 }
