@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 December 2026 — Auditors are read-only
+
+- `run_listing_expiry()` and `run_momo_deposit_expiry()` are admin only, and an auditor viewing staff invites no longer marks lapsed ones expired. Migration `20261224090000_auditor_read_only`, test `58`.
+
 ## 23 December 2026 — Marketplace and buy-back reports, manual buy-back expiry
 
 - **Admin → Reports → Marketplace trades** and **→ Buy-backs**, with totals and CSV, also in the auditor portal. Migration `20261223120000_marketplace_buyback_reports`, test `57`.
