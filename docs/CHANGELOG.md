@@ -1,5 +1,9 @@
 # Changelog
 
+## 28 December 2026 — Two-person advance recovery
+
+- **Admin → Farmer payouts → Advance recovery**: record that an advance was deducted from deliveries, or repaid by mobile money or bank. A different admin approves. Migration `20261228090000_advance_recovery_approval`, test `60`.
+
 ## 27 December 2026 — Close single-person money and stock actions
 
 - `record_consignment_advance`, `record_outright_credit`, `pay_farmer_obligation`, `recover_consignment_advance` and `post_exceptional_loss` can no longer be called by signed-in users. Use the two-person request and approve flows. Recovering an advance has no such flow yet. Migration `20261227120000_close_single_person_money_actions`, test `59`.
