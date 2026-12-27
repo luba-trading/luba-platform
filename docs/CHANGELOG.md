@@ -1,5 +1,11 @@
 # Changelog
 
+## 29 December 2026 — Manual sales, obligation cancellation, withdrawing role requests
+
+- **Admin → Commercial sales → Record a sale** (Luba stock only).
+- Cancelling a farmer obligation now takes two admins (**Admin → Farmer payouts**). Migration `20261229090000_obligation_cancel_approval`, test `61`.
+- **Withdraw** on your own pending role change.
+
 ## 28 December 2026 — Two-person advance recovery
 
 - **Admin → Farmer payouts → Advance recovery**: record that an advance was deducted from deliveries, or repaid by mobile money or bank. A different admin approves. Migration `20261228090000_advance_recovery_approval`, test `60`.

@@ -12,6 +12,7 @@ import RequestDialog from './farmer-payouts/RequestDialog'
 import BuyOutDialog from './farmer-payouts/BuyOutDialog'
 import ActionDialog from './farmer-payouts/ActionDialog'
 import AdvanceRecoveries from './farmer-payouts/AdvanceRecoveries'
+import ObligationCancellations from './farmer-payouts/ObligationCancellations'
 import RecordAdvanceDialog from './farmer-payouts/RecordAdvanceDialog'
 import RequestObligationPaymentDialog from './farmer-payouts/RequestObligationPaymentDialog'
 import DisbursementActionDialog from './farmer-payouts/DisbursementActionDialog'
@@ -396,6 +397,7 @@ export default function FarmerPayouts() {
       </section>
 
       <AdvanceRecoveries />
+      <ObligationCancellations />
 
       {farmerList && (
         <FarmerDirectoryDialog canEditPhone onClose={() => setFarmerList(false)}

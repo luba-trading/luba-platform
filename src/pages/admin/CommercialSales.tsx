@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  Alert, Chip, LinearProgress, Paper, Stack, Table, TableBody, TableCell,
+  Alert, Button, Chip, LinearProgress, Paper, Stack, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Typography,
 } from '@mui/material'
+import ManualSaleDialog from './ManualSaleDialog'
+import { useAuth } from '../../auth/AuthProvider'
 import { supabase } from '../../lib/supabase'
 import { dateTime, formatKg, formatUGX } from '../../lib/format'
 
@@ -34,6 +36,10 @@ export default function CommercialSales() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const isAdmin = useAuth().hasRole('platform_admin')
+  const [recording, setRecording] = useState(false)
+  const [version, setVersion] = useState(0)
+
   useEffect(() => {
     let alive = true
     void (async () => {
@@ -44,7 +50,7 @@ export default function CommercialSales() {
       setLoading(false)
     })()
     return () => { alive = false }
-  }, [])
+  }, [version])
 
   const totalUgx = rows.filter((r) => r.status !== 'cancelled').reduce((n, r) => n + (r.total_ugx ?? 0), 0)
   const totalGrams = rows.filter((r) => r.status !== 'cancelled').reduce((n, r) => n + (r.quantity_grams ?? 0), 0)
@@ -57,6 +63,14 @@ export default function CommercialSales() {
           Commercial sales recorded from fulfilled bulk offers and manual admin entries.
         </Typography>
       </div>
+
+      {isAdmin && (
+        <div><Button variant="contained" onClick={() => setRecording(true)}>Record a sale</Button></div>
+      )}
+      {recording && (
+        <ManualSaleDialog onClose={() => setRecording(false)}
+          onDone={() => { setRecording(false); setVersion((v) => v + 1) }} />
+      )}
 
       {loading && <LinearProgress />}
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}

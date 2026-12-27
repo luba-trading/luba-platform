@@ -84,6 +84,14 @@ export default function RoleRequests() {
     return () => { active = false }
   }, [])
 
+  const withdraw = async (r: RoleChangeRequest) => {
+    const v = await ask('Withdraw this request?', 'Withdraw', [{ name: 'reason', label: 'Reason (optional)' }])
+    if (!v) return
+    const { error: e } = await supabase.rpc('cancel_role_change', { _request_id: r.id, _reason: v.reason || null })
+    await reload()
+    if (e) setError(e.message)
+  }
+
   const pending = requests.filter((r) => r.status === 'pending')
   const decided = requests.filter((r) => r.status !== 'pending').slice(0, 10)
   const pendingInvites = invites.filter((i) => i.status === 'pending')
@@ -142,6 +150,7 @@ export default function RoleRequests() {
                   ) : (
                     <Typography variant="body2" color="warning.main">
                       You asked for this one, so another admin has to decide it.
+                      <Button size="small" sx={{ ml: 1 }} onClick={() => void withdraw(r)}>Withdraw</Button>
                     </Typography>
                   )}
                 </Stack>
