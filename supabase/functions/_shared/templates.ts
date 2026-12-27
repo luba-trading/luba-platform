@@ -140,6 +140,16 @@ const TEMPLATES: Record<string, (p: Payload) => Copy> = {
     sms: `Luba: your offer was accepted. Bought ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Paid ${ugx(p.total_ugx)}. Ref ${p.receipt_ref}.`,
     email: `The seller accepted your offer.\n\nCommodity: ${p.commodity}\nQuantity: ${kg(p.grams)}\nPrice: ${ugx(p.price_per_kg_ugx)} per kg\nValue: ${ugx(p.gross_ugx)}\nLuba's fee: ${ugx(p.fee_ugx)}\nTotal taken from your wallet: ${ugx(p.total_ugx)}\n\nReceipt: ${p.receipt_ref}\n\nThe produce stays at the hub. It is now yours and appears in your holdings.`,
   }),
+  fee_refunded: (p) => ({
+    subject: 'A fee has been refunded to you',
+    sms: `Luba: a fee of ${ugx(p.amount_ugx)} has been refunded to your wallet.`,
+    email: `A fee of ${ugx(p.amount_ugx)} has been refunded to your wallet.`,
+  }),
+  trade_reversed: (p) => ({
+    subject: 'A marketplace trade has been reversed',
+    sms: `Luba: your marketplace trade of ${kg(p.grams)} (ref ${p.receipt_ref}) was reversed. Check your wallet and holdings.`,
+    email: `Your marketplace trade of ${kg(p.grams)} (reference ${p.receipt_ref}) has been reversed.${reason(p.reason) ? `\n\nReason: ${reason(p.reason)}` : ''}\n\nPlease check your wallet and holdings.`,
+  }),
   market_sale_completed: (p) => ({
     subject: `You sold ${kg(p.grams)} of ${p.commodity}`,
     sms: `Luba: sold ${kg(p.grams)} ${p.commodity} at ${ugx(p.price_per_kg_ugx)}/kg. Credited ${ugx(p.net_ugx)}. Ref ${p.receipt_ref}.`,

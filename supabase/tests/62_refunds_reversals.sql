@@ -77,4 +77,6 @@ select public.review_reversal(:'b'::uuid, true);
 select tests.eq((select fee_refunded_ugx from public.list_reversible_transactions() where target_id = :'m'::uuid)::bigint, 100::bigint, 'buy-back fee refunded');
 select tests.act_super();
 select tests.ok(tests.ledger_balanced(), 'ledger still balances');
+select tests.eq((select count(distinct template)::int from public.notification_outbox
+  where idempotency_key like 'reversal:%'), 2, 'refunds and reversals are announced');
 rollback;

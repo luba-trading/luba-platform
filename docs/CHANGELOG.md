@@ -1,5 +1,9 @@
 # Changelog
 
+## 31 December 2026 — Refund and reversal notifications
+
+- The person refunded, or both sides of a reversed trade, are now notified. Migration `20261231090000_reversal_notifications`; redeploy `dispatch-notifications`.
+
 ## 30 December 2026 — Fee refunds and trade reversals
 
 - **Admin → Refunds and reversals**: refund a marketplace or buy-back fee, or reverse a marketplace trade while the buyer still has the produce and the seller's wallet covers the money. A different admin approves. Migration `20261230090000_refunds_reversals`, test `62`.
