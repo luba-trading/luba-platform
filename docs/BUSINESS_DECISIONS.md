@@ -496,6 +496,8 @@ Every refund or reversal must have a recorded reason, appropriate approval, a tr
 
 Original transactions must not be deleted to effect a reversal. The original and reversing entries must remain traceable.
 
+**Built so far (27 December 2026).** Marketplace and buy-back fee refunds, and marketplace trade reversals, each approved by a second admin. Not built: buy-back reversals, storage-fee refunds and refunds of external payments.
+
 ## 10. Physical collection, delivery and logistics
 
 ### 10.1 Investor collection

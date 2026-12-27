@@ -133,6 +133,8 @@ npx --yes supabase@2.114.0 db push
 | `20261215160000_hub_deactivation_controls` | Two-admin hub deactivation, live outstanding-work checks and protections against concurrent new work |
 | `20261215170000_notification_retry_monitoring` | Enforces retry limits on stale claims and adds an admin problems list |
 | `20261215170100_internal_function_grants` | Revokes `anon` and `authenticated` execute on three internal helpers, including `_allocate_commercial_sale` |
+| `20261217120000_contact_enquiries` | Stores messages sent from the public Contact page for admins to answer |
+| `20261217130000_enquiry_staff_alert` | Alerts staff to a new contact enquiry |
 | `20261218090000_consignment_payables_all_hubs` | `list_hub_consignment_payables(_hub_id default null)`: no hub id means all hubs and is admin-only, which the Admin → Farmers screen needs; fixes "could not find the function … without parameters" |
 | `20261218100000_quarantine_decisions` | `list_quarantine_decisions()` — one row per release or rejection of quarantined stock, with grams, reason and who decided; shown under Admin → Quarantine → Recent decisions |
 | `20261218110000_rejected_stock_dispositions` | Outcomes for rejected stock (returned, held pending dispute, disposed, salvage): append-only `rejected_stock_dispositions`, `record_rejected_disposition()`, `list_rejected_stock()`, `list_rejected_dispositions()`; shown under Admin → Quarantine |
@@ -145,6 +147,14 @@ npx --yes supabase@2.114.0 db push
 | `20261219130000_change_own_phone` | `update_my_phone()`: an active investor changes their own phone number; alerts the old number and the email, redirects waiting texts |
 | `20261219140000_stock_loss_releases_cost` | Approving a stock loss of an investor's produce releases its cost basis with the grams, and refuses to write off produce with no recorded cost |
 | `20261218120000_website_only_active_commodities` | `public_site_content()` lists only commodities that are both flagged for the website and active, so switched-off products no longer appear on the landing page |
+| `20261221100000_marketplace_fee_payer` | Luba chooses whether the buyer or the seller pays the marketplace fee |
+| `20261223120000_marketplace_buyback_reports` | Marketplace trade and buy-back reports for admins and auditors |
+| `20261224090000_auditor_read_only` | Closes three ways an auditor could change data |
+| `20261227120000_close_single_person_money_actions` | Money, advance and stock actions that skipped the second approval can no longer be called directly |
+| `20261227130000_advance_recovery_approval` | Two-person recovery of consignment advances |
+| `20261227140000_obligation_cancel_approval` | Cancelling a farmer obligation needs a second admin |
+| `20261227150000_refunds_reversals` | Two-person fee refunds and marketplace trade reversals |
+| `20261227160000_reversal_notifications` | Notifies the people affected by a refund or reversal |
 
 Screens built against the cost-basis and receipts functions: **Portfolio** (held grams, cost paid, value at today's sell price, unrealised and realised P&L, storage charged, and an honest "cost not recorded" state for stock bought before cost basis existed) and **Receipts** (one line per money movement, searchable by reference). A trade's confirmation dialog shows the reference derived from the journal entry it posted. The **Hub** screen shows consignment produce still owed to each farmer, per lot, and lets a manager agree or change the price. **Admin → Farmers** is the payout queue: what is owed to each farmer, buying produce out of consignment, requests waiting for a second admin, payouts to record as sent, and what has already been paid. **My produce** (`/farmer`) is the farmer's own page — deliveries, what is owed, what is on its way, and every payment with the reference to quote; a farmer who is not staff sees this instead of the investor tabs. **Statement** turns a month into a printable document (money, produce, and where things stood at month end); `print.css` strips the navigation and on-screen controls so it prints as a one-page record. **Admin → Users** searches accounts and applies or lifts a status or restrictions (reason required, history shown); an investor whose account is limited sees a notice on every screen that says what is limited but not why. **Admin → Reports** has Inventory, Revenue, Stock movements, Farmer settlements, Executive summary, KYC audit trail, Transaction log, Notifications and Bulk offers, each with a CSV download that neutralises spreadsheet formulas.
 

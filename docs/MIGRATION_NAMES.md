@@ -4,34 +4,16 @@ Filenames are `YYYYMMDDHHMMSS_name.sql`, and the order Supabase applies them is
 filename order — so the timestamp is also the dependency order. A migration may
 only use an object an earlier one created.
 
-## The convention this project actually uses
+## The convention
 
-Timestamps are **Kampala wall-clock time** and step by **one minute per
-migration** within a working session, not by real elapsed seconds:
-
-```
-20261211 0900  withdrawal_account_type
-20261211 0901  prices_and_withdrawals
-20261211 1200  stock_lots
-20261211 1500  hub_screens
-20261211 1800  collections
-...
-20261211 2400  payout_destinations
-20261211 2401  notifications
-```
-
-That is the established pattern, and it is what production has recorded. Keep
-using it: one day's work advances the minute, a new day advances the date.
-
-Take the last migration of the day and add a minute:
+Use the **current Kampala time** when the file is created, never a later date or time:
 
 ```powershell
-Get-Date -Format yyyyMMdd            # 20261211
-# then continue from the last version, one minute per file:
-# 20261211240200, 20261211240300, 20261211240400 ...
+Get-Date -Format yyyyMMddHHmmss
 ```
 
-Never reuse a minute that another migration already occupies.
+The new version must also sort after the last file in `supabase/migrations/`. Older files
+step by a minute or an hour and do not always match the clock; leave them as they are.
 
 ## Renaming an applied migration
 

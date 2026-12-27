@@ -3,7 +3,7 @@
 For whoever takes over the code. Running the platform is covered in [RUNBOOK.md](RUNBOOK.md),
 business rules in [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md), recent changes in [CHANGELOG.md](CHANGELOG.md),
 known gaps in [../ANALYSIS.md](../ANALYSIS.md), and the non-negotiable
-architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026.
+architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026; for later changes read the changelog (latest: 27 December 2026).
 
 ## Where things are
 

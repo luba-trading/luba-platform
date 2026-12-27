@@ -355,7 +355,7 @@
   the tab badge counts open ones. Hidden from investors until `VITE_MOMO_DEPOSITS_ENABLED=true`.
 - [ ] Split payments across wallet and external method.
 - [ ] Partial/failed-payment lifecycle.
-- [ ] Refund/reversal with reason, approval, original-transaction link and audit trail.
+- [~] Refund/reversal with reason, approval, original-transaction link and audit trail (fee refunds and marketplace trades only).
 - [ ] Multi-provider adapter and provider management.
 - [~] Automated reconciliation and exception queue: the callback side and a manual
   unmatched-deposit queue are in place; polling a provider's transaction list and matching
@@ -378,7 +378,7 @@
 
 ### 3.11 Financial governance and permissions
 
-- [~] Maker-checker controls for selected sensitive operations: bank deposits, withdrawals, farmer payouts, role changes, transfer write-offs and bulk offers. Stock adjustments, refunds and financial corrections do not exist yet.
+- [~] Maker-checker controls for selected sensitive operations: bank deposits, withdrawals, farmer payouts, role changes, transfer write-offs and bulk offers. Fee refunds, trade reversals, advance recovery and obligation cancellation also need a second admin. Manual commercial sales do not.
 - [ ] Configurable approval thresholds by transaction type and amount.
 - [x] Maker cannot approve own request across every sensitive operation — enforced in `approve_role_change()`, `review_withdrawal()`, `complete_withdrawal()` and `complete_farmer_payout()`, the disbursement, outright-credit and staff-invite approvals, and, from `20261213100000`, `close_hub_transfer_discrepancy()` (the confirmer differs from the proposer and from whoever dispatched or received the transfer) and `review_bulk_offer()`. Covered by tests in `02`, `16`, `20`, `31` and `33`.
 - [ ] Additional authoriser above thresholds.

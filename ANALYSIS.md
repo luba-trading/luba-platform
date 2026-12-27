@@ -2,6 +2,8 @@
 
 **Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 18 December 2026, against `main` through migration `20261218140000`; later work on branch `feature/momo-deposit-screens` adds `20261219090000` and `20261219100000`
 
+> **Update, 27 December 2026.** The analysis below describes the code as of 18 December and was not redone. Since then: marketplace fee payer choice, marketplace and buy-back reports, read-only auditors, two-person advance recovery, obligation cancellation, fee refunds and trade reversals, and the manual sale screen (see [docs/CHANGELOG.md](docs/CHANGELOG.md)). There are now 102 migrations, 65 SQL test files and 70 Vitest files (854 tests, plus 13 `it.fails`).
+
 ---
 
 ## 1. What the project is

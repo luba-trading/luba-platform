@@ -298,3 +298,18 @@ before it — see §7).
   3. Confirm the project can send email (the sign-in codes already need this).
 
   **Existing staff.** Every staff account created before this change had a password chosen by the admin who approved it, so that admin could sign in as them. Ask each staff member to set their own now (**Password** in the app bar). A staff member who forgets it can use **Forgot password?** on the sign-in page or simply sign in with an emailed code. There is nothing in the app that shows which staff have changed theirs.
+
+## Two-person actions added 27 December 2026
+
+One admin asks and a different admin approves. Nothing posts until approval.
+
+| Action | Where |
+| --- | --- |
+| Recover a consignment advance (deducted from deliveries, mobile money or bank) | Admin → Farmer payouts → Advance recovery |
+| Cancel a farmer obligation with nothing settled | Admin → Farmer payouts → Cancel an obligation |
+| Refund a marketplace or buy-back fee; reverse a marketplace trade | Admin → Overview → Refunds and reversals |
+
+A trade reversal is refused if the seller's wallet cannot cover it, or the buyer no longer
+has the produce. Buy-back reversals and storage-fee refunds do not exist. A manual
+commercial sale (Admin → Commercial sales) still needs only one admin, sells Luba stock
+only, and cannot be undone.

@@ -28,6 +28,7 @@ Staff (`platform_admin`, `hub_manager`, `auditor`) never trade and never hold `i
 
 ## Conventions
 - All schema changes are migrations in `supabase/migrations/`. Never change the database by hand.
+- Name a new migration with the current Kampala time (`docs/MIGRATION_NAMES.md`). Never use a future date, and date changelog entries the same way.
 - Verify against the live database state before writing a migration that depends on existing objects.
 - **Grant explicitly.** Supabase no longer gives `anon` / `authenticated` / `service_role` access to new tables and views in `public`. Every migration that creates one must say who can read or write it (`grant select ... to authenticated`; `anon` gets nothing). The SQL test stub grants nothing by default, so a forgotten grant fails in CI; `supabase/tests/24_data_api_grants.sql` pins the maximum.
 - Deliver changes as git patches (applied with `git apply --ignore-whitespace`), not full replacement files.

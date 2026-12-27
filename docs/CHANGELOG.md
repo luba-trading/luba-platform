@@ -1,26 +1,26 @@
 # Changelog
 
-## 31 December 2026 — Refund and reversal notifications
+## 27 December 2026 — Refund and reversal notifications
 
-- The person refunded, or both sides of a reversed trade, are now notified. Migration `20261231090000_reversal_notifications`; redeploy `dispatch-notifications`.
+- The person refunded, or both sides of a reversed trade, are now notified. Migration `20261227160000_reversal_notifications`; redeploy `dispatch-notifications`.
 
-## 30 December 2026 — Fee refunds and trade reversals
+## 27 December 2026 — Fee refunds and trade reversals
 
-- **Admin → Refunds and reversals**: refund a marketplace or buy-back fee, or reverse a marketplace trade while the buyer still has the produce and the seller's wallet covers the money. A different admin approves. Migration `20261230090000_refunds_reversals`, test `62`.
+- **Admin → Refunds and reversals**: refund a marketplace or buy-back fee, or reverse a marketplace trade while the buyer still has the produce and the seller's wallet covers the money. A different admin approves. Migration `20261227150000_refunds_reversals`, test `62`.
 
-## 29 December 2026 — Manual sales, obligation cancellation, withdrawing role requests
+## 27 December 2026 — Manual sales, obligation cancellation, withdrawing role requests
 
 - **Admin → Commercial sales → Record a sale** (Luba stock only).
 - Cancelling a farmer obligation now takes two admins (**Admin → Farmer payouts**). Migration `20261227140000_obligation_cancel_approval`, test `61`.
 - **Withdraw** on your own pending role change.
 
-## 28 December 2026 — Two-person advance recovery
+## 27 December 2026 — Two-person advance recovery
 
 - **Admin → Farmer payouts → Advance recovery**: record that an advance was deducted from deliveries, or repaid by mobile money or bank. A different admin approves. Migration `20261227130000_advance_recovery_approval`, test `60`.
 
 ## 27 December 2026 — Close single-person money and stock actions
 
-- `record_consignment_advance`, `record_outright_credit`, `pay_farmer_obligation`, `recover_consignment_advance` and `post_exceptional_loss` can no longer be called by signed-in users. Use the two-person request and approve flows. Recovering an advance has no such flow yet. Migration `20261227120000_close_single_person_money_actions`, test `59`.
+- `record_consignment_advance`, `record_outright_credit`, `pay_farmer_obligation`, `recover_consignment_advance` and `post_exceptional_loss` can no longer be called by signed-in users. Use the two-person request and approve flows. Recovering an advance got its own two-person flow later the same day (above). Migration `20261227120000_close_single_person_money_actions`, test `59`.
 
 ## 24 December 2026 — Auditors are read-only
 
