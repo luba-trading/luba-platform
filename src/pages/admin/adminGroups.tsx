@@ -9,6 +9,7 @@ import type { NavGroup } from '../../components/GroupedNav'
 export const adminGroups: NavGroup[] = [
   { key: 'overview', label: 'Overview', icon: <DashboardOutlined />, items: [
     { to: '/admin/overview', label: 'Overview' },
+    { to: '/admin/reversals', label: 'Refunds and reversals' },
   ] },
   { key: 'money', label: 'Money', icon: <PaymentsOutlined />, items: [
     { to: '/admin/deposits', label: 'Deposits' },

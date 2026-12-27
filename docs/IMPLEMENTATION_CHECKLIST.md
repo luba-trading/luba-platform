@@ -158,7 +158,7 @@
 - [ ] Automated bank statement/API confirmation.
 - [ ] Automated reconciliation and unmatched-payment exception queue.
 - [ ] Split payment (wallet plus external provider).
-- [ ] Refund and reversal workflows linked to original transactions.
+- [~] Refund and reversal workflows linked to original transactions (marketplace and buy-back fee refunds; marketplace trade reversal). Buy-back reversals and storage-fee refunds do not exist.
 - [~] Farmer settlement disbursement workflow — recorded against the ledger with a reference and three-person control; **the money is sent by hand** (MoMo/bank), no provider integration. Same gap as investor payouts.
 - [ ] Provider-independent payment adapters and provider administration.
 - [V] Test webhook authentication, idempotency, duplicate callbacks, outages and reconciliation in provider sandbox.
