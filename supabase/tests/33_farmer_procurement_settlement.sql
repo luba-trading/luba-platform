@@ -14,7 +14,7 @@ select id as hub from public.hubs where code = 'KLA' \gset
 insert into public.commodities (code, name, is_active) values ('MAIZE', 'Maize', true);
 select id as maize from public.commodities where code = 'MAIZE' \gset
 
-select tests.act_as(2);
+select tests.act_inside(2);
 select public.register_farmer(gen_random_uuid(), :'hub'::uuid, 'Farmer A', '0772000001', 'V', 'D') as farmer \gset
 
 -- Outright delivery (100 kg accepted @ 1000 UGX/kg => 100,000 UGX owed).
@@ -49,7 +49,7 @@ select tests.ok(
 );
 
 -- Consignment advance (20,000 UGX).
-select tests.act_as(1);
+select tests.act_inside(1);
 select (public.record_consignment_advance(
   :'farmer'::uuid, :'hub'::uuid, 20000, null, null, 'mobile_money', 'MTN', '0772000001', null, null, 'ADV-1', 'advance before sale'
 )).id as adv_id \gset
@@ -66,7 +66,7 @@ select tests.eq(
 );
 
 -- Admin pays part of outright credit.
-select tests.act_as(1);
+select tests.act_inside(1);
 select public.pay_farmer_obligation(:'credit_id'::uuid, 50000, 'mobile_money', 'MTN', '0772000001', null, null, 'PAY-1', 'partial payment');
 
 select tests.eq((select amount_settled_ugx::bigint from public.farmer_obligations where id = :'credit_id'::uuid), 50000::bigint, 'partial payment recorded');
@@ -94,7 +94,7 @@ select public.recover_consignment_advance(:'adv_id'::uuid, null, 'recovered from
 select tests.eq((select status::text from public.farmer_obligations where id = :'adv_id'::uuid), 'settled', 'advance recovered');
 
 -- Access control.
-select tests.act_as(3);
+select tests.act_inside(3);
 select tests.raises(
   format($$select public.record_outright_credit(%L::uuid, null, null, null)$$, :'lot_id'),
   '%manage%',

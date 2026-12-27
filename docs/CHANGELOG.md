@@ -1,5 +1,9 @@
 # Changelog
 
+## 27 December 2026 — Close single-person money and stock actions
+
+- `record_consignment_advance`, `record_outright_credit`, `pay_farmer_obligation`, `recover_consignment_advance` and `post_exceptional_loss` can no longer be called by signed-in users. Use the two-person request and approve flows. Recovering an advance has no such flow yet. Migration `20261227120000_close_single_person_money_actions`, test `59`.
+
 ## 24 December 2026 — Auditors are read-only
 
 - `run_listing_expiry()` and `run_momo_deposit_expiry()` are admin only, and an auditor viewing staff invites no longer marks lapsed ones expired. Migration `20261224090000_auditor_read_only`, test `58`.

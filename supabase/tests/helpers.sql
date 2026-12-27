@@ -47,6 +47,16 @@ begin
 end;
 $$;
 
+-- Signed in as person _n but with the owner's rights: how an approval function
+-- calls an action that users cannot call directly.
+create or replace function tests.act_inside(_n int) returns void language plpgsql as
+$$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', tests.uid(_n)::text, true);
+end;
+$$;
+
 create or replace function tests.act_super() returns void language plpgsql as
 $$
 begin

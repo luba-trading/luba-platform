@@ -165,23 +165,9 @@ alone.
 - **Normal loss** is posted automatically, daily, pro rata across every owner
   of the physical lot (Luba, farmer consignment and investors alike).
 - **Exceptional loss** (theft, fire, water, unexplained shortage) is never
-  automatic. An admin posts it with a reason:
-
-  ```sql
-  select public.post_exceptional_loss('<lot id>', 'investor', '<investor id>', 25000,
-    'Water damage, section B — investigated, Luba bears the loss');
-  ```
-
-  It writes a `storage_loss` movement with an `EXCEPTIONAL:` note, so the two
-  kinds of loss stay distinguishable in the ledger. Letting the normal rate
-  absorb an exceptional loss would hide a real event inside a 0.1% rounding.
-
-- Loss is **idempotent per hub, commodity and day**. `storage_loss_postings`
-  is the record of which days exist; re-running a day returns 0.
-- **Never correct a loss by deleting it.** `lot_movements` is append-only. To
-  undo a posted loss, post a reversing adjustment through
-  `post_exceptional_loss` (negative is not allowed, so use the admin
-  adjustment path once it exists) and record why in the audit log.
+  automatic. A hub manager or admin requests it with a reason, and a different
+  admin approves it (stock loss requests).
+- **Never correct a loss by deleting it.** `lot_movements` is append-only.
 - Each lot keeps at least 1 kg per owner, so a loss run can never zero a lot
   out from rounding.
 - Manual backfill after downtime:

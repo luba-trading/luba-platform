@@ -148,9 +148,9 @@ select public.request_collection(gen_random_uuid(), :'hub'::uuid, :'maize'::uuid
 select tests.act_as(4);
 select public.review_collection(:'c1'::uuid, true, 'ok');
 -- The hub manager never sees the code (RLS): the investor reads it out to them.
-select tests.act_as(1);
+select tests.act_inside(1);
 select collection_code as code from public.collection_requests where id = :'c1'::uuid \gset
-select tests.act_as(5);
+select tests.act_inside(5);
 select public.release_collection(:'c1'::uuid, :'code') as released \gset
 select tests.eq(:'released'::text, 'released'::text, 'the collection is released');
 select tests.act_super();
@@ -158,7 +158,7 @@ select tests.ok(
   (select coalesce(sum(cost_ugx), 0) from public.lot_cost_movements
    where investor_id = tests.uid(1) and movement_type = 'collection') > 0,
   'collected produce has its cost released too');
-select tests.act_as(1);
+select tests.act_inside(1);
 select tests.eq(
   (select sum(grams_remaining)::bigint from public.lot_cost_balances where investor_id = tests.uid(1)),
   (select held_grams from public.get_investor_portfolio() where commodity_id = :'maize'::uuid),
@@ -176,12 +176,12 @@ select tests.raises(
 -- ---------------------------------------------------------------------
 -- 6. Exceptional loss needs an admin and a reason
 -- ---------------------------------------------------------------------
-select tests.act_as(5);
+select tests.act_inside(5);
 select tests.raises(
   format($$select public.post_exceptional_loss((select lot_id from public.lot_costs where investor_id = %L::uuid order by id limit 1), 'investor', %L::uuid, 1000, 'fire')$$,
          tests.uid(1), tests.uid(1)),
   '%Only platform admins can post an exceptional loss%', 'a hub manager cannot post an exceptional loss');
-select tests.act_as(4);
+select tests.act_inside(4);
 select tests.raises(
   format($$select public.post_exceptional_loss((select lot_id from public.lot_costs where investor_id = %L::uuid order by id limit 1), 'investor', %L::uuid, 1000, '  ')$$,
          tests.uid(1), tests.uid(1)),
