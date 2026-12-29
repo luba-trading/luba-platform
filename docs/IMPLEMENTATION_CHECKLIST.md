@@ -2,7 +2,7 @@
 
 **Repository:** `luba-trading/luba-platform`  
 **Branch reviewed:** `main`  
-**Revised:** 15 December 2026 against `196e46e`. Procurement, stocktaking, quality, pricing, bulk-offer and testing lines were re-checked against migrations and screen calls. Other lines keep their 13 December review; external providers, UAT and production stay unverified.  
+**Revised:** 29 December 2026 against `88c20b5`: lines contradicted by later work were corrected. This was not a line-by-line re-verification; external providers, UAT and production stay unverified.  
 **Review baseline:** 13 December 2026  
 **Sources:** `Luba Modern Market(1).docx` (April 2026 proposal), `docs/BUSINESS_DECISIONS.md`, repository source, Supabase migrations, SQL tests, README and CI workflow.
 
@@ -27,7 +27,7 @@
 | Portfolio | [~] Holdings/current valuation foundations exist; full portfolio specification remains |
 | Hub and stock operations | [~] Delivery, lots, quarantine, collections, transfers, stocktakes and quality inspections exist; grading and batch genealogy remain |
 | Pricing | [~] Price windows, history, override and pricing rules exist; rules are not applied to investor trades |
-| Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist, including a price alert to every active investor; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen, no live delivery is verified and investors cannot opt out |
+| Notifications | [~] Outbox, templates, dispatcher and pg_cron scheduling exist, including a price alert to every active investor; email is wired (Resend or webhook) and SMS goes through a generic webhook; no SMS aggregator is chosen and no live delivery is verified; investors can opt out of price alerts |
 | Reports and analytics | [~] Nine report tabs with CSV, an overview, an auditor portal and a printable statement; PDF and investor-level reports remain |
 | Marketplace and buy-back | [~] Wallet-funded buy-back and investor marketplace are built and tested; expiry is scheduled (`20261215130300`); Mobile Money and bank funding wait on the provider decision |
 | Referrals and bulk buyers | [~] Referral earnings are calculated only; bulk offers can be negotiated and fulfilled from stock, with no money movement |
@@ -117,7 +117,7 @@
 - [x] Inter-warehouse transfer request, approval, dispatch, transit and receipt (`20261212203000_hub_transfers`, 35 checks; Admin → Transfers and the Hub screen). Luba-owned stock only for now: investor cost basis and farmer payables do not follow a lot to another hub.
 - [~] Partial receipt and closing a shortfall are built, and writing off stock that never arrived takes a proposal by one admin and a confirmation by a different one (`20261213100000`). A structured investigation (evidence, assignment, outcome) is not.
 - [~] Quality inspections and recorded loss exist (`20261213193000`); grading templates, photos, reinspection and disputes do not.
-- [ ] Damaged-stock state and disposition workflow.
+- [~] Outcomes for rejected stock are recorded (`20261218110000`); there is no separate damaged-stock state.
 - [ ] Configurable normal and exceptional storage losses.
 - [~] Stocktake count, submit and approval per hub (`20261213190000`, `210000`); approval is refused if stock arrived after the snapshot (`20261215130200`, test `37`); nothing schedules them.
 - [x] Stocktake variances need a reason and approval by a different admin from the submitter (test `37`).
@@ -156,7 +156,7 @@
 - [ ] Airtel Money integration.
 - [ ] Production MTN MoMo/aggregator integration and verified callbacks.
 - [ ] Automated bank statement/API confirmation.
-- [ ] Automated reconciliation and unmatched-payment exception queue.
+- [~] Callback matching and a manual unmatched-payment queue exist (§3.9); no provider calls them and there is no settlement-file reconciliation.
 - [ ] Split payment (wallet plus external provider).
 - [~] Refund and reversal workflows linked to original transactions (marketplace and buy-back fee refunds; marketplace trade reversal). Buy-back reversals and storage-fee refunds do not exist.
 - [~] Farmer settlement disbursement workflow — recorded against the ledger with a reference and three-person control; **the money is sent by hand** (MoMo/bank), no provider integration. Same gap as investor payouts.
@@ -255,7 +255,7 @@
 - [ ] Inspection photos/evidence and farmer acknowledgement.
 - [ ] Reinspection by authorised independent person.
 - [ ] Preserved inspection history, dispute outcome and final accepted/payable quantity.
-- [ ] Rejected produce disposition (return, hold or disposal).
+- [x] Rejected produce disposition: returned, held pending dispute, disposed of or sold as salvage (`20261218110000`, test `45`). No money is posted.
 
 ### 3.4 Warehousing, stock ownership and traceability
 
@@ -287,9 +287,9 @@
 - [ ] Negotiated prices scoped to customer, commodity, quantity, agreement and validity.
 - [ ] Margin calculations and higher approval below margin thresholds.
 - [ ] Historical price and profitability analytics.
-- [ ] Configurable revenue streams: farmer consignment commission, marketplace fees, investor trade fees, storage/handling and delivery/logistics.
-- [ ] Fee payer configurable as seller, buyer or both.
-- [ ] Historical snapshot of fee method/rate/terms on each transaction.
+- [~] Configurable revenue streams: trade, marketplace, buy-back and storage fees are settings; consignment commission is applied per adjustment or buy-out; delivery charges do not exist.
+- [~] Fee payer configurable as seller or buyer for the marketplace (`20261221100000`); "both" is not built.
+- [~] Each marketplace offer keeps the fee and payer it was made under; other transaction types need verification.
 
 ### 3.7 Investor portfolios
 
@@ -326,7 +326,7 @@
 - [x] Investor-to-investor listing and asking price. (`create_listing()`; the seller
       sets the price, and the listing is visible to every signed-in investor.)
 - [x] Buyer acceptance/counteroffer; seller accept/reject. (`make_listing_offer()`
-      at the asking price or below, `reject_listing_offer()`, `withdraw_listing_offer()`; the last has no screen, so a buyer cannot withdraw an offer on their own.)
+      at the asking price or below, `reject_listing_offer()`, `withdraw_listing_offer()`; a buyer can withdraw an offer from the Marketplace screen.)
 - [x] Accepted offer locks price/quantity without changing general published price.
       (The price lives on the offer; `commodity_prices` is untouched — the marketplace
       screen shows the published price beside it so the two are never confused.)
@@ -386,7 +386,7 @@
 - [x] Staff do not trade (`docs/BUSINESS_DECISIONS.md` §11.3): a role-separation rule in the database.
 - [x] Permission administration and assignment workflow — Admin → Roles; every grant or revocation is requested by one admin and approved by another (`20261211241900`). Clients have no write access to `user_roles`.
 - [ ] Full audit coverage for sensitive financial/stock operations.
-- [ ] Independent stock adjustment and financial correction approvals.
+- [~] Stock losses, stocktakes, settlement adjustments, fee refunds and trade reversals need a second admin; manual commercial sales and rejected-stock outcomes do not.
 
 ### 3.12 Investor verification and account controls
 
@@ -463,6 +463,7 @@ Before marking a requirement **Implemented — verified**, attach appropriate ev
 - The price-window checker queues alerts; an authorised person still publishes prices.
 - Tests, run on 15 December 2026: SQL 37 files and 855 checks against all 70 migrations; Vitest 24 files and 208 tests; lint clean; build succeeds.
 - `fulfil_bulk_offer()` requires an accepted offer from `20261215120000`; before that it could be called on any open offer and failed on accepted ones. Covered by `35_bulk_fulfil_requires_acceptance`.
+- Tests, run on 29 December 2026 at `88c20b5`: SQL 66 files and 1,374 checks against all 103 migrations; Vitest 70 files and 856 tests plus 11 expected failures; lint clean; build succeeds. The older test figures and notes here are history.
 - Verify README migration references against actual migration filenames when updating documentation.
 - Time is Kampala time. The database runs in UTC, so any date derived for a person — references, "expired on", collection slots, statements — is converted with `at time zone 'Africa/Kampala'`; plain `::date` names the wrong day for anything after 21:00 EAT. On screen, dates and times go through `dateOnly`, `dateTime` and `timeOnly` in `src/lib/format.ts`, which pin the zone, so a handset set elsewhere cannot show a different day from another handset.
 - Several statuses in this checklist were stale in its first revision (cost basis, realised/unrealised P&L, storage loss and charges were marked not started although migrations `20261211240400`–`20261211241100` delivered them). Check the migration list before marking an item open; a tracker that under-reports what exists hides the real gaps.

@@ -3,7 +3,7 @@
 For whoever takes over the code. Running the platform is covered in [RUNBOOK.md](RUNBOOK.md),
 business rules in [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md), recent changes in [CHANGELOG.md](CHANGELOG.md),
 known gaps in [../ANALYSIS.md](../ANALYSIS.md), and the non-negotiable
-architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026; for later changes read the changelog (latest: 27 December 2026).
+architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026; for later changes read the changelog (latest: 27 December 2026). Test gaps below checked 29 December 2026.
 
 ## Where things are
 
@@ -25,8 +25,7 @@ architecture rules in [../CLAUDE.md](../CLAUDE.md). Written 15 December 2026; fo
 - Admin, hub and auditor screens load on demand. Add new staff screens to `App.tsx` with `lazy()`;
   the route helpers wrap them in `LazyPage`, which offers a reload if the download fails.
 - Use `usePrompt()` to ask for a value or a confirmation. Do not use `window.prompt`: dismissing it
-  has previously let the action go ahead. The two write-off prompts in `TransferWriteOff.tsx`
-  still use it and do handle dismissal.
+  has previously let the action go ahead.
 - Separation of duties is enforced in the database. The screen also disables Approve for the
   requester on withdrawals, farmer payouts, disbursements and outright credit.
 - An Edge Function's error text is in the response (`error.context`), not in `data`.
@@ -59,21 +58,25 @@ No component test imports these screen files directly (some may be exercised thr
 - `Dashboard.tsx`
 - `FarmerAccount.tsx`
 - `Market.tsx`
+- `NewPasswordForm.tsx`
+- `NotFound.tsx`
 - `Portfolio.tsx`
 - `PriceBoard.tsx`
 - `Referrals.tsx`
 - `SignIn.tsx`
 - `Statement.tsx`
+- `admin/AuditTrailPage.tsx`
 - `admin/BulkOffers.tsx`
 - `admin/Collections.tsx`
 - `admin/CommercialSales.tsx`
+- `admin/ManualSaleDialog.tsx`
 - `admin/Overview.tsx`
 - `admin/Prices.tsx`
 - `admin/PricingRules.tsx`
 - `admin/ProofDialog.tsx`
 - `admin/Quarantine.tsx`
 - `admin/Referrals.tsx`
-- `admin/RoleRequests.tsx`
+- `admin/Reversals.tsx`
 - `admin/Transfers.tsx`
 - `admin/Users.tsx`
 - `admin/Website.tsx`
@@ -94,7 +97,5 @@ screen tests. No SMS, email or payment provider is exercised.
 - Negotiating an offer that is already accepted fails on a database constraint; decide whether that should be allowed.
 - Component tests for the screens above, money and permissions first.
 - Admin buy-back quote form (`admin/Buyback.tsx`): it never checks the “Pay within, days” field, so an empty or zero value is sent to `quote_buyback`; and it computes a reason for every refusal but shows only a red field, so the admin is not told why Send is off. Both are pinned by `it.fails` tests in `Buyback.test.tsx`; turn them into ordinary tests when fixed.
-- Investor bulk offer form (`BulkOffers.tsx`): `submit` makes a new request id on every call, so a retry after a lost reply is recorded as a second offer. The other money dialogs keep one id per form. Pinned by an `it.fails` test in `BulkOffers.test.tsx`; turn it into an ordinary test when fixed.
-- A dialog for the write-off prompts, for consistency.
+- Farmer advance and obligation payment dialogs accept a fraction of a shilling. Pinned by `it.fails` tests in `RecordAdvanceDialog.test.tsx` and `RequestObligationPaymentDialog.test.tsx`.
 - Marketplace: no live two-account trade has been run; the SQL and screen tests are the only evidence it works end to end. `docs/LIVE_TRADE_CHECKLIST.md` is the script for running one.
-- `claim_notifications` re-claims a row stuck in `sending` without checking the attempt limit.

@@ -1,7 +1,7 @@
 # Luba Platform – Working Business Model Decisions
 
 **Document status:** Working draft – decisions captured to date  
-**Last updated:** 13 December 2026  
+**Last updated:** 29 December 2026 (implementation notes only; no decision changed)  
 **Purpose:** Record the business-model decisions agreed so far. This is a living reference, not a final product specification. Items not yet discussed or agreed remain open.
 
 ---
@@ -544,7 +544,7 @@ Approval thresholds should be configurable by transaction type and amount. The p
 
 These controls apply particularly to withdrawals, refunds, payment reversals, stock adjustments, financial corrections and other sensitive operations.
 
-**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, stock losses (the requester cannot approve), stocktake approval, bulk offer decisions (an admin cannot decide their own), the buyer's agreement to negotiated bulk-offer terms, staff account invites, farmer advances and obligation payments, and outright credit. Refunds, payment reversals and financial corrections are not built. Stock variances are handled through stocktake approval. The thresholds are settings with no settings screen (`update_platform_settings()` is called only by the referral bonus screen), so changing them today needs a direct call to that function.
+**Built so far.** A second person is required for: reviewing a bank deposit (an admin cannot review their own), withdrawals (a second admin above `withdrawal_second_approval_ugx`, default UGX 1,000,000, and the approver cannot record the payout), farmer payouts, role grants and revocations, writing off stock that never arrived in a hub transfer, stock losses (the requester cannot approve), stocktake approval, bulk offer decisions (an admin cannot decide their own), the buyer's agreement to negotiated bulk-offer terms, staff account invites, farmer advances and obligation payments, and outright credit. Since 27 December 2026 also: advance recovery, obligation cancellation, settlement adjustments, fee refunds and marketplace trade reversals. Still one admin: buy-back price quotes, consignment buy-outs, manual commercial sales, assigning unmatched deposits and platform settings. Buy-back reversals and storage-fee refunds are not built. The thresholds are edited under Admin → Platform → Settings.
 
 ### 11.2 Role-based operational permissions
 
@@ -627,8 +627,8 @@ These matters have not yet been decided or fully specified:
 11. **Referral programme:** Whether to launch it, the bonus per activated referral, who pays it and when, and whether a referred investor must trade, not only pass KYC, before the agent earns. The code calculates a figure and pays nothing (section 13).
 12. **Bulk buyer offers:** What an accepted offer should lead to: a stock reservation, a negotiated sale with a margin check, or only a record (section 6.2).
 13. **Price alerts and the public price board:** Message volume and who pays for SMS (a message per commodity to every investor today, which each investor can now switch off), and whether showing buy and sell prices to visitors who are not signed in is intended (section 6.1).
-14. **Scheduled expiry:** Confirmation that buy-back and marketplace expiry should run automatically on a schedule, and how often (sections 8.3 and 8.5). The rule is agreed; the schedule is not built.
-15. **Settings:** Who may change fees, limits, thresholds and the price-window length, and through which screen. Today they change only by a direct database call.
+14. **Scheduled expiry:** Buy-back and marketplace expiry run every five minutes (`20261215130300`). Still open: confirmation that this is what the business wants (sections 8.3 and 8.5).
+15. **Settings:** Any platform admin can change fees, limits and switches under Admin → Platform → Settings, with a reason. Still open: whether that should be limited to particular people or need a second approval.
 16. **Contact enquiries:** The public Contact page stores what visitors write (name, email, phone, message). Not yet decided: who is responsible for answering and how quickly (the page promises no time), how long personal details are kept and how a person asks for theirs to be erased (the table cannot be deleted from and the audit log holds a copy), whether auditors should see enquiries (today only platform admins do), who should be emailed when one arrives (every active platform admin today, capped at 20 alerts an hour), and whether replies to a phone number should go by SMS once an aggregator is chosen. The form is open to signed-out visitors by design, with rate limits (runbook section 7).
 
 ## 15. Guiding principles

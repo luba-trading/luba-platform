@@ -3,7 +3,7 @@
 ## 27 December 2026 — Two-person adjustments and safe retries
 
 - Settlement adjustments are requested by one admin and approved by another (**Admin → Farmer payouts**).
-- A retried manual sale, farmer payout request or bulk offer is recorded once. Test `63`.
+- A retried manual sale, farmer payout request or bulk offer is recorded once. Migration `20261227215616_adjustment_approval_and_sale_retry`, test `63`.
 
 ## 27 December 2026 — Refund and reversal notifications
 

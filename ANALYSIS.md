@@ -2,7 +2,7 @@
 
 **Repo:** `github.com/luba-trading/luba-platform` · **Refreshed:** 18 December 2026, against `main` through migration `20261218140000`; later work on branch `feature/momo-deposit-screens` adds `20261219090000` and `20261219100000`
 
-> **Update, 27 December 2026.** The analysis below describes the code as of 18 December and was not redone. Since then: marketplace fee payer choice, marketplace and buy-back reports, read-only auditors, two-person advance recovery, obligation cancellation, fee refunds and trade reversals, and the manual sale screen (see [docs/CHANGELOG.md](docs/CHANGELOG.md)). There are now 102 migrations, 65 SQL test files and 70 Vitest files (854 tests, plus 13 `it.fails`).
+> **Update, 29 December 2026.** Counts, the migration table, gaps 10, 12 and 15 and the test results were rechecked against `88c20b5`. The rest describes the code as of 18 December; for later features see [docs/CHANGELOG.md](docs/CHANGELOG.md). There are 103 migrations, 66 SQL test files (1,374 checks) and 70 Vitest files (856 tests, plus 11 `it.fails`).
 
 > **Open items from the 27 December 2026 review.** Notification dispatch is not scheduled (two Vault secrets missing; 75 messages queued, clear stale ones first). Still one admin only: buy-back price quotes, consignment buy-outs, manual sales, assigning unmatched deposits and platform settings. No daily backups on the Free plan. No second-factor sign-in, leaked-password protection off, no security headers in `vercel.json`. Public repository. Fixed since: two-person settlement adjustments and safe retries.
 
@@ -28,7 +28,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 |---|---|
 | Frontend | React 19 + TypeScript 6, Vite 8, MUI 9, React Router 7 |
 | Backend | Supabase: Postgres, RLS, `SECURITY DEFINER` RPCs, Storage, pg_cron, Edge Functions (`dispatch-notifications`, `check-price-windows`, `provision-staff-account`) |
-| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (53 files, 666 tests, plus 13 `it.fails` tests that pin known screen gaps, such as dialogs that make a new request id on every retry; some are described in `docs/HANDOVER.md`, all are marked in the test files) and the SQL suite (51 files, 1,113 checks). A scheduled `keep-alive` workflow pings the Free-plan Supabase project twice a day. A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
+| Build and CI | `tsc -b` + `vite build`; CI runs lint, Vitest (70 files, 856 tests, plus 11 `it.fails` tests that pin known screen gaps, such as dialogs that make a new request id on every retry; some are described in `docs/HANDOVER.md`, all are marked in the test files) and the SQL suite (66 files, 1,374 checks). A scheduled `keep-alive` workflow pings the Free-plan Supabase project twice a day. A manual `Deploy` workflow applies migrations after a typed confirmation; it does not deploy Edge Functions |
 
 ## 3. Architecture principles (from `CLAUDE.md`, consistently upheld)
 
@@ -39,7 +39,7 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 - **Short-lived quotes:** trade prices lock for a countdown window; expired quotes are swept on the next quote request.
 - **Full audit:** `audit_log` records who did what, and admins and auditors can read it (Audit trail screen, 19 December 2026; auditors do not see the history of enquiries); ledger/trade/price-history/audit tables have append-only triggers blocking `UPDATE`/`DELETE`.
 
-## 4. Database layer (88 migrations)
+## 4. Database layer (103 migrations)
 
 | Migration | Purpose |
 |---|---|
@@ -137,6 +137,15 @@ Luba is a commodity trading platform for real agricultural commodities in Uganda
 | `20261219120000_audit_trail_viewer` | Indexes on `audit_log` by person and record, `list_audited_tables()`, and an `audit_log` read policy that keeps enquiry history from auditors |
 | `20261219130000_change_own_phone` | `update_my_phone()`: an active investor changes their own phone number; alerts the old number and the email, redirects waiting texts |
 | `20261219140000_stock_loss_releases_cost` | Approving a stock loss of an investor's produce releases its cost basis with the grams, and refuses to write off produce with no recorded cost |
+| `20261221100000_marketplace_fee_payer` | Luba chooses whether the buyer or the seller pays the marketplace fee |
+| `20261223120000_marketplace_buyback_reports` | Marketplace trade and buy-back reports for admins and auditors |
+| `20261224090000_auditor_read_only` | Closes three ways an auditor could change data |
+| `20261227120000_close_single_person_money_actions` | Money, advance and stock actions that skipped the second approval can no longer be called directly |
+| `20261227130000_advance_recovery_approval` | Two-person recovery of consignment advances |
+| `20261227140000_obligation_cancel_approval` | Cancelling a farmer obligation needs a second admin |
+| `20261227150000_refunds_reversals` | Two-person fee refunds and marketplace trade reversals |
+| `20261227160000_reversal_notifications` | Notifies the people affected by a refund or reversal |
+| `20261227215616_adjustment_approval_and_sale_retry` | Settlement adjustments need a second admin; retried manual sales, farmer payout requests and bulk offers are recorded once |
 
 ### Key flows (server-side)
 
@@ -209,12 +218,12 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 7. **Staging, UAT and security review are not evidenced.**
 8. **`.env.example` contains the real project URL**, so RLS is the only barrier.
 9. **No explicit rate limiting** for sign-in, quotes or referral claims. Contact enquiries are limited inside their function; the per-source limit trusts `x-forwarded-for`, which a caller can forge, and the hourly total can be used up to turn real visitors away.
-10. **The first download is now 973 kB (282 kB gzip)** after splitting out staff screens. Investor screens and MUI are in the entry chunk; most users are on phones.
+10. **The first download is now 1,005 kB (290 kB gzip)** after splitting out staff screens. Investor screens and MUI are in the entry chunk; most users are on phones.
 11. ~~Settings have no screen~~ Fixed 19 December 2026: Admin → Platform → Settings edits fees, limits, the on/off switches and the storage and cost settings, with a review step and a required reason. The referral bonus stays on its own screen.
-12. **Functions with no screen:** the expiry runners, `cancel_role_change`, `post_exceptional_loss`, `record_manual_commercial_sale`, `cancel_farmer_obligation` and `recover_consignment_advance`.
+12. **Functions with no screen:** `run_listing_expiry` and `run_momo_deposit_expiry`. The older single-person advance, obligation and exceptional-loss functions were replaced by two-person flows on 27 December 2026.
 13. **Referral earnings are a calculation only.**
 14. ~~A notification stuck in `sending` is re-claimed every 10 minutes without checking the attempt limit.~~ Closed 15 December 2026 (`20261215170000`, test `40`); a stale claim now counts against the limit and its delivery outcome is treated as unknown.
-15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists the 27 screen files with no direct test, including `admin/Quarantine.tsx`, which gained most of its logic on 18 December.
+15. **Frontend coverage is partial.** `docs/HANDOVER.md` lists the 31 screen files with no direct test, including `admin/Quarantine.tsx`, which gained most of its logic on 18 December.
 16. **Edge Function bearer check is not constant-time.** `check-price-windows` and `dispatch-notifications` compare the service-role key with `!==`. Low risk, easy to harden. `provision-staff-account` allows any origin in CORS, which is acceptable because it requires an admin's token.
 17. **Free-plan pausing.** Supabase pauses a Free project with too little activity over a week. `.github/workflows/keep-alive.yml` calls `public_price_board()` twice a day (runbook, section 3a). That lowers the risk but is not a guarantee; the Pro plan is never paused and adds daily backups.
 18. **No local Supabase stack.** There is no `supabase/config.toml`, so Edge Functions are tested with fakes and the SQL with pgserver, never together against a real Supabase.
@@ -262,7 +271,7 @@ Staff see only the screens for their work, and `NotForStaff` sends them away fro
 
 **Reading:** the money and stock core of the proposal is built, along with most of the growth and procurement layers. What remains is provider integration and go-live evidence, a few missing schedules and screens, and business decisions the code has got ahead of.
 
-**Tests (run 18 December 2026):** lint clean; `npm audit` 0 vulnerabilities; Vitest 53 files, 666 tests plus 13 expected failures, including Edge Functions; SQL 51 files, 1,113 checks against all 88 migrations; `npm run build` succeeds with placeholder variables (main chunk 973 kB, 282 kB gzip).
+**Tests (run 29 December 2026):** lint clean; `npm audit` 0 vulnerabilities; Vitest 70 files, 856 tests plus 11 expected failures, including Edge Functions; SQL 66 files, 1,374 checks against all 103 migrations; `npm run build` succeeds with placeholder variables (main chunk 1,005 kB, 290 kB gzip).
 
 ## 9. Summary verdict
 
