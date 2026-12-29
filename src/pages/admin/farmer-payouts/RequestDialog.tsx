@@ -14,6 +14,8 @@ export default function RequestDialog({ farmer: f, onClose, onDone }: { farmer: 
   const [accountName, setAccountName] = useState(f.farmer_name)
   const [accountNumber, setAccountNumber] = useState('')
   const [note, setNote] = useState('')
+  // One id per form, so a retry after a lost reply is recognised as the same request.
+  const [requestId] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,7 +31,7 @@ export default function RequestDialog({ farmer: f, onClose, onDone }: { farmer: 
     setBusy(true)
     setError(null)
     const { error: e } = await supabase.rpc('request_farmer_payout', {
-      _client_request_id: crypto.randomUUID(),
+      _client_request_id: requestId,
       _farmer_id: f.farmer_id,
       _amount_ugx: value,
       _method: method,

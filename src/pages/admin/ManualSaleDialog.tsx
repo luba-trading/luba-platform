@@ -9,6 +9,7 @@ export default function ManualSaleDialog({ onClose, onDone }: { onClose: () => v
   const [hubs, setHubs] = useState<Option[]>([])
   const [commodities, setCommodities] = useState<Option[]>([])
   const [f, setF] = useState({ hub: '', commodity: '', buyer: '', contact: '', kg: '', price: '', reference: '', notes: '' })
+  const [requestId] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +33,8 @@ export default function ManualSaleDialog({ onClose, onDone }: { onClose: () => v
 
   const save = async () => {
     setBusy(true); setError(null)
-    const { error: e } = await supabase.rpc('record_manual_commercial_sale', {
+    const { error: e } = await supabase.rpc('submit_manual_commercial_sale', {
+      _client_request_id: requestId,
       _hub_id: f.hub, _commodity_id: f.commodity, _buyer_name: f.buyer.trim(), _buyer_contact: f.contact || null,
       _quantity_kg: Number(f.kg), _price_per_kg_ugx: Math.round(Number(f.price)),
       _payment_reference: f.reference || null, _notes: f.notes || null,

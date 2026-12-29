@@ -64,6 +64,8 @@ export default function BulkOffers() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  // Kept until an offer is accepted by the server, so a retry cannot record it twice.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ commodity_id: '', hub_id: '', quantity_kg: '', price: '', notes: '' })
   const [active, setActive] = useState<Offer | null>(null)
@@ -105,7 +107,7 @@ export default function BulkOffers() {
     const grams = Math.round(Number(form.quantity_kg) * 1000)
     const price = Math.round(Number(form.price))
     const { error } = await supabase.rpc('submit_bulk_offer', {
-      _client_request_id: crypto.randomUUID(),
+      _client_request_id: requestId,
       _commodity_id: form.commodity_id,
       _hub_id: form.hub_id || null,
       _quantity_grams: grams,
@@ -114,6 +116,7 @@ export default function BulkOffers() {
     })
     setBusy(false)
     if (error) { setError(error.message); return }
+    setRequestId(crypto.randomUUID())
     setOpen(false)
     setForm({ commodity_id: '', hub_id: '', quantity_kg: '', price: '', notes: '' })
     void load()

@@ -306,6 +306,7 @@ One admin asks and a different admin approves. Nothing posts until approval.
 | Action | Where |
 | --- | --- |
 | Recover a consignment advance (deducted from deliveries, mobile money or bank) | Admin → Farmer payouts → Advance recovery |
+| Settlement adjustment (deduction or credit) | Admin → Farmer payouts → Adjustments awaiting approval |
 | Cancel a farmer obligation with nothing settled | Admin → Farmer payouts → Cancel an obligation |
 | Refund a marketplace or buy-back fee; reverse a marketplace trade | Admin → Overview → Refunds and reversals |
 

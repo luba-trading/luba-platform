@@ -282,11 +282,7 @@ describe('Submitting an offer', () => {
     await gone()
   })
 
-  // KNOWN GAP. `submit` makes a new request id on every call, unlike the other money dialogs, which
-  // make one per form. If a send reaches the database but the reply is lost, the buyer's retry has a
-  // different id, so the database cannot recognise it and records a second offer. `it.fails` passes
-  // while that is so and starts failing once the id is kept per form; then make this an ordinary `it`.
-  it.fails('reuses one request id when the buyer retries after a failure, so it cannot be recorded twice', async () => {
+  it('reuses one request id when the buyer retries after a failure, so it cannot be recorded twice', async () => {
     let attempts = 0
     answer({ submit_bulk_offer: async () => (++attempts === 1 ? refuse('Connection lost') : { data: null, error: null }) })
     const user = await open()

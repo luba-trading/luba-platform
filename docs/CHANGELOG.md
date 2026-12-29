@@ -1,5 +1,10 @@
 # Changelog
 
+## 27 December 2026 — Two-person adjustments and safe retries
+
+- Settlement adjustments are requested by one admin and approved by another (**Admin → Farmer payouts**).
+- A retried manual sale, farmer payout request or bulk offer is recorded once. Test `63`.
+
 ## 27 December 2026 — Refund and reversal notifications
 
 - The person refunded, or both sides of a reversed trade, are now notified. Migration `20261227160000_reversal_notifications`; redeploy `dispatch-notifications`.

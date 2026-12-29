@@ -13,6 +13,7 @@ export default function RecordAdjustmentDialog({ farmers, onClose, onDone }: {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [reference, setReference] = useState('')
+  const [requestId] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,13 +23,12 @@ export default function RecordAdjustmentDialog({ farmers, onClose, onDone }: {
   const submit = async () => {
     if (!ready) return
     setBusy(true); setError(null)
-    const { error: e } = await supabase.rpc('record_farmer_settlement_adjustment', {
+    const { error: e } = await supabase.rpc('request_farmer_adjustment', {
+      _client_request_id: requestId,
       _farmer_id: farmerId,
       _kind: kind,
       _amount_ugx: amountUgx,
       _description: description.trim(),
-      _lot_id: null,
-      _hub_id: null,
       _reference: reference.trim() || null,
     })
     setBusy(false)
@@ -42,7 +42,7 @@ export default function RecordAdjustmentDialog({ farmers, onClose, onDone }: {
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Alert severity="info">
-            Deductions reduce the farmer payable balance (commission/fees/discounts). Credits increase it. This posts a ledger adjustment.
+            Deductions reduce the farmer payable balance (commission/fees/discounts). Credits increase it. A different admin must approve before it is posted.
           </Alert>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField select label="Farmer" value={farmerId} onChange={(e) => setFarmerId(e.target.value)} fullWidth>
@@ -62,7 +62,7 @@ export default function RecordAdjustmentDialog({ farmers, onClose, onDone }: {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>{busy ? 'Saving…' : 'Record adjustment'}</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !ready}>{busy ? 'Saving…' : 'Send for approval'}</Button>
       </DialogActions>
     </Dialog>
   )

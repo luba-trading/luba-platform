@@ -52,9 +52,7 @@ describe('RequestDialog', () => {
     }))
   })
 
-  // Known gap: the id is made inside submit, so a retry after a lost reply looks like a new request
-  // to the database. `it.fails` passes while the gap exists.
-  it.fails('reuses one request id when retried after a failure', async () => {
+  it('reuses one request id when retried after a failure', async () => {
     rpc.mockResolvedValueOnce(refusal('Failed to fetch'))
     const { user } = setup()
     await user.click(button('Request payout'))

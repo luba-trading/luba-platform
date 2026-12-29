@@ -13,6 +13,7 @@ import BuyOutDialog from './farmer-payouts/BuyOutDialog'
 import ActionDialog from './farmer-payouts/ActionDialog'
 import AdvanceRecoveries from './farmer-payouts/AdvanceRecoveries'
 import ObligationCancellations from './farmer-payouts/ObligationCancellations'
+import AdjustmentApprovals from './farmer-payouts/AdjustmentApprovals'
 import RecordAdvanceDialog from './farmer-payouts/RecordAdvanceDialog'
 import RequestObligationPaymentDialog from './farmer-payouts/RequestObligationPaymentDialog'
 import DisbursementActionDialog from './farmer-payouts/DisbursementActionDialog'
@@ -61,6 +62,7 @@ const statusChip: Record<FarmerPayout['status'], { label: string; color: 'warnin
 export default function FarmerPayouts() {
   const { ask, promptDialog } = usePrompt()
   const { session } = useAuth()
+  const [adjustmentVersion, setAdjustmentVersion] = useState(0)
   const me = session?.user.id
   const [payouts, setPayouts] = useState<FarmerPayout[]>([])
   const [totals, setTotals] = useState<FarmerTotal[]>([])
@@ -396,6 +398,7 @@ export default function FarmerPayouts() {
         )}
       </section>
 
+      <AdjustmentApprovals version={adjustmentVersion} />
       <AdvanceRecoveries />
       <ObligationCancellations />
 
@@ -414,7 +417,7 @@ export default function FarmerPayouts() {
         <RecordAdjustmentDialog
           farmers={totals}
           onClose={() => setShowAdjustment(false)}
-          onDone={() => { setShowAdjustment(false); void reload() }}
+          onDone={() => { setShowAdjustment(false); setAdjustmentVersion((v) => v + 1); void reload() }}
         />
       )}
 

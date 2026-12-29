@@ -26,24 +26,24 @@ describe('RecordAdjustmentDialog', () => {
     setup()
     fill('Amount (UGX)', amount)
     fill(/Description/, 'Bags')
-    expect(button('Record adjustment')).toBeDisabled()
+    expect(button('Send for approval')).toBeDisabled()
   })
 
   it('will not record without a description', () => {
     setup()
     fill('Amount (UGX)', '5000')
     fill(/Description/, '   ')
-    expect(button('Record adjustment')).toBeDisabled()
+    expect(button('Send for approval')).toBeDisabled()
   })
 
   it('records a commission deduction against the first farmer by default', async () => {
     const { user, onDone } = setup()
     fill('Amount (UGX)', '12,500')
     fill(/Description/, ' Handling ')
-    await user.click(button('Record adjustment'))
-    expect(rpc).toHaveBeenCalledExactlyOnceWith('record_farmer_settlement_adjustment', {
-      _farmer_id: 'f1', _kind: 'commission', _amount_ugx: 12_500, _description: 'Handling',
-      _lot_id: null, _hub_id: null, _reference: null,
+    await user.click(button('Send for approval'))
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('request_farmer_adjustment', {
+      _client_request_id: expect.any(String),
+      _farmer_id: 'f1', _kind: 'commission', _amount_ugx: 12_500, _description: 'Handling', _reference: null,
     })
     expect(onDone).toHaveBeenCalledOnce()
   })
@@ -55,8 +55,8 @@ describe('RecordAdjustmentDialog', () => {
     fill('Amount (UGX)', '3000')
     fill(/Description/, 'Correction')
     fill('Reference (optional)', ' ADJ-1 ')
-    await user.click(button('Record adjustment'))
-    expect(rpc).toHaveBeenCalledWith('record_farmer_settlement_adjustment',
+    await user.click(button('Send for approval'))
+    expect(rpc).toHaveBeenCalledWith('request_farmer_adjustment',
       expect.objectContaining({ _farmer_id: 'f2', _kind: 'other_credit', _amount_ugx: 3000, _reference: 'ADJ-1' }))
   })
 
@@ -65,7 +65,7 @@ describe('RecordAdjustmentDialog', () => {
     const { user, onDone } = setup()
     fill('Amount (UGX)', '1')
     fill(/Description/, 'x')
-    await user.click(button('Record adjustment'))
+    await user.click(button('Send for approval'))
     expect(await screen.findByText(/Only platform admins/)).toBeInTheDocument()
     expect(onDone).not.toHaveBeenCalled()
   })

@@ -4,6 +4,8 @@
 
 > **Update, 27 December 2026.** The analysis below describes the code as of 18 December and was not redone. Since then: marketplace fee payer choice, marketplace and buy-back reports, read-only auditors, two-person advance recovery, obligation cancellation, fee refunds and trade reversals, and the manual sale screen (see [docs/CHANGELOG.md](docs/CHANGELOG.md)). There are now 102 migrations, 65 SQL test files and 70 Vitest files (854 tests, plus 13 `it.fails`).
 
+> **Open items from the 27 December 2026 review.** Notification dispatch is not scheduled (two Vault secrets missing; 75 messages queued, clear stale ones first). Still one admin only: buy-back price quotes, consignment buy-outs, manual sales, assigning unmatched deposits and platform settings. No daily backups on the Free plan. No second-factor sign-in, leaked-password protection off, no security headers in `vercel.json`. Public repository. Fixed since: two-person settlement adjustments and safe retries.
+
 ---
 
 ## 1. What the project is
